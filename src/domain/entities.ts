@@ -2252,3 +2252,82 @@ export type SpiritRecord = z.infer<typeof spiritRecordSchema>
 /** Uma versão anterior de uma página ou ficha (para recuperar). */
 export const spiritVersionSchema = baseSchema.extend({ nodeId: z.string().uuid(), snapshot: z.record(z.unknown()).default({}) })
 export type SpiritVersion = z.infer<typeof spiritVersionSchema>
+
+/* ---------- Favoritos do Mês (28/12) ---------- */
+export const monthKey = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+/** `src`: de onde vêm os registros desta subcategoria (vazio = de qualquer página). */
+export const favSubSchema = z.object({ id: z.string().min(1).max(40), name: z.string().min(1).max(120), src: z.array(z.string().max(60)).max(20).default([]).catch([]), archived: z.boolean().optional() })
+export type FavSub = z.infer<typeof favSubSchema>
+export const favCategorySchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional().catch(null),
+  subs: z.array(favSubSchema).default([]).catch([]),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FavCategory = z.infer<typeof favCategorySchema>
+export const FAV_SCOPES = ['favorito', 'edicao'] as const
+/** `scope`: aparece em cada favorito ou uma vez na edição do mês. Sem categoria = geral. */
+export const favQuestionSchema = baseSchema.extend({
+  text: z.string().min(1).max(400),
+  scope: z.enum(FAV_SCOPES).default('favorito').catch('favorito'),
+  categoryId: z.string().uuid().nullable().optional(),
+  subId: z.string().max(40).nullable().optional(),
+  active: z.boolean().default(true),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FavQuestion = z.infer<typeof favQuestionSchema>
+/** A resposta guarda o texto da pergunta: mudar o modelo depois não mexe nos meses que já passaram. */
+export const favAnswerSchema = z.object({ id: z.string().max(60), q: z.string().max(400), a: z.string().max(20000) })
+export type FavAnswer = z.infer<typeof favAnswerSchema>
+export const FAV_COVERS = ['favoritos', 'foto', 'colagem'] as const
+export const favEditionSchema = baseSchema.extend({
+  month: monthKey,
+  title: z.string().max(200).nullable().optional(),
+  word: z.string().max(80).nullable().optional(),
+  phrase: z.string().max(1000).nullable().optional(),
+  notes: z.string().max(40000).nullable().optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional().catch(null),
+  coverMode: z.enum(FAV_COVERS).default('favoritos').catch('favoritos'),
+  cover: z.string().max(3000000).nullable().optional(),
+  photos: z.array(z.string()).default([]).catch([]),
+  answers: z.array(favAnswerSchema).default([]).catch([]),
+  /** a ordem das partes da folha */
+  layout: z.array(z.string().max(40)).default([]).catch([]),
+  done: z.boolean().default(false),
+  doneAt: z.string().nullable().optional(),
+  /** o dia da tarefa de encerramento, quando ela muda só neste mês */
+  taskDate: isoDate.nullable().optional(),
+})
+export type FavEdition = z.infer<typeof favEditionSchema>
+/** O resumo guardado na hora da escolha: só aparece se o registro original sumir. */
+export const favSnapshotSchema = z.object({ title: z.string().max(400).optional(), image: z.string().nullable().optional(), sub: z.string().max(400).nullable().optional(), rating: z.number().nullable().optional(), review: z.string().max(4000).nullable().optional() })
+export type FavSnapshot = z.infer<typeof favSnapshotSchema>
+export const favItemSchema = baseSchema.extend({
+  month: monthKey,
+  chosenOn: isoDate.nullable().optional(),
+  categoryId: z.string().uuid().nullable().optional(),
+  subId: z.string().max(40).nullable().optional(),
+  /** o registro de origem; sem ele, é um favorito manual */
+  refType: z.string().max(40).nullable().optional(),
+  refId: z.string().max(120).nullable().optional(),
+  /** a avaliação escolhida, quando há mais de uma */
+  reviewId: z.string().max(120).nullable().optional(),
+  snapshot: favSnapshotSchema.default({}).catch({}),
+  title: z.string().max(400).nullable().optional(),
+  image: z.string().max(3000000).nullable().optional(),
+  description: z.string().max(8000).nullable().optional(),
+  /** a nota deste favorito, separada da nota original */
+  rating: z.number().min(0).max(5).nullable().optional(),
+  why: z.string().max(20000).nullable().optional(),
+  quote: z.string().max(4000).nullable().optional(),
+  tags: z.array(z.string().max(60)).default([]).catch([]),
+  notes: z.string().max(20000).nullable().optional(),
+  answers: z.array(favAnswerSchema).default([]).catch([]),
+  /** principal da categoria e favorito geral do mês */
+  main: z.boolean().default(false),
+  top: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FavItem = z.infer<typeof favItemSchema>

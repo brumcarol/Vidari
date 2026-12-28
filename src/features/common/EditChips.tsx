@@ -394,8 +394,8 @@ export function HabitChips({ habit }: { habit: Habit }) {
 export type ItemLists = { events: CalendarEvent[]; tasks: Task[]; routine: RoutineBlock[]; habits: Habit[] }
 
 /** As etiquetas certas para um item do Calendário (compromisso, tarefa, rotina ou hábito). */
-export function ItemChips({ kind, id, data }: { kind: 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care' | 'spirit'; id: string; data: ItemLists }) {
-  if (kind === 'workout' || kind === 'meal' || kind === 'shop' || kind === 'visit' || kind === 'care' || kind === 'spirit') return null
+export function ItemChips({ kind, id, data }: { kind: 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav'; id: string; data: ItemLists }) {
+  if (kind === 'workout' || kind === 'meal' || kind === 'shop' || kind === 'visit' || kind === 'care' || kind === 'spirit' || kind === 'fav') return null
   if (kind === 'event') {
     const e = data.events.find((x) => x.id === id)
     return e ? <EventChips event={e} /> : null

@@ -1,3 +1,5 @@
+import { FAV_PREFS, type FavPrefs } from './favorites'
+import { useFinishEdition } from './favorites-hooks'
 import { useMemo } from 'react'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
@@ -34,6 +36,9 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const healthItems = useCollection('health_items')
   const spiritNodes = useCollection('spirit_nodes')
   const spiritRecords = useCollection('spirit_records')
+  const favEditions = useCollection('fav_editions')
+  const preferences = useCollection('preferences')
+  const favPref = preferences.data?.find((p) => p.key === 'favoritos-do-mes' && !p.deletedAt)?.data
   const links = useCollection('entity_links')
   const tripLinks = useMemo(() => (links.data ?? EMPTY).filter((l) => l.relation === TRIP_RELATION), [links.data])
   const data = useMemo(
@@ -60,8 +65,10 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       tripLinks,
       spiritNodes: spiritNodes.data ?? EMPTY,
       spiritRecords: spiritRecords.data ?? EMPTY,
+      favEditions: favEditions.data ?? EMPTY,
+      favPrefs: { ...FAV_PREFS, ...(favPref as Partial<FavPrefs> | undefined) },
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks, spiritNodes.data, spiritRecords.data],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks, spiritNodes.data, spiritRecords.data, favEditions.data, favPref],
   )
   return {
     data,
@@ -148,6 +155,7 @@ export function useToggleCalendarItem(tasks: Task[]) {
   const toggleWorkout = useToggleWorkout()
   const updateMeal = useUpdate('food_meals')
   const updateSpirit = useUpdate('spirit_records')
+  const finishEdition = useFinishEdition()
   return (item: CalendarItem, date: string, done: boolean) => {
     if (item.kind === 'event') toggleEvent(item.id, date, item.logId, done)
     else if (item.kind === 'task') {
@@ -158,5 +166,6 @@ export function useToggleCalendarItem(tasks: Task[]) {
     else if (item.kind === 'workout') toggleWorkout(item.id, date, done)
     else if (item.kind === 'meal') updateMeal.mutate({ id: item.id, patch: { done } })
     else if (item.kind === 'spirit') updateSpirit.mutate({ id: item.id, patch: { done } })
+    else if (item.kind === 'fav') finishEdition(item.id, done)
   }
 }

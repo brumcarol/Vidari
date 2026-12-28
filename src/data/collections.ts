@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord, ReadingEntry, HealthSituation, HealthEpisode, JournalDay, JournalPage, FoodItem, FoodMeal, StockMove, ShopList, ShopItem, SpiritNode, SpiritRecord, SpiritVersion } from '@/domain/entities'
+import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord, ReadingEntry, HealthSituation, HealthEpisode, JournalDay, JournalPage, FoodItem, FoodMeal, StockMove, ShopList, ShopItem, SpiritNode, SpiritRecord, SpiritVersion, FavCategory, FavEdition, FavItem, FavQuestion } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -109,6 +109,10 @@ export interface CollectionMap {
   spirit_nodes: SpiritNode
   spirit_records: SpiritRecord
   spirit_versions: SpiritVersion
+  fav_categories: FavCategory
+  fav_questions: FavQuestion
+  fav_editions: FavEdition
+  fav_items: FavItem
 }
 export type CollectionName = keyof CollectionMap
 export type RecordOf<C extends CollectionName> = CollectionMap[C]
@@ -218,4 +222,8 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   spirit_nodes: 'spirit_nodes',
   spirit_records: 'spirit_records',
   spirit_versions: 'spirit_versions',
+  fav_categories: 'fav_categories',
+  fav_questions: 'fav_questions',
+  fav_editions: 'fav_editions',
+  fav_items: 'fav_items',
 }

@@ -18,7 +18,7 @@ import { DayWeatherMark } from '../weather/WeatherParts'
 
 const WD = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const shortMonth = new Intl.DateTimeFormat(LOCALE.language, { month: 'short', timeZone: 'UTC' })
-const KIND_LABEL: Record<CalendarItem['kind'], string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita', care: 'Saúde', spirit: 'Espiritualidade' }
+const KIND_LABEL: Record<CalendarItem['kind'], string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita', care: 'Saúde', spirit: 'Espiritualidade', fav: 'Favoritos do Mês' }
 
 const shiftMonth = (first: string, delta: number) => {
   const [y, m] = first.split('-').map(Number) as [number, number]

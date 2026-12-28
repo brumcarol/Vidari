@@ -1,12 +1,13 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { SpiritNode, SpiritRecord, EntityLink, HealthItem, CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { FavEdition, SpiritNode, SpiritRecord, EntityLink, HealthItem, CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
 import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodOf, routineTargetOf } from './routine'
 import { levelOf, routineLevel, routineViews, type CalLevel } from './calendar-rules'
 import { lateLabel, perDayOf, routineLate, timesDone, timesLabel } from './house'
+import { editionsDueOn, FAV_COLOR, monthName, type FavPrefs } from './favorites'
 import { AREA_NAME, celebMeta, celebrationsOn, RECORD_LABEL } from './spirit'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
@@ -19,11 +20,11 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
 /** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
 /** care = consulta, exame ou procedimento com data (28/12): fica em Saúde; aqui só aparece */
 /** shop = lista de compras com data (só mostra; abre a lista) */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care' | 'spirit'
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav'
 /** Os tipos que moram em outra página (abrem lá, sem paginazinha nem lápis). */
-export type LinkedKind = 'meal' | 'shop' | 'visit' | 'care' | 'spirit'
-export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit' || k === 'care' || k === 'spirit'
-export const linkedRoute = (k: LinkedKind, id: string) => (k === 'spirit' ? { to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } } : k === 'care' ? { to: '/ver/$tipo/$id', params: { tipo: 'consulta', id } } : k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
+export type LinkedKind = 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav'
+export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit' || k === 'care' || k === 'spirit' || k === 'fav'
+export const linkedRoute = (k: LinkedKind, id: string) => (k === 'fav' ? { to: '/palavras/favoritos-do-mes', search: { m: id } } : k === 'spirit' ? { to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } } : k === 'care' ? { to: '/ver/$tipo/$id', params: { tipo: 'consulta', id } } : k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
 
 export interface CalendarItem {
   /** rotina de todo dia: no mês fica por último em cada dia */
@@ -78,6 +79,8 @@ export interface CalendarData {
   healthItems?: HealthItem[]
   spiritNodes?: SpiritNode[]
   spiritRecords?: SpiritRecord[]
+  favEditions?: FavEdition[]
+  favPrefs?: FavPrefs
   /** qual lista vai em cada ida ao mercado (compromisso → lista) */
   tripLinks?: EntityLink[]
 }
@@ -169,6 +172,12 @@ export function careItemsOn(data: CalendarData, iso: string): CalendarItem[] {
   return (data.healthItems ?? [])
     .filter((h) => !h.deletedAt && h.date === iso && h.status !== 'cancelado')
     .map((h) => ({ key: `c:${h.id}`, kind: 'care' as const, id: h.id, title: h.name, pillar: 'saude' as PillarKey, start: h.time || null, end: null, origin: ['Saúde', h.specialty, h.place].filter(Boolean).join(' · '), checkable: false, done: h.status === 'realizado', logId: null, color: originColor('saude', 'saude' as PillarKey) }))
+}
+
+/** Favoritos do Mês (28/12): a tarefa de encerramento é a própria edição, uma só nas três visões. */
+export function favItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  if (!data.favPrefs) return []
+  return editionsDueOn(iso, data.favEditions ?? [], data.favPrefs).map(({ month, edition }) => ({ kind: 'fav' as const, key: `f:${month}`, id: month, title: `Favoritos de ${monthName(month)}`, pillar: null, start: null, end: null, origin: 'Favoritos do Mês', color: edition?.color ?? FAV_COLOR, checkable: true, done: !!edition?.done, logId: null }))
 }
 
 /** Espiritualidade (28/12): os Sabás e Esbás do dia, as práticas marcadas ou feitas, as tiragens e os sonhos. Os mesmos registros de lá. */
@@ -319,7 +328,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
     }
   }
   if (view === 'dia' || view === null) out.push(...mealItemsOn(data, iso))
-  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso).filter((s) => !out.some((o) => o.kind === 'event' && o.eventKind === 'mercado' && tripListId(data.tripLinks, o.id) === s.id)), ...visitItemsOn(data, iso), ...careItemsOn(data, iso), ...spiritItemsOn(data, iso))
+  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso).filter((s) => !out.some((o) => o.kind === 'event' && o.eventKind === 'mercado' && tripListId(data.tripLinks, o.id) === s.id)), ...visitItemsOn(data, iso), ...careItemsOn(data, iso), ...spiritItemsOn(data, iso), ...favItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 

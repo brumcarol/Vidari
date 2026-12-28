@@ -1471,3 +1471,11 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Ligações com Biblioteca, Wishlist, Finanças, Lixeira e os dois calendários, com os mesmos registros.
 - As coleções passam a ser lidas de mil em mil, para nada sumir quando crescem.
 - SQL: `20270110000000_espiritualidade.sql`.
+
+## 28/12 (12): Favoritos do Mês
+- Página nova em Palavras: uma edição por mês, com a faixa colorida e a folha; Galeria, Lista e Tabela; favorito aberto; capa com os favoritos, uma foto ou colagem; palavra, frase, fotos, anotações e cor.
+- Busca nos registros do app inteiro, com miniatura, e cadastro à mão que pode ser ligado depois. Receitas e sagas também entraram nas conexões do app.
+- 8 categorias e 52 perguntas iniciais, todas editáveis; Arquivo, Comparar e Números.
+- Tarefa de encerramento no Calendário (dia, semana e mês).
+- Corrigido: em navegadores novos, rolar a tela ao abrir a ficha de um profissional da Saúde podia quebrar a página.
+- SQL: `20270111000000_favoritos_do_mes.sql`.

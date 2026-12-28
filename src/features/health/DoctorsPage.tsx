@@ -174,7 +174,7 @@ function SpecDetail({ data, spec, onEdit }: { data: HealthData; spec: Specialty;
   const [adding, setAdding] = useState(false)
   // no celular os cartões ocupam a tela: a página desce até o que ela abriu
   const ref = useRef<HTMLElement>(null)
-  useEffect(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [])
+  useEffect(() => void ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), [])
   return (
     <section ref={ref} className="spec-in" aria-label={spec.name}>
       <div className="spec-head" style={{ '--sc': spec.color } as CSSProperties}>

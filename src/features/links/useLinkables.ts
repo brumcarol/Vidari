@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { bookLabel, KIND_LABEL, RECORD_LABEL, SPIRIT_COLOR } from '@/domain/spirit'
+import { foodPath, isRecipe } from '@/domain/food'
 import { pillarVar } from '@/domain/pillars'
 import { LINK_TYPE_LABELS, type LinkType, type Ref } from '@/domain/links'
 import { allOptions, itemTitle } from '@/domain/wardrobe'
@@ -57,6 +58,8 @@ export function useLinkables() {
   const episodes = useCollection('health_episodes').data ?? EMPTY
   const spNodes = useCollection('spirit_nodes').data ?? EMPTY
   const spRecords = useCollection('spirit_records').data ?? EMPTY
+  const foods = useCollection('food_items').data ?? EMPTY
+  const sagas = useCollection('sagas').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -114,9 +117,14 @@ export function useLinkables() {
         .map((n) => ({ type: 'espirito' as const, id: n.id, title: n.title, sub: `${KIND_LABEL[n.kind]} · ${bookLabel(n.book)}`, color: n.color ?? SPIRIT_COLOR, image: n.image ?? null })),
       ...alive(spRecords).map((r) => ({ type: 'espirito_registro' as const, id: r.id, title: r.title || RECORD_LABEL[r.kind], sub: [RECORD_LABEL[r.kind], r.date ? r.date.split('-').reverse().join('/') : r.year].filter(Boolean).join(' · '), color: SPIRIT_COLOR, image: r.photos[0] ?? null })),
     ]
+    const recipes = alive(foods).filter((f) => isRecipe(f) || f.kind === 'montagem')
+    all.push(
+      ...recipes.map((f) => ({ type: 'receita' as const, id: f.id, title: f.name, sub: 'Receita', color: '#a8553a', image: f.photo ?? null, meta: joinMeta(f.minutes ? `${f.minutes} min` : null) })),
+      ...alive(sagas).map((s) => ({ type: 'saga' as const, id: s.id, title: s.name, sub: ['Saga', s.author].filter(Boolean).join(' · '), color: '#8a5a3c', image: s.cover ?? books.find((b) => b.sagaId === s.id && !b.deletedAt && b.cover)?.cover ?? null })),
+    )
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords])
+  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -159,16 +167,24 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
   espirito: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
   espirito_registro: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
+  saga: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id } }),
   situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),
 }
 
 /** Abrir o outro lado de uma ligação: a página dele (poema, peça, painel, Diário…) ou a paginazinha (filme, livro, lugar…). */
-export function useOpenRef() {
+/** `full`: vai direto para a página do registro, sem a paginazinha antes. */
+export function useOpenRef(full = false) {
   const open = usePeek((s) => s.open)
   const close = usePeek((s) => s.close)
   const navigate = useNavigate()
   const sGroups = useCollection('study_groups').data ?? EMPTY
+  const foods = useCollection('food_items').data ?? EMPTY
   return (r: Ref) => {
+    if (r.type === 'receita') {
+      const f = foods.find((x) => x.id === r.id)
+      close()
+      return void navigate({ to: f ? foodPath(f) : '/corpo/alimentacao/receitas', search: { item: r.id } } as never)
+    }
     if (r.type === 'estudo_grupo') {
       // idioma, categoria ou continente: a página da área, aberta nele
       const g = sGroups.find((x) => x.id === r.id)
@@ -176,8 +192,8 @@ export function useOpenRef() {
       return void navigate({ to: g ? STUDY_PATH[g.area] : '/pilares/estudos', search: g ? { g: g.parentId ?? g.id } : {} } as never)
     }
     const page = PAGE_OF[r.type as LinkType]
-    if (!page) return open({ tipo: r.type as PeekKind, id: r.id })
+    if (!page && !full) return open({ tipo: r.type as PeekKind, id: r.id })
     close()
-    void navigate(page(r.id) as never)
+    void navigate((page ? page(r.id) : { to: '/ver/$tipo/$id', params: { tipo: r.type, id: r.id } }) as never)
   }
 }

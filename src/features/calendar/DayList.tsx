@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { formatHM } from '@/lib/format'
-import { MoonStar, Stethoscope, CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
+import { Heart, MoonStar, Stethoscope, CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
@@ -152,7 +152,7 @@ export function DayList({
   )
 }
 
-const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin, care: Stethoscope, spirit: MoonStar }
+const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin, care: Stethoscope, spirit: MoonStar, fav: Heart }
 
 /** O começo da linha, como na prévia: a hora e o quadradinho com o desenho, na cor da atividade. */
 function Lead({ it }: { it: CalendarItem }) {

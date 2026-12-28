@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+28/12 (12): Favoritos do Mês feito (D318–D320), com o SQL `20270111000000_favoritos_do_mes.sql`. Falta a segunda página nova (ela manda o texto) e, depois, as melhorias das três.
 28/12 (11): Espiritualidade feita (D314–D317), com o SQL `20270110000000_espiritualidade.sql`. Faltam Favoritos e Organização, que esperam os textos dela.
 22/12 (5): 1ª leva de 14 melhorias em todas as páginas feita (D259–D263). Depois: as próximas partes da lista dela e, no fim, Espiritualidade, Favoritos e Organização (cada uma com prompt e prévia próprios).
 22/12 (4): feitos e publicados o bloco Refeições, a página do prato e do produto, o Montar prato, as Compras/Wishlist em cartões, as integrações e o Modo Hoje (D257–D258). Sem SQL pendente. **Próximo passo:** ela vai cadastrar uns 5 exemplos por página para testar tudo e mandar UMA lista com as mudanças de todas as páginas. Fazer tudo junto (prévia antes do que for página nova ou mudança visual grande). Depois disso: as 3 páginas que faltam, **Espiritualidade, Favoritos e Organização** (esperar o prompt dela de cada uma). Ficou de fora e pode ser retomado se ela pedir: kcal no prato (pede SQL), redesenho da página principal da Alimentação e o planner em caderno.

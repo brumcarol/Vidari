@@ -1338,3 +1338,12 @@ O app cria só nomes de capítulos, cartas, celebrações e campos. Significados
 
 ## D317. Datas da Rota do Ano (28/12)
 Yule, Ostara, Litha e Mabon seguem solstícios e equinócios (astronomy-engine). Lughnasadh 02/02, Samhain 30/04, Imbolc 01/08 e Beltane 31/10. Cada Esbá é a primeira Lua cheia do seu mês, na ordem do pedido, de janeiro a dezembro. Toda data pode ser trocada por ano, dentro da celebração.
+
+## D318. Favoritos do Mês liga, não copia (28/12)
+Cada favorito guarda o tipo e o id do registro (`ref_type`, `ref_id`) e só um resumo pequeno, usado se o original sumir. Imagem, nome e nota vêm sempre do original; motivo, frase, respostas e nota do mês ficam no favorito. O mesmo id diz que é o mesmo item em meses diferentes; dois manuais de mesmo nome só viram o mesmo quando ela confirma.
+
+## D319. A tarefa do mês é a própria edição (28/12)
+O Calendário calcula “Favoritos de <mês>” a partir da edição (último dia do mês, ou o dia escolhido). Não existe cópia em Pendências. Concluir no Calendário ou na página é a mesma coisa.
+
+## D320. Preparado para a página de organização (28/12)
+`useMonthFavorites()` e `<MonthEdition embedded month=… />` (em `src/features/monthfav`) mostram e preenchem a mesma edição em qualquer página.
