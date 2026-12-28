@@ -5,25 +5,11 @@ import { HabitsWidget } from './widgets/HabitsWidget'
 import { MiniCalendarWidget } from './widgets/MiniCalendarWidget'
 import { MusicWidget } from './widgets/MusicWidget'
 import { PillarsWidget } from './widgets/PillarsWidget'
-import { RoutineWidget } from './widgets/RoutineWidget'
+import { BeautyWidget, HouseWidget, RoutineWidget } from './widgets/RoutineWidget'
 import { TaskListWidget } from './widgets/TaskListWidget'
-import { HouseToday, useHouseToday } from '@/features/house/HouseToday'
-import { BeautyToday, useBeautyToday } from './widgets/BeautyToday'
 import { blockLabel, genericPages, ownBlockOf, PageBlock } from './pageBlocks'
 import { isPillarGroup, pageByKey } from '@/config/navigation'
 import { EXTRA_BLOCKS } from './extra'
-
-/** Casa: só o de hoje — a Rotina da casa de hoje e, embaixo, as tarefas da área Casa com prazo hoje (as atrasadas aparecem no botão, 28/12). */
-function CasaWidget() {
-  const house = useHouseToday()
-  return <TaskListWidget title="Casa" icon="house" areas={['casa']} to="/casa" empty="Nada da casa para hoje" ornament="sprig" onlyToday top={<HouseToday data={house} />} topCount={house.count} />
-}
-
-/** Beleza: só o de hoje — as atividades da rotina com o pilar Beleza e as tarefas da área Beleza com prazo hoje. */
-function BelezaWidget() {
-  const beauty = useBeautyToday()
-  return <TaskListWidget title="Beleza" icon="sparkles" areas={['beleza']} to="/pilares/beleza" empty="Nenhum cuidado para hoje" ornament="blossom" onlyToday top={<BeautyToday data={beauty} />} topCount={beauty.count} />
-}
 
 /**
  * Registro de blocos do Dashboard. Novos blocos (de páginas futuras)
@@ -43,8 +29,8 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'rotina', label: 'Rotina', width: 'half', component: RoutineWidget },
   { id: 'habitos', label: 'Hábitos', width: 'half', component: HabitsWidget },
   { id: 'pendencias', label: 'Pendências', width: 'half', component: () => <TaskListWidget title="Pendências" icon="list-todo" areas={['pendencias']} to="/pendencias" empty="Nenhuma pendência aberta" ornament="lattice" withFilters /> },
-  { id: 'casa', label: 'Casa', width: 'third', component: CasaWidget },
-  { id: 'beleza', label: 'Beleza', width: 'third', component: BelezaWidget },
+  { id: 'casa', label: 'Casa', width: 'third', component: HouseWidget },
+  { id: 'beleza', label: 'Beleza', width: 'third', component: BeautyWidget },
   { id: 'metas', label: 'Metas e projetos', width: 'third', component: GoalsWidget },
   { id: 'minicalendario', label: 'Mini calendário', width: 'third', component: MiniCalendarWidget },
   { id: 'musica', label: 'Música', width: 'third', component: MusicWidget },

@@ -1,16 +1,16 @@
 import { useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Play } from 'lucide-react'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
 import { lateLabel, roomLabel, routineLate } from '@/domain/house'
 import { LateToggle, useLateShown } from '@/features/common/LateToggle'
 import { calendarItemsOn, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { useCalendarData, useToggleCalendarItem } from '@/domain/calendar-hooks'
-import { hasOwnBlock, useRoutineForDay, useToggleRoutine } from '@/domain/day'
+import { hasOwnBlock, inBeautyBlock, inSpiritBlock, useToggleRoutine } from '@/domain/day'
 import { monthEndOf, monthStartOf, weekStartOf } from '@/domain/habits'
 import { pillarVar } from '@/domain/pillars'
 import { useCollection } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
-import { addDaysISO, formatTime, todayISO } from '@/lib/format'
+import { addDaysISO, formatHM, formatTime, todayISO } from '@/lib/format'
 import { newId, nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { emptyConfig } from '@/views/types'
@@ -18,7 +18,10 @@ import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { DayDialog } from '@/features/day/DayDialog'
 import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 import { useDayPeriods } from '@/features/calendar/useDayPeriods'
-import { placeAt, slotOfAnchor, sortPlaced } from '@/domain/day-order'
+import { canMoveInDay, placeAt, slotOfAnchor, sortPlaced } from '@/domain/day-order'
+import type { RoutineBlock } from '@/domain/entities'
+import { useOpenItem } from '@/features/item/useOpenItem'
+import { loadRun, startWorkout } from '@/features/health/runStore'
 import { toast } from '@/design-system/components/Toaster'
 
 type Period = 'day' | 'week' | 'month'
@@ -30,38 +33,42 @@ const PERIODS: { value: Period; label: string }[] = [
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const WD_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 
-/** A escolha Diária/Semanal/Mensal fica salva (tabela `views`, página "dashboard-rotina"), em todos os aparelhos. */
-function useRoutinePeriod(): [Period, (p: Period) => void] {
+/** A escolha Diária/Semanal/Mensal fica salva (tabela `views`, página "dashboard-<bloco>"), em todos os aparelhos. */
+function useRoutinePeriod(area: AreaKey): [Period, (p: Period) => void] {
   const q = useCollection('views')
-  const row = (q.data ?? []).find((v) => v.pageKey === 'dashboard-rotina' && !v.deletedAt)
+  const row = (q.data ?? []).find((v) => v.pageKey === `dashboard-${area}` && !v.deletedAt)
   const value: Period = row && (['day', 'week', 'month'] as string[]).includes(row.type) ? (row.type as Period) : 'day'
   const set = (p: Period) => {
     if (row) return enqueue('views', 'update', row.id, { type: p, name: p, updatedAt: nowISO() })
     const id = newId()
     const now = nowISO()
-    enqueue('views', 'insert', id, { id, pageKey: 'dashboard-rotina', source: 'routine', type: p, name: p, position: 0, config: emptyConfig(), createdAt: now, updatedAt: now })
+    enqueue('views', 'insert', id, { id, pageKey: `dashboard-${area}`, source: 'routine', type: p, name: p, position: 0, config: emptyConfig(), createdAt: now, updatedAt: now })
   }
   return [value, set]
 }
 
-/** Só a rotina geral: a da casa, a de beleza, a da espiritualidade e a de treinos ficam cada uma no seu bloco (28/12). */
-function routineOn(data: CalendarData, iso: string) {
-  return calendarItemsOn(data, iso, null).filter((i) => {
-    if (i.kind !== 'routine') return false
-    const b = data.routine.find((x) => x.id === i.id)
-    return !!b && !hasOwnBlock(b)
-  })
+/** O que entra em cada bloco (28/12): cada coisa só no seu, com a rotina e as tarefas daquela página. */
+type AreaKey = 'rotina' | 'casa' | 'beleza' | 'espiritualidade' | 'treinos'
+const ofArea = (data: CalendarData, i: CalendarItem, area: AreaKey) => {
+  if (i.kind === 'workout') return area === 'treinos'
+  if (i.kind === 'task') return data.tasks.find((t) => t.id === i.id)?.area === area
+  if (i.kind !== 'routine') return false
+  const b = data.routine.find((x) => x.id === i.id)
+  return !!b && blockIn(b, area)
 }
+const blockIn = (b: RoutineBlock, area: AreaKey) =>
+  area === 'rotina' ? !hasOwnBlock(b) : area === 'casa' ? !!b.houseTaskId : area === 'beleza' ? inBeautyBlock(b) : area === 'espiritualidade' ? inSpiritBlock(b) : false
+const areaOn = (data: CalendarData, iso: string, area: AreaKey) => calendarItemsOn(data, iso, null).filter((i) => ofArea(data, i, area))
 
 /** Semanal: uma linha por atividade, um quadradinho por dia (com check até hoje). */
-function RoutineWeek({ data, today }: { data: CalendarData; today: string }) {
+function RoutineWeek({ data, today, area, empty }: { data: CalendarData; today: string; area: AreaKey; empty: string }) {
   const toggle = useToggleCalendarItem(data.tasks)
   const start = weekStartOf(today)
   const days = Array.from({ length: 7 }, (_, i) => addDaysISO(start, i))
-  const byDay = useMemo(() => days.map((d) => routineOn(data, d)), [data, start]) // eslint-disable-line react-hooks/exhaustive-deps
+  const byDay = useMemo(() => days.map((d) => areaOn(data, d, area)), [data, start, area]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows: { id: string; title: string; pillar: CalendarItem['pillar']; color?: string | null }[] = []
   for (const list of byDay) for (const it of list) if (!rows.some((r) => r.id === it.id)) rows.push({ id: it.id, title: it.title, pillar: it.pillar, color: it.color })
-  if (!rows.length) return <EmptyState title="Nada na rotina desta semana" />
+  if (!rows.length) return <EmptyState title={empty} />
   return (
     <div className="rt-week" role="table" aria-label="Rotina da semana">
       <div className="rt-week-row rt-week-head" role="row">
@@ -96,17 +103,17 @@ function RoutineWeek({ data, today }: { data: CalendarData; today: string }) {
 }
 
 /** Mensal: o mês em quadradinhos; quanto mais da rotina feita, mais forte a cor. Tocar abre o dia. */
-function RoutineMonth({ data, today }: { data: CalendarData; today: string }) {
+function RoutineMonth({ data, today, area }: { data: CalendarData; today: string; area: AreaKey }) {
   const [open, setOpen] = useState<string | null>(null)
   const first = monthStartOf(today)
   const last = monthEndOf(today)
   const lead = new Date(first + 'T12:00:00Z').getUTCDay()
   const days: string[] = []
   for (let d = first; d <= last; d = addDaysISO(d, 1)) days.push(d)
-  const stats = useMemo(() => days.map((d) => { const l = routineOn(data, d); return { total: l.length, done: l.filter((x) => x.done).length } }), [data, first]) // eslint-disable-line react-hooks/exhaustive-deps
+  const stats = useMemo(() => days.map((d) => { const l = areaOn(data, d, area); return { total: l.length, done: l.filter((x) => x.done).length } }), [data, first, area]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
-      <div className="rt-month" aria-label="Rotina do mês">
+      <div className="rt-month" aria-label={area === 'rotina' ? 'Rotina do mês' : 'O mês deste bloco'}>
         {WD.map((w, i) => (
           <span key={i} className="rt-month-wd" aria-hidden>
             {w}
@@ -119,7 +126,7 @@ function RoutineMonth({ data, today }: { data: CalendarData; today: string }) {
           const s = stats[i]!
           const pct = s.total ? s.done / s.total : 0
           return (
-            <button key={d} type="button" className={cn('rt-day', d === today && 'is-today', d > today && 'is-future')} style={{ '--f': `${Math.round(pct * 55)}%` } as React.CSSProperties} onClick={() => setOpen(d)} aria-label={`Dia ${Number(d.slice(8))}: ${s.done} de ${s.total} feitas. Abrir o dia`}>
+            <button key={d} type="button" className={cn('rt-day', d === today && 'is-today', d > today && 'is-future', area !== 'rotina' && s.total > 0 && 'has-any')} style={{ '--f': `${Math.round(pct * 55)}%` } as React.CSSProperties} onClick={() => setOpen(d)} aria-label={`Dia ${Number(d.slice(8))}: ${s.done} de ${s.total} feitas. Abrir o dia`}>
               {Number(d.slice(8))}
             </button>
           )
@@ -130,94 +137,99 @@ function RoutineMonth({ data, today }: { data: CalendarData; today: string }) {
   )
 }
 
-/** Rotina de hoje: atividades da rotina diária, com conclusão direto no Dashboard. */
-export function RoutineWidget() {
+/** Um bloco de rotina da página inicial, igual em todas (28/12): Diária, Semanal e Mensal, com o check em cada linha. */
+function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, ornament }: { area: AreaKey; title: string; icon: string; to: string; search?: (p: Period) => Record<string, string>; empty: string; emptyWeek: string; ornament: 'laurel' | 'moon' | 'sprig' | 'blossom' }) {
   const today = todayISO()
-  const { items: dayItems, isLoading } = useRoutineForDay(today)
-  // a Rotina da casa aparece no bloco Casa, não aqui
-  const items = dayItems.filter((i) => !hasOwnBlock(i.block))
-  const toggle = useToggleRoutine()
-  const [period, setPeriod] = useRoutinePeriod()
-  const { data } = useCalendarData()
+  const [period, setPeriod] = useRoutinePeriod(area)
+  const { data, isLoading } = useCalendarData()
+  const toggle = useToggleCalendarItem(data.tasks)
+  const toggleRoutine = useToggleRoutine()
+  const openItem = useOpenItem()
   const [target, setTarget] = useState<ItemTarget | null>(null)
-  const [showLate, setShowLate] = useLateShown('inicio-rotina', false)
-  const late = routineLate(data.routine.filter((b) => !hasOwnBlock(b)), data.routineLogs, today).filter((l) => !items.some((i) => i.block.id === l.block.id))
+  const [showLate, setShowLate] = useLateShown(`inicio-${area}`, false)
+  const items = areaOn(data, today, area)
+  const late = routineLate(data.routine.filter((b) => blockIn(b, area)), data.routineLogs, today).filter((l) => !items.some((i) => i.id === l.block.id))
   const now = formatTime(new Date())
   const periods = useDayPeriods()
-  const keyed = items.map((i) => ({ ...i, key: `r:${i.block.id}`, start: i.block.startTime ?? null, position: i.block.position }))
   // a mesma ordem da Diária do Calendário: as sem horário ficam onde você arrastou, entre as com horário
-  const list = sortPlaced(keyed, periods.after)
-  const currentIdx = list.findLastIndex((i) => !!i.block.startTime && i.block.startTime <= now && !i.log?.done)
-  const done = list.filter((i) => i.log?.done).length
-  const blocks = list.map((i) => i.block)
-  const reorder = useDragReorder('routine_blocks', blocks, {
+  const list = sortPlaced(items, periods.after)
+  const currentIdx = list.findLastIndex((i) => !!i.start && i.start <= now && !i.done)
+  const done = list.filter((i) => i.done).length
+  const reorder = useDragReorder('routine_blocks', list.map((i) => ({ id: i.id, position: i.position ?? 0 })), {
     onMove: (id, to) => {
-      const item = list.find((x) => x.block.id === id)
+      const item = list.find((x) => x.id === id)
       if (!item) return
-      if (item.start) return toast({ message: 'As atividades com horário seguem o relógio. Para mudar, troque o horário em Editar.' })
+      if (!canMoveInDay(item)) return toast({ message: 'As atividades com horário seguem o relógio. Para mudar, troque o horário em Editar.' })
       const { anchor, positions } = placeAt(list.filter((x) => x !== item), item, to, periods.after)
-      const cal = (x: typeof item): CalendarItem => ({ key: x.key, kind: 'routine', id: x.block.id, title: x.block.title, pillar: x.block.pillar ?? null, start: x.start, end: null, origin: '', checkable: true, done: false, logId: null, position: x.block.position })
       const slot = slotOfAnchor(anchor)
-      periods.apply({ item: cal(item), slot: slot && slot !== (periods.items[item.key] ?? null) ? slot : null, anchor, positions: positions.map((p) => ({ item: cal(p.item), position: p.position })) }, data)
+      periods.apply({ item, slot: slot && slot !== (periods.items[item.key] ?? null) ? slot : null, anchor, positions }, data)
     },
   })
   /** tarefa da Rotina da casa: o cômodo (nome e cor) */
-  const roomOf = (houseTaskId: string | null | undefined) => {
-    const roomId = houseTaskId ? data.houseTasks?.find((t) => t.id === houseTaskId)?.roomId : null
+  const roomOf = (id: string) => {
+    const taskId = data.routine.find((b) => b.id === id)?.houseTaskId
+    const roomId = taskId ? data.houseTasks?.find((t) => t.id === taskId)?.roomId : null
     return (roomId && data.houseRooms?.find((r) => r.id === roomId)) || null
   }
-
+  const open = (i: CalendarItem) => (i.kind === 'workout' ? openItem('treino', i.id) : setTarget({ kind: i.kind, id: i.id, date: today }))
   return (
     <Card
-      icon="sunrise"
-      title={period === 'day' && list.length ? <>Rotina <span className="card-count">{done}/{list.length}</span></> : 'Rotina'}
-      action={{ label: 'Ver rotina', to: '/calendario', search: { visao: period === 'day' ? 'dia' : period === 'week' ? 'semana' : 'mes' } }}
+      icon={icon}
+      title={period === 'day' && list.length ? <>{title} <span className="card-count">{done}/{list.length}</span></> : title}
+      action={{ label: 'Ver tudo', to, search: search?.(period) }}
       tools={
         <div className="filter-seg flex flex-wrap items-center gap-1.5">
-          <Segmented<Period> label="Período da rotina" value={period} onChange={setPeriod} options={PERIODS} />
+          <Segmented<Period> label={`Período: ${title}`} value={period} onChange={setPeriod} options={PERIODS} />
         </div>
       }
     >
       {period === 'week' ? (
-        <RoutineWeek data={data} today={today} />
+        <RoutineWeek data={data} area={area} today={today} empty={emptyWeek} />
       ) : period === 'month' ? (
-        <RoutineMonth data={data} today={today} />
+        <RoutineMonth data={data} area={area} today={today} />
       ) : isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : list.length === 0 ? (
-        <EmptyState ornament="laurel" title="Nenhuma atividade na rotina de hoje" />
+        <EmptyState ornament={ornament} title={empty} />
       ) : (
-        <div className="flex flex-col gap-1.5" {...reorder.listProps}>
-          {list.map(({ block, log }, i) => {
-            const room = roomOf(block.houseTaskId)
-            const meta = [block.startTime, room && roomLabel(room)].filter(Boolean).join(' · ')
+        <div className="flex flex-col gap-1.5 px-0.5 pt-1" {...reorder.listProps}>
+          {list.map((i, n) => {
+            const room = i.kind === 'routine' ? roomOf(i.id) : null
+            const s = i.kind === 'workout' ? data.fitSessions?.find((w) => w.id === i.id) : undefined
+            const meta = [i.start && formatHM(i.start), room && roomLabel(room), i.kind === 'task' ? 'tarefa de hoje' : null, s?.modality, s?.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ')
             return (
-              <div key={block.id} data-reorder-id={block.id} className={cn('week-item house-item rt-item', !!log?.done && 'is-done', i === currentIdx && 'is-now', reorder.rowProps(block.id).className)} style={{ '--p': room?.color ?? (block.pillar ? pillarVar(block.pillar) : 'var(--v-no-pillar)'), ...(block.pillar ? { '--pc': pillarVar(block.pillar) } : {}) } as React.CSSProperties}>
-                <DragHandle {...reorder.handleProps(block.id, block.title)} />
-                <Checkbox checked={!!log?.done} onChange={(v) => toggle(block.id, today, log?.id ?? null, v)} label={`Concluir: ${block.title}`} />
+              <div key={i.key} data-reorder-id={i.id} className={cn('week-item house-item rt-item', area === 'treinos' && 'is-treino', i.done && 'is-done', n === currentIdx && 'is-now', reorder.rowProps(i.id).className)} style={{ '--p': room?.color ?? i.color ?? (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)') } as React.CSSProperties}>
+                <DragHandle {...reorder.handleProps(i.id, i.title)} />
+                <Checkbox checked={i.done} onChange={(v) => toggle(i, today, v)} label={`Concluir: ${i.title}`} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <button type="button" className="week-item-title text-left" onClick={() => setTarget({ kind: 'routine', id: block.id, date: today })}>
-                    {block.title}
+                  <button type="button" className="week-item-title text-left" onClick={() => open(i)}>
+                    {i.title}
                   </button>
                   {meta && <span className="house-item-meta">{meta}</span>}
                 </div>
-                {i === currentIdx && <span className="text-xs font-semibold text-strong">agora</span>}
+                {i.kind === 'workout' && !i.done ? (
+                  <button type="button" className="hb-mini" onClick={() => startWorkout(i.id, today)} aria-label={`Iniciar treino: ${i.title}`}>
+                    <Play aria-hidden /> {loadRun()?.sessionId === i.id ? 'Continuar' : 'Iniciar'}
+                  </button>
+                ) : (
+                  n === currentIdx && <span className="text-xs font-semibold text-strong">agora</span>
+                )}
               </div>
             )
           })}
         </div>
       )}
-      {period === 'day' && <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />}
+      {period === 'day' && <LateToggle count={late.length} shown={showLate} onChange={setShowLate} word={area === 'beleza' ? 'atrasados' : undefined} />}
       {period === 'day' && showLate && (
-        <div className="mt-1.5 flex flex-col gap-1.5" role="group" aria-label="Atrasadas da rotina">
+        <div className="mt-1.5 flex flex-col gap-1.5" role="group" aria-label={`Atrasadas: ${title}`}>
           {late.map((l) => (
             <div key={l.block.id} className="week-item house-item rt-item is-late" style={{ '--p': l.block.pillar ? pillarVar(l.block.pillar) : 'var(--v-brand)' } as React.CSSProperties}>
-              <Checkbox checked={false} onChange={(v) => toggle(l.block.id, today, null, v)} label={`Concluir: ${l.block.title}`} />
+              <Checkbox checked={false} onChange={(v) => toggleRoutine(l.block.id, today, null, v)} label={`Concluir: ${l.block.title}`} />
               <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <button type="button" className="week-item-title text-left" onClick={() => setTarget({ kind: 'routine', id: l.block.id, date: today })}>
                   {l.block.title}
                 </button>
-                <span className="house-item-meta">atrasada · {lateLabel(l)}</span>
+                <span className="house-item-meta">{area === 'beleza' ? 'atrasado' : 'atrasada'} · {lateLabel(l)}</span>
               </div>
             </div>
           ))}
@@ -227,3 +239,10 @@ export function RoutineWidget() {
     </Card>
   )
 }
+
+/** Rotina: só o que não é de Casa, Beleza, Espiritualidade ou Treinos. */
+export const RoutineWidget = () => <AreaRoutine area="rotina" title="Rotina" icon="sunrise" to="/calendario" search={(p) => ({ visao: p === 'day' ? 'dia' : p === 'week' ? 'semana' : 'mes' })} empty="Nenhuma atividade na rotina de hoje" emptyWeek="Nada na rotina desta semana" ornament="laurel" />
+export const HouseWidget = () => <AreaRoutine area="casa" title="Casa" icon="house" to="/casa/rotina" empty="Nada da casa para hoje" emptyWeek="Nada da casa nesta semana" ornament="sprig" />
+export const BeautyWidget = () => <AreaRoutine area="beleza" title="Beleza" icon="sparkles" to="/pilares/beleza" empty="Nenhum cuidado para hoje" emptyWeek="Nenhum cuidado nesta semana" ornament="blossom" />
+export const SpiritWidget = () => <AreaRoutine area="espiritualidade" title="Espiritualidade" icon="moon-star" to="/espiritualidade" empty="Nada da espiritualidade para hoje" emptyWeek="Nada da espiritualidade nesta semana" ornament="moon" />
+export const TrainingWidget = () => <AreaRoutine area="treinos" title="Treinos" icon="dumbbell" to="/corpo/treinos" empty="Nenhum treino marcado para hoje" emptyWeek="Nenhum treino nesta semana" ornament="laurel" />

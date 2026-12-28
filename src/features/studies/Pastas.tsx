@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Pencil } from 'lucide-react'
 
-export type Pasta = { key: string; label: string; color: string; mark?: ReactNode; /** embaixo do nome */ info: string; /** as páginas que aparecem saindo da pasta */ papers: string[]; onOpen: () => void }
+export type Pasta = { key: string; label: string; color: string; mark?: ReactNode; /** embaixo do nome */ info: string; /** as páginas que aparecem saindo da pasta */ papers: string[]; onOpen: () => void; onEdit?: () => void }
 
 /** As divisórias como pastas coloridas (28/12): a cor e o símbolo de cada uma, com as últimas páginas aparecendo. */
 export function Pastas({ items, label }: { items: Pasta[]; label: string }) {
@@ -26,6 +27,11 @@ export function Pastas({ items, label }: { items: Pasta[]; label: string }) {
               <small>{p.info}</small>
             </span>
           </button>
+          {p.onEdit && (
+            <button type="button" className="cdz-ed" aria-label={`Personalizar ${p.label}`} title="Personalizar" onClick={p.onEdit}>
+              <Pencil aria-hidden />
+            </button>
+          )}
         </li>
       ))}
     </ul>

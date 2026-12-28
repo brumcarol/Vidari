@@ -127,16 +127,27 @@ export function DayList({
     )
   }
 
+  const box = (g: (typeof groups)[number]) => (
+    <DayBox key={g.slot} slot={g.slot} label={g.label} className={cn(drag.over === g.slot && 'is-drop')} data-slot={g.slot} note={`${g.items.length} ${g.items.length === 1 ? 'coisa' : 'coisas'}`}>
+      <div className="flex flex-col">
+        {g.items.flatMap((it) => [it.key === marks?.before ? nowLine : null, row(it), it.key === marks?.after ? nowLine : null])}
+        {drag.active && !g.items.length && <div className="day-dropzone">solte aqui</div>}
+      </div>
+    </DayBox>
+  )
+  // de um lado o que tem horário (Manhã, Tarde e Noite), do outro o que é sem horário (28/12)
   return (
-    <div className="rd-grid" ref={drag.ref}>
-      {groups.map((g) => (
-        <DayBox key={g.slot} slot={g.slot} label={g.label} className={cn(drag.over === g.slot && 'is-drop')} data-slot={g.slot} note={`${g.items.length} ${g.items.length === 1 ? 'coisa' : 'coisas'}`}>
-          <div className="flex flex-col">
-            {g.items.flatMap((it) => [it.key === marks?.before ? nowLine : null, row(it), it.key === marks?.after ? nowLine : null])}
-            {drag.active && !g.items.length && <div className="day-dropzone">solte aqui</div>}
-          </div>
-        </DayBox>
-      ))}
+    <div className="rd-split" ref={drag.ref}>
+      {groups.some((g) => g.slot !== 'sem') && (
+        <div className="rd-col" role="group" aria-label="Com horário">
+          {groups.filter((g) => g.slot !== 'sem').map(box)}
+        </div>
+      )}
+      {groups.some((g) => g.slot === 'sem') && (
+        <div className="rd-col" role="group" aria-label="Sem horário marcado">
+          {groups.filter((g) => g.slot === 'sem').map(box)}
+        </div>
+      )}
     </div>
   )
 }

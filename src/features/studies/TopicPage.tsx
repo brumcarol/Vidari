@@ -26,6 +26,7 @@ import { MARKERS, MarkBox, MATERIAL_ICONS, MATERIAL_LABELS, StatusDot, StatusSel
 import { StudySessionDialog, useStudySessions, useToggleDone } from './StudyCalendar'
 import { StudyMenuButton } from '@/app/shell/StudyMenu'
 import { useStudyWidth } from './NotebookLook'
+import { LookDialog } from './LookDialog'
 import { Pastas } from './Pastas'
 import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
 
@@ -53,6 +54,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
   const remove = useRemove('study_topics')
   const note = data.noteOf.get(t.id)
   const [session, setSession] = useState(false)
+  const [look, setLook] = useState<StudyTopic | null>(null)
   const [subDlg, setSubDlg] = useState(false)
   const [rename, setRename] = useState(false)
   const group = t.groupId ? data.groupById.get(t.groupId) : undefined
@@ -177,10 +179,11 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
                       key: x.id,
                       label: x.title,
                       mark: topicGlyph(x),
-                      color: SUB_COLORS[i % SUB_COLORS.length]!,
+                      color: x.info.color ?? SUB_COLORS[i % SUB_COLORS.length]!,
                       info: inside.length ? `${inside.length} ${inside.length === 1 ? 'subtópico' : 'subtópicos'}` : data.noteOf.get(x.id)?.plain?.trim() ? STATUS_LABELS[x.status] : 'em branco',
                       papers: [...pages.map((pg) => pg.title), ...inside.map((y) => y.title)],
                       onOpen: () => openFull('estudo', x.id),
+                      onEdit: () => setLook(x),
                     }
                   })}
                 />
@@ -216,6 +219,7 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
         }
       />
       <StudySessionDialog open={session} onOpenChange={setSession} event={null} draft={{ topicId: t.id }} />
+      {look && <LookDialog node={{ key: `t:${look.id}`, label: look.title }} data={data} actions={actions} onClose={() => setLook(null)} />}
       <NameDialog open={subDlg} onOpenChange={setSubDlg} title="Novo subtópico" label="Nome do subtópico" submit="Criar e abrir" onSave={(title) => openFull('estudo', createSub(title))} />
       <NameDialog open={rename} onOpenChange={setRename} title={isCountry ? 'Renomear o país' : 'Renomear'} label="Nome" initial={t.title} submit="Salvar" onSave={(title) => actions.patchTopic(t.id, { title: title.slice(0, 200) })} />
     </ItemPage>

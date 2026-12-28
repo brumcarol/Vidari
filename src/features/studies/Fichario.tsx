@@ -21,6 +21,8 @@ import { CoverStrip, PageCover } from './PageCover'
 import { PageProps } from './PageProps'
 import { AREA_TAB_COLORS, MaterialsOverview, NewTopicDialog, updatedLabel, WRAP } from './parts'
 import { StudyLibrary } from './StudyLibrary'
+import { Cadernos, type Caderno } from './Cadernos'
+import { LookDialog, useLookedTree } from './LookDialog'
 import { Pastas } from './Pastas'
 import { buildStudyTree, pathTo, selName, ShellCrumbs, StudyShell, topicIn, TreeButton, type StudySel, type TreeNode } from './StudyShell'
 import { groupGlyph, IconPicker, topicGlyph } from './StudyIcons'
@@ -84,7 +86,9 @@ export function FicharioPage() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
-  const nodes = useMemo(() => buildStudyTree(data, { topics: true, count: (t) => (hasContent(data.noteOf.get(t.id)?.blocks ?? []) ? 1 : 0), hasNote: (t) => hasContent(data.noteOf.get(t.id)?.blocks ?? []) }), [data])
+  const plain = useMemo(() => buildStudyTree(data, { topics: true, count: (t) => (hasContent(data.noteOf.get(t.id)?.blocks ?? []) ? 1 : 0), hasNote: (t) => hasContent(data.noteOf.get(t.id)?.blocks ?? []) }), [data])
+  const nodes = useLookedTree(plain)
+  const menu = usePreference<{ shut: boolean }>('fichario-menu', { shut: false })
   const favorites = useMemo(() => data.topics.filter((t) => t.favorite).flatMap((t) => findNode(nodes, `t:${t.id}`) ?? []), [data.topics, nodes])
   const topic = sel.t ? data.topicById.get(sel.t) : undefined
   // aberta por um link curto (só o tópico): a coluna mostra o caminho inteiro
@@ -99,7 +103,7 @@ export function FicharioPage() {
   }
   const column = <TreeButton open={open} onOpen={setOpen} />
   return (
-    <StudyShell color={sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR} nodes={nodes} sel={at} onSel={go} q={q} onQ={setQ} favorites={favorites} onNew={() => setCreating(true)} open={open} onOpen={setOpen}>
+    <StudyShell color={sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR} nodes={nodes} sel={at} onSel={go} q={q} onQ={setQ} favorites={favorites} onNew={() => setCreating(true)} open={open} onOpen={setOpen} shut={menu.value.shut} onShut={(shut) => menu.save({ shut })}>
       {data.loading ? (
         <p className="nbp-status">Abrindo o fichário…</p>
       ) : topic && !q.trim() ? (
@@ -204,6 +208,10 @@ function Fichas({ data, nodes, sel, setSel, q, column, onNew }: { data: StudyDat
   }, [written])
   const here = sel.a ? pathTo(nodes, sel).at(-1) : undefined
   const parts = (here ? here.kids : nodes).filter((n) => !n.key.startsWith('t:'))
+  // dentro da pasta, os tópicos são os cadernos (28/12), também os que ainda estão em branco
+  const books = (here?.kids ?? []).filter((n) => n.key.startsWith('t:'))
+  const actions = useStudyActions()
+  const [look, setLook] = useState<TreeNode | null>(null)
   const go = (t: StudyTopic) => findNode(nodes, `t:${t.id}`)?.sel ?? { a: t.area, t: t.id }
   const status = (f: Ficha) => (
     <span className="ntb-cap" style={{ '--t': toReview(f) ? '#a83a62' : STATUS_COLORS[f.topic.status] } as CSSProperties}>
@@ -250,13 +258,21 @@ function Fichas({ data, nodes, sel, setSel, q, column, onNew }: { data: StudyDat
               label: n.label,
               mark: n.mark,
               color: n.color ?? here?.color ?? (sel.a ? AREA_TAB_COLORS[sel.a] : STUDY_COLOR),
-              info: n.count === 0 ? 'sem páginas ainda' : n.count === 1 ? '1 página' : `${n.count} páginas`,
-              papers: written.filter((f) => topicIn(f.topic, n.sel, data)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 2).map((f) => f.topic.title),
+              info: n.count === 0 ? kidsLabel(n) : n.count === 1 ? '1 página' : `${n.count} páginas`,
+              papers: [...written.filter((f) => topicIn(f.topic, n.sel, data)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((f) => f.topic.title), ...n.kids.map((k) => k.label)].slice(0, 2),
               onOpen: () => setSel(n.sel),
+              onEdit: () => setLook(n),
             }))}
           />
         </section>
       )}
+      {!query && books.length > 0 && (
+        <section aria-label="Cadernos">
+          <h2 className="fch-h2">Cadernos</h2>
+          <Cadernos label="Cadernos" items={books.map((n) => cadernoOf(n, data, () => setSel(n.sel), () => setLook(n)))} onNew={onNew} />
+        </section>
+      )}
+      {look && <LookDialog node={look} data={data} actions={actions} onClose={() => setLook(null)} />}
       <section aria-label="Páginas escritas" className="fch-list">
         <div className="fch-listbar">
           <div className="ntb-modes" role="group" aria-label="Como ver as páginas">
@@ -382,6 +398,20 @@ function Fichas({ data, nodes, sel, setSel, q, column, onNew }: { data: StudyDat
   )
 }
 
+/** O que tem na pasta, quando ainda não há nada escrito. */
+const kidsLabel = (n: TreeNode) => {
+  const k = n.kids.length
+  if (!k) return 'vazia'
+  const topics = n.kids[0]!.key.startsWith('t:')
+  return `${k} ${topics ? (k === 1 ? 'caderno' : 'cadernos') : k === 1 ? 'divisória' : 'divisórias'}`
+}
+
+function cadernoOf(n: TreeNode, data: StudyData, onOpen: () => void, onEdit: () => void): Caderno {
+  const t = data.topicById.get(n.key.slice(2))!
+  const inside = n.kids.length ? `${n.kids.length} ${n.kids.length === 1 ? 'subtópico' : 'subtópicos'}` : null
+  return { key: n.key, label: n.label, mark: fichaGlyph(data, t), color: fichaColor(data, t), blank: n.count === 0, info: inside ?? (n.count ? STATUS_LABELS[t.status] : 'em branco'), onOpen, onEdit }
+}
+
 /** A página aberta: capa, ícone, propriedades e o caderno do tópico. */
 function FichaPage({ t, data, nodes, sel, setSel, column, onSearch }: { t: StudyTopic; data: StudyData; nodes: TreeNode[]; sel: StudySel; setSel: (s: StudySel) => void; column: ReactNode; onSearch: () => void }) {
   const actions = useStudyActions()
@@ -390,6 +420,7 @@ function FichaPage({ t, data, nodes, sel, setSel, column, onSearch }: { t: Study
   const note = data.noteOf.get(t.id)
   const [blocks, setBlocks] = useStudyNote(t, note)
   const [page, setPage] = useNotePage(t, note)
+  const [look, setLook] = useState<TreeNode | null>(null)
   const own = findNode(nodes, `t:${t.id}`)?.sel ?? sel
   const f: Ficha = { topic: t, note, has: !!note && hasContent(note.blocks), path: [], excerpt: '', updatedAt: note?.updatedAt ?? t.updatedAt }
   const subs = data.topics.filter((x) => x.parentId === t.id)
@@ -430,6 +461,7 @@ function FichaPage({ t, data, nodes, sel, setSel, column, onSearch }: { t: Study
           </CardMenu>
         </span>
       </div>
+      {look && <LookDialog node={look} data={data} actions={actions} onClose={() => setLook(null)} />}
       <PageCover page={page} seed={t.id} onChange={setPage} />
       <div className="pg-in">
         <IconPicker value={t.info.icon} label={`Ícone de ${t.title}`} onPick={(v) => actions.patchTopic(t.id, { info: v ? { ...t.info, icon: v } : Object.fromEntries(Object.entries(t.info).filter(([k]) => k !== 'icon')) })}>
@@ -440,15 +472,7 @@ function FichaPage({ t, data, nodes, sel, setSel, column, onSearch }: { t: Study
         <h1 className="pg-title">{t.title}</h1>
         <PageProps t={t} props={page.props ?? []} known={known} actions={actions} onChange={(props) => setPage({ props })} />
         {subs.length > 0 && (
-          <ul className="nbp-kids" aria-label="Subtópicos">
-            {subs.map((s) => (
-              <li key={s.id}>
-                <button type="button" className="nbp-kid" onClick={() => setSel(findNode(nodes, `t:${s.id}`)?.sel ?? { a: s.area, t: s.id })}>
-                  {s.title}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Cadernos label="Subtópicos" items={subs.flatMap((s) => findNode(nodes, `t:${s.id}`) ?? []).map((n) => cadernoOf(n, data, () => setSel(n.sel), () => setLook(n)))} />
         )}
         <Notebook bare lookKey={t.id} blocks={blocks} onChange={setBlocks} color={fichaColor(data, t)} label={`Anotação de ${t.title}`} extras={{ pageTitle: (ref) => data.topicById.get(ref)?.title ?? null, onOpenPage: (ref) => openFull('estudo', ref) }} />
         <div className="es-fold-actions">
@@ -577,6 +601,7 @@ export function fichaGlyph(data: StudyData, t: StudyTopic) {
   return topicGlyph(t) || (parentTopic && topicGlyph(parentTopic)) || (group && groupGlyph(group, 'continent-shape')) || (parent && groupGlyph(parent, 'continent-shape')) || '📘'
 }
 export function fichaColor(data: StudyData, t: StudyTopic) {
+  if (t.info.color) return t.info.color
   const { group, parent } = fichaGroups(data, t)
   return t.kind === 'pais' ? (t.info.c1 ?? group?.color ?? STUDY_COLOR) : (parent?.color ?? group?.color ?? STUDY_COLOR)
 }

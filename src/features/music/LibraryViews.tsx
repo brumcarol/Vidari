@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Heart, ListMusic, Pause, Play } from 'lucide-react'
 import { useUpdate } from '@/data/hooks'
 import { Button } from '@/design-system/components'
@@ -9,6 +10,7 @@ import { FavStar } from '../common/FavStar'
 import { OwnGrid } from '../common/MyOrder'
 import { useOpenItem } from '../item/useOpenItem'
 import { Poster } from '../watch/parts'
+import { colorOfName } from './ambient'
 import { embedUrl } from './embed'
 import { useGenreNames } from './MusicDialogs'
 import { useMusic, type PlayRef } from './store'
@@ -24,76 +26,52 @@ export function topOf(xs: string[], n: number): string[] {
 }
 
 /**
- * Músicas › Biblioteca (3.12): todas as músicas como numa biblioteca de música, uma por linha, com a capa do álbum,
- * o nome, o artista, o álbum, o gênero, a duração, a ♥ e o ▶. A ordem é a “Minha ordem” da página (o ⋮⋮).
+ * Músicas › Biblioteca (3.12): cada música é um compacto (28/12): o disquinho com a capa no meio,
+ * que gira ao passar a seta e enquanto toca, o nome, o artista, o álbum, a duração, a ♥ e o ▶. A ordem é a “Minha ordem” da página (o ⋮⋮).
  */
 export function TrackLibrary({ tracks, albums }: { tracks: MusicTrack[]; albums: MusicAlbum[] }) {
-  const genreNames = useGenreNames()
   const update = useUpdate('music_tracks')
   const open = useOpenItem()
   const { playing, play } = useMusic()
   const total = fmtTotal(tracks.map((t) => t.durationSec))
-  const num = new Map(tracks.map((t, i) => [t.id, i + 1]))
   return (
-    <section className="mlib card" aria-label="Biblioteca de músicas">
-      <div className="mlib-head" aria-hidden>
-        <span />
-        <span>#</span>
-        <span />
-        <span>Música</span>
-        <span className="mlib-c-artist">Artista</span>
-        <span className="mlib-c-album">Álbum</span>
-        <span className="mlib-c-genre">Gênero</span>
-        <span className="mlib-c-dur">Duração</span>
-        <span />
-      </div>
-      <OwnGrid className="mlib-list" label="Músicas" inline items={tracks} name={(t) => t.title} itemClass="mlib-row">
+    <section aria-label="Biblioteca de músicas">
+      <OwnGrid className="cps" label="Músicas" items={tracks} name={(t) => t.title} itemClass="cp">
         {(t) => {
           const al = albums.find((a) => a.id === t.albumId)
           const ref: PlayRef = `track:${t.id}`
           const on = playing === ref
           const canPlay = !!t.url && !!embedUrl(t.url)
-          const genres = genreNames(t.genreIds)
           return (
-            <>
-              <span className="mlib-n">{num.get(t.id)}</span>
-              <span className={cn('mlib-cover', on && 'is-on')}>
-                <Poster src={al?.cover} title={al?.title ?? t.title} />
-                {canPlay && (
-                  <button type="button" className="mlib-play" aria-pressed={on} aria-label={on ? `Fechar ${t.title}` : `Tocar ${t.title}`} onClick={() => play(on ? null : ref)}>
-                    {on ? <Pause aria-hidden /> : <Play aria-hidden />}
-                  </button>
-                )}
-              </span>
-              <span className="mlib-title">
+            <div className={cn('cp-in', on && 'is-on')} style={{ '--c': colorOfName(al?.title ?? t.artist ?? t.title) } as CSSProperties}>
+              <button type="button" className="cp-disc" tabIndex={-1} aria-hidden onClick={() => open('musica', t.id)}>
+                <span className="cp-label">
+                  <Poster src={al?.cover} title={al?.title ?? t.title} />
+                </span>
+              </button>
+              <span className="cp-tx">
                 <button type="button" onClick={() => open('musica', t.id)}>
                   {t.title}
                 </button>
-                <small>{[t.artist, al?.title].filter(Boolean).join(' · ') || 'sem artista'}</small>
+                <small>{t.artist || 'sem artista'}</small>
+                <small className="cp-more">{[al?.title, fmtDuration(t.durationSec)].filter(Boolean).join(' · ')}</small>
               </span>
-              <span className="mlib-c-artist">{t.artist || '—'}</span>
-              <span className="mlib-c-album">
-                {al ? (
-                  <button type="button" className="mlib-link" onClick={() => open('album', al.id)}>
-                    {al.title}
+              <span className="cp-acts">
+                {canPlay && (
+                  <button type="button" className="cp-play" aria-pressed={on} aria-label={on ? `Fechar ${t.title}` : `Tocar ${t.title}`} onClick={() => play(on ? null : ref)}>
+                    {on ? <Pause aria-hidden /> : <Play aria-hidden />}
                   </button>
-                ) : (
-                  '—'
                 )}
-              </span>
-              <span className="mlib-c-genre">{genres.length ? genres.slice(0, 2).map((g) => g.name).join(', ') : '—'}</span>
-              <span className="mlib-c-dur">{fmtDuration(t.durationSec) || '—'}</span>
-              <span className="mlib-acts">
                 <button type="button" className={cn('mlib-heart', t.favorite && 'is-on')} aria-pressed={t.favorite} aria-label={t.favorite ? `Tirar ${t.title} das favoritas` : `Favoritar ${t.title}`} onClick={() => update.mutate({ id: t.id, patch: { favorite: !t.favorite } })}>
                   <Heart aria-hidden fill={t.favorite ? 'currentColor' : 'none'} />
                 </button>
                 <PeekPencil tipo="musica" id={t.id} title={t.title} />
               </span>
-            </>
+            </div>
           )
         }}
       </OwnGrid>
-      <p className="mlib-foot">{[count(tracks.length, 'música', 'músicas'), total].filter(Boolean).join(' · ')}</p>
+      {total && <p className="mlib-foot">{total} no total</p>}
     </section>
   )
 }

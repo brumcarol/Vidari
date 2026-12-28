@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Archive, ChevronDown, ChevronRight, FileText, PanelLeft, GraduationCap, BookOpen, Plus } from 'lucide-react'
+import { Archive, ChevronDown, ChevronRight, FileText, PanelLeft, PanelLeftClose, PanelLeftOpen, GraduationCap, BookOpen, Plus } from 'lucide-react'
 import { STUDY_AREAS, type StudyArea, type StudyGroup, type StudyTopic } from '@/domain/entities'
 import { AREA_ICONS, AREA_LABELS, languageTopics } from '@/domain/studies'
 import { LEVELS } from '@/domain/studies-catalog'
@@ -152,12 +152,30 @@ function Tree({ nodes, sel, onSel, label }: { nodes: TreeNode[]; sel: StudySel; 
  * O Fichário em tela inteira (prévia de 27/12): a coluna clara do lado, com a busca, as favoritas, as divisórias e “+ Nova página”,
  * e a página branca à direita. No celular a coluna abre pelo botão “Divisórias”.
  */
-export function StudyShell({ color, nodes, sel, onSel, q, onQ, favorites, onNew, open, onOpen, children }: { color: string; nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void; q: string; onQ: (v: string) => void; favorites: TreeNode[]; onNew: () => void; open: boolean; onOpen: (o: boolean) => void; children: ReactNode }) {
+export function StudyShell({ color, nodes, sel, onSel, q, onQ, favorites, onNew, open, onOpen, shut, onShut, children }: { /** no computador, a coluna encolhida só com os ícones */ shut: boolean; onShut: (shut: boolean) => void; color: string; nodes: TreeNode[]; sel: StudySel; onSel: (s: StudySel) => void; q: string; onQ: (v: string) => void; favorites: TreeNode[]; onNew: () => void; open: boolean; onOpen: (o: boolean) => void; children: ReactNode }) {
   const tree = useStoredSize('fichario-arvore', 264, 200, 480)
   const go = (s: StudySel) => (onSel(s), onOpen(false))
   return (
-    <div className="fch" style={{ '--c': color, '--tree-w': `${tree.size}px` } as CSSProperties}>
+    <div className={cn('fch', shut && 'is-shut')} style={{ '--c': color, '--tree-w': `${tree.size}px` } as CSSProperties}>
+      {shut && (
+        <nav className="fch-rail" aria-label="Divisórias do fichário, encolhidas">
+          <button type="button" aria-label="Abrir o menu do fichário" title="Abrir o menu" onClick={() => onShut(false)}>
+            <PanelLeftOpen aria-hidden />
+          </button>
+          <button type="button" aria-label="Fichário" title="Fichário" aria-pressed={!sel.a} onClick={() => go({})}>
+            <Archive aria-hidden />
+          </button>
+          {nodes.map((n) => (
+            <button key={n.key} type="button" aria-label={n.label} title={n.label} aria-pressed={sel.a === n.sel.a} style={{ '--c': n.color } as CSSProperties} onClick={() => go(n.sel)}>
+              {n.mark}
+            </button>
+          ))}
+        </nav>
+      )}
       <aside className={cn('fch-tree', open && 'is-open')} aria-label="Coluna do fichário">
+        <button type="button" className="fch-shut" aria-label="Encolher o menu do fichário" title="Encolher o menu" onClick={() => onShut(true)}>
+          <PanelLeftClose aria-hidden />
+        </button>
         <button type="button" className={cn('fch-home', !sel.a && 'is-on')} aria-pressed={!sel.a} onClick={() => go({})}>
           <Archive aria-hidden /> Fichário
         </button>

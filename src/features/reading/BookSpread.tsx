@@ -10,6 +10,7 @@ import { CUSTOM_PREFIX, stepsFor } from '@/domain/review-questions'
 import { findReview } from '@/domain/watch'
 import { todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
+import { useGrowing } from '../common/useGrowing'
 import { cn } from '@/lib/cn'
 import { Dialog } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
@@ -79,6 +80,7 @@ export function BookDiaryPage({ startWriting, onWriteOut, book, entries, onBack,
   const insertReview = useInsert('reviews')
   const updateReview = useUpdate('reviews')
   const today = todayISO()
+  const growing = useGrowing()
   // quem está lendo cai direto no diário, para registrar; nos terminados, na avaliação
   const [own, setOwn] = useState(compact || startWriting || onWriteOut ? AV : firstPage(book))
   const at = onWriteOut ? AV : (pager?.page ?? own)
@@ -240,7 +242,7 @@ export function BookDiaryPage({ startWriting, onWriteOut, book, entries, onBack,
               </button>
             )}
           </header>
-          <div className="rdb-body" key={at} role="tabpanel" aria-label={PAGES[at]}>
+          <div className="rdb-body" ref={growing.ref} onInput={growing.onInput} key={at} role="tabpanel" aria-label={PAGES[at]}>
             {writing && <Writer key={book.id} target={writer} inline={{ step, onStep: setStep }} onClose={() => setWriter(null)} />}
             {at === AV && !writing && <ReviewPage review={review} criteria={criteria.list} valueOf={valueOf} onWrite={compact && !onWriteOut ? undefined : write} done={book.status === 'lido'} />}
             {at === FRASES && <QuotesPage book={book} quotes={quotes} patch={compact ? undefined : patch} onEditEntry={(e) => setTarget({ entry: e })} />}

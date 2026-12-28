@@ -1,27 +1,20 @@
 import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { HeartHandshake, PenLine, Play } from 'lucide-react'
 import { Card, Checkbox } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import type { Book, RoutineBlock, RoutineLog, ShopItem, Title } from '@/domain/entities'
-import { eventsOn, inBeautyBlock, inSpiritBlock, useRoutineForDay, useToggleRoutine } from '@/domain/day'
-import { useToggleEvent, useToggleWorkout } from '@/domain/calendar-hooks'
-import { useTasks, useToggleTask } from '@/domain/hooks'
-import { STATUSES } from '@/domain/statuses'
+import type { Book, ShopItem, Title } from '@/domain/entities'
+import { eventsOn } from '@/domain/day'
+import { useToggleEvent } from '@/domain/calendar-hooks'
 import { fmtBRL } from '@/domain/finance'
 import { avgUnitPrice, foodPath, fmtMoney, fmtQty, restockQty, stockState } from '@/domain/food'
-import { sessionsOnWeekday } from '@/domain/health'
 import { readingPct } from '@/domain/books'
 import { nextEpisode } from '@/domain/watch'
-import { addDaysISO, formatHM, relativeDay, todayISO, toISODateInTZ, weekdayOfISO, dateShort } from '@/lib/format'
+import { addDaysISO, formatHM, relativeDay, todayISO, toISODateInTZ, dateShort } from '@/lib/format'
 import { cn } from '@/lib/cn'
-import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
 import { useOpenItem } from '@/features/item/useOpenItem'
 import { usePeek } from '@/features/item/peek'
-import { startWorkout, loadRun } from '@/features/health/runStore'
-import { useHealthData } from '@/features/health/parts'
 import { useStudySessions } from '@/features/studies/StudyCalendar'
 import { useFinData } from '@/features/finance/useFinance'
 import { useFood } from '@/features/food/useFood'
@@ -34,9 +27,6 @@ import { poemHref } from '@/features/poems/cards'
 import { chapterHref, lastJourney, useDiaryData } from '@/features/diary/data'
 import { useJournal } from '@/features/journal/data'
 import { XEmpty } from './shared'
-import { LateToggle } from '@/features/common/LateToggle'
-import { useBeautyDay } from '@/features/house/HouseToday'
-import { lateLabel } from '@/domain/house'
 
 /**
  * Os 12 blocos da página inicial (27/12, prévia aprovada). Todos do mesmo jeito: o quadradinho marca, o nome abre.
@@ -90,83 +80,6 @@ function Li({ name, sub, done, onCheck, checkLabel, pic, right, onOpen, color }:
 }
 
 const ofTotal = (done: number, n: number) => (n ? `${done} de ${n}` : null)
-type RoutineItem = { block: RoutineBlock; log: RoutineLog | null }
-const routineSub = (b: RoutineBlock, minutes?: number | null) => [b.startTime ? formatHM(b.startTime) : 'quando quiser', minutes ? `${minutes} min` : null].filter(Boolean).join(', ')
-
-function RoutineRows({ items, today }: { items: RoutineItem[]; today: string }) {
-  const toggle = useToggleRoutine()
-  const [target, setTarget] = useState<ItemTarget | null>(null)
-  return (
-    <>
-      {items.map(({ block, log }) => (
-        <Li key={block.id} name={block.title} sub={routineSub(block)} done={!!log?.done} onCheck={(v) => toggle(block.id, today, log?.id ?? null, v)} onOpen={() => setTarget({ kind: 'routine', id: block.id, date: today })} />
-      ))}
-      <ItemDialog target={target} onClose={() => setTarget(null)} />
-    </>
-  )
-}
-
-/** Beleza: toda a rotina de beleza de hoje (também a que tem mini rotina, como a Rotina matinal) e as tarefas de beleza com prazo hoje. */
-export function BelezaHoje() {
-  const today = todayISO()
-  const { items } = useRoutineForDay(today)
-  const { tasks } = useTasks()
-  const toggleTask = useToggleTask()
-  const [target, setTarget] = useState<ItemTarget | null>(null)
-  const list = items.filter((i) => inBeautyBlock(i.block))
-  const extra = tasks.filter((t) => t.area === 'beleza' && t.dueDate === today && t.status !== 'cancelado' && (!STATUSES[t.status].closed || (t.completedAt != null && toISODateInTZ(new Date(t.completedAt)) === today)))
-  const beauty = useBeautyDay()
-  const openItem = useOpenItem()
-  const toggle = useToggleRoutine()
-  const done = list.filter((i) => i.log?.done).length + extra.filter((t) => STATUSES[t.status].closed).length
-  return (
-    <HomeCard page="beleza" title="Beleza" count={ofTotal(done, list.length + extra.length)}>
-      <RoutineRows items={list} today={today} />
-      {extra.map((t) => (
-        <Li key={t.id} name={t.title} sub="tarefa de hoje" done={STATUSES[t.status].closed} onCheck={(v) => toggleTask(t, v)} onOpen={() => setTarget({ kind: 'task', id: t.id, date: today })} />
-      ))}
-      {!list.length && !extra.length && <XEmpty>Nenhum cuidado para hoje.</XEmpty>}
-      <LateToggle count={beauty.late.length} shown={beauty.shown} onChange={beauty.setShown} word="atrasados" />
-      {beauty.shown && beauty.late.map((l) => <Li key={`l-${l.block.id}`} name={l.task.title} sub={`atrasado · ${lateLabel(l)}`} done={false} onCheck={(v) => toggle(l.block.id, today, null, v)} onOpen={() => openItem('beleza', l.task.id)} />)}
-      <ItemDialog target={target} onClose={() => setTarget(null)} />
-    </HomeCard>
-  )
-}
-
-export function TreinosDeHoje() {
-  const today = todayISO()
-  const data = useHealthData()
-  const toggle = useToggleWorkout()
-  const open = useOpenItem()
-  const list = sessionsOnWeekday(data.sessions, weekdayOfISO(today))
-  const isDone = (id: string) => data.logs.some((l) => l.date === today && l.sessionId === id)
-  return (
-    <HomeCard page="saude-treinos" title="Treino" count={ofTotal(list.filter((s) => isDone(s.id)).length, list.length)}>
-      {list.map((s) => {
-        const done = isDone(s.id)
-        return (
-          <Li
-            key={s.id}
-            name={[s.modality, s.name].filter(Boolean).join(': ')}
-            sub={[s.durationMin ? `${s.durationMin} min` : null, s.items.length ? `${s.items.length} ${s.items.length === 1 ? 'exercício' : 'exercícios'}` : null, s.time ? formatHM(s.time) : null].filter(Boolean).join(', ')}
-            done={done}
-            onCheck={(v) => toggle(s.id, today, v)}
-            onOpen={() => open('treino', s.id)}
-            right={
-              !done && (
-                <button type="button" className="hb-mini" onClick={() => startWorkout(s.id, today)} aria-label={`Iniciar treino: ${s.name}`}>
-                  <Play aria-hidden /> {loadRun()?.sessionId === s.id ? 'Continuar' : 'Iniciar'}
-                </button>
-              )
-            }
-          />
-        )
-      })}
-      {!list.length && <XEmpty>Nenhum treino marcado para hoje.</XEmpty>}
-    </HomeCard>
-  )
-}
-
 const between = (a: string, b: string) => {
   const m = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5))
   return m(b) - m(a)
@@ -187,19 +100,6 @@ export function EstudosDeHoje() {
         return <Li key={e.id} name={e.title} sub={[e.startTime ? formatHM(e.startTime) : 'quando quiser', min > 0 ? `${min} min` : null].filter(Boolean).join(', ')} done={!!log?.done} onCheck={(v) => toggle(e.id, today, log?.id ?? null, v)} onOpen={() => open('compromisso', e.id, today)} />
       })}
       {!list.length && <XEmpty>Nenhum estudo marcado para hoje.</XEmpty>}
-    </HomeCard>
-  )
-}
-
-/** A parte espiritual da rotina de hoje (só aqui, não no bloco Rotina). */
-export function EspiritualidadeHoje() {
-  const today = todayISO()
-  const { items } = useRoutineForDay(today)
-  const list = items.filter((i) => inSpiritBlock(i.block))
-  return (
-    <HomeCard page="espiritualidade" title="Espiritualidade" count={ofTotal(list.filter((i) => i.log?.done).length, list.length)}>
-      <RoutineRows items={list} today={today} />
-      {!list.length && <XEmpty>Nada da espiritualidade na rotina de hoje.</XEmpty>}
     </HomeCard>
   )
 }
@@ -380,15 +280,46 @@ export function ContinuarPoema() {
   )
 }
 
+/** Escrever hoje: os dois diários como caderninhos fechados; tocar abre o de hoje. */
 export function EscreverHoje() {
   const today = todayISO()
   const j = useJournal()
   const last = lastJourney(useDiaryData())
   const navigate = useNavigate()
+  const book = (kind: 'dia' | 'terapia', name: string, state: string, go: () => void) => (
+    <button type="button" className={`hb-nb is-${kind}`} onClick={go}>
+      <span className="hb-nb-art" aria-hidden>
+        {kind === 'dia' ? <NotebookMoon /> : <NotebookHeart />}
+      </span>
+      <b>{name}</b>
+      <small>{state}</small>
+    </button>
+  )
   return (
     <HomeCard page="diario-pessoal" title="Escrever hoje" icon="notebook-pen">
-      <Li name="Diário" sub={j.written.includes(today) ? 'continuar o dia de hoje' : 'começar o dia de hoje'} pic={<PenLine aria-hidden className="hb-ico" />} onOpen={() => void navigate({ to: '/palavras/meu-diario/dia' as never, search: { d: today } as never })} />
-      <Li name="Diário terapêutico" sub={last ? `continuar ${last.meta.title}, capítulo ${last.next}` : 'escolher uma jornada'} color="var(--v-pillar-beleza, #a8335f)" pic={<HeartHandshake aria-hidden className="hb-ico" />} onOpen={() => void navigate({ to: (last ? chapterHref(last.meta.key, last.next) : '/palavras/diario/jornadas') as never })} />
+      <div className="hb-nbs">
+        {book('dia', 'Diário', j.written.includes(today) ? 'continuar o dia de hoje' : 'começar o dia de hoje', () => void navigate({ to: '/palavras/meu-diario/dia' as never }))}
+        {book('terapia', 'Diário terapêutico', last ? `${last.meta.title}, capítulo ${last.next}` : 'escolher uma jornada', () => void navigate({ to: (last ? chapterHref(last.meta.key, last.next) : '/palavras/diario/jornadas') as never }))}
+      </div>
     </HomeCard>
   )
 }
+
+/** Os desenhos das capas: a lua com as estrelas e o coração com o ramo. */
+const NotebookMoon = () => (
+  <svg viewBox="0 0 64 64">
+    <path d="M41 45A20 20 0 1 1 33 11a16 16 0 0 0 8 34z" fill="currentColor" opacity=".92" />
+    <g fill="currentColor">
+      <path d="m46 14 1.6 4.4L52 20l-4.4 1.6L46 26l-1.6-4.4L40 20l4.4-1.6z" />
+      <circle cx="54" cy="33" r="1.5" />
+      <circle cx="37" cy="29" r="1.3" />
+    </g>
+  </svg>
+)
+const NotebookHeart = () => (
+  <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M32 50V30" />
+    <path d="M32 30C26 25 19 20 19 13.500A6.500 6.500 0 0 1 32 11a6.500 6.500 0 0 1 13 2.500C45 20 38 25 32 30z" fill="currentColor" stroke="none" />
+    <path d="M32 45c-7 0-11-3-12-9 7 0 11 3 12 9zM32 40c7 0 11-3 12-9-7 0-11 3-12 9z" fill="currentColor" opacity=".7" stroke="none" />
+  </svg>
+)

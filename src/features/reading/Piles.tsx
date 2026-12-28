@@ -1,47 +1,34 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState } from 'react'
 import type { Book } from '@/domain/entities'
-import { spineLook } from '@/domain/books'
 import { MONTHS_LONG, readingStats } from '@/domain/journal'
 import { todayISO } from '@/lib/format'
-import { useCoverColor } from '../books/Spine'
+import { SpineFace, useSpineFonts } from '../books/Spine'
 import { PillSelect } from '../common/Toolbar'
 import type { useReadingData } from './data'
 
-const MAX = 9
 const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1)
 
-/** A lombada deitada: a cor é a da capa (ou a que ela escolheu), e livro com mais páginas é mais largo. */
-function Lying({ b, onOpen }: { b: Book; onOpen: (b: Book) => void }) {
-  const c = useCoverColor(b.cover) ?? b.spine.color ?? spineLook(b).color
-  return (
-    <button type="button" className="pile-b" style={{ '--c': c, width: `${Math.max(52, Math.min(92, 44 + (b.pages ?? 280) / 11))}%` } as CSSProperties} onClick={() => onOpen(b)} title={b.title} aria-label={`Abrir ${b.title} no Diário de leitura`}>
-      {b.title}
-    </button>
-  )
-}
-
-function Pile({ title, books, picker, onOpen, empty }: { title: string; books: Book[]; picker: React.ReactNode; onOpen: (b: Book) => void; empty: string }) {
-  const [all, setAll] = useState(false)
-  const shown = all ? books : books.slice(0, MAX)
+/** Uma estante de verdade: os livros em pé, do tamanho de cada um, com a lombada; a prateleira de baixo só aparece quando enche a de cima. */
+function Shelf({ title, books, picker, onOpen, empty }: { title: string; books: Book[]; picker: React.ReactNode; onOpen: (b: Book) => void; empty: string }) {
   const pages = books.reduce((n, b) => n + (b.pages ?? 0), 0)
   return (
-    <section className="card pile" aria-label={title}>
+    <section className="card est" aria-label={title}>
       <header>
         <h2>{title}</h2>
         {picker}
       </header>
       {books.length ? (
         <>
-          {books.length > MAX && (
-            <button type="button" className="pile-more" onClick={() => setAll(!all)}>
-              {all ? 'mostrar menos' : `e mais ${books.length - MAX}`}
-            </button>
-          )}
-          <div className="pile-books">
-            {shown.map((b, i) => (
-              <Lying key={`${b.id}-${i}`} b={b} onOpen={onOpen} />
-            ))}
-            <i className="pile-shelf" aria-hidden />
+          <div className="est-books">
+            {books.map((b, i) => {
+              const w = Math.max(26, Math.min(46, Math.round((b.pages ?? 300) / 9)))
+              const h = 128 + ((b.title.length * 7 + (b.pages ?? 300)) % 6) * 6
+              return (
+                <button key={`${b.id}-${i}`} type="button" className="est-b" style={{ width: w, height: h, '--h': `${h}px` } as React.CSSProperties} onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`} title={b.title}>
+                  <SpineFace book={b} w={w} h={h} />
+                </button>
+              )
+            })}
           </div>
           <small>
             {books.length} {books.length === 1 ? 'livro' : 'livros'}
@@ -55,14 +42,15 @@ function Pile({ title, books, picker, onOpen, empty }: { title: string; books: B
   )
 }
 
-/** A pilha do mês e a do ano (28/12): os livros terminados, com o mês e o ano escolhidos em cada bloco. */
+/** A estante do mês e a do ano (28/12): os livros terminados, com o mês e o ano escolhidos em cada bloco. */
 export function Piles({ d, onOpen }: { d: ReturnType<typeof useReadingData>; onOpen: (b: Book) => void }) {
+  useSpineFonts()
   const today = todayISO()
   const [month, setMonth] = useState(today.slice(0, 7))
   const [year, setYear] = useState(today.slice(0, 4))
   const done = useMemo(() => {
     const by = new Map(d.books.map((b) => [b.id, b]))
-    return [...readingStats(d.books, d.entries, {}).finishedBooks].sort((a, b) => b.date.localeCompare(a.date)).flatMap((r) => (by.has(r.bookId) ? [{ date: r.date, book: by.get(r.bookId)! }] : []))
+    return [...readingStats(d.books, d.entries, {}).finishedBooks].sort((a, b) => a.date.localeCompare(b.date)).flatMap((r) => (by.has(r.bookId) ? [{ date: r.date, book: by.get(r.bookId)! }] : []))
   }, [d.books, d.entries])
   const months = [...new Set([today.slice(0, 7), ...done.map((x) => x.date.slice(0, 7))])].sort().reverse()
   const years = [...new Set([today.slice(0, 4), ...done.map((x) => x.date.slice(0, 4))])].sort().reverse()
@@ -70,8 +58,8 @@ export function Piles({ d, onOpen }: { d: ReturnType<typeof useReadingData>; onO
   const inP = (p: string) => done.filter((x) => x.date.startsWith(p)).map((x) => x.book)
   return (
     <div className="piles">
-      <Pile title="Pilha do mês" books={inP(month)} onOpen={onOpen} empty="Nenhum livro terminado neste mês." picker={<PillSelect label="Mês" value={month} onChange={setMonth} options={months.map((m) => ({ value: m, label: name(m) }))} />} />
-      <Pile title="Pilha do ano" books={inP(year)} onOpen={onOpen} empty="Nenhum livro terminado neste ano." picker={<PillSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />} />
+      <Shelf title="Estante do mês" books={inP(month)} onOpen={onOpen} empty="Nenhum livro terminado neste mês." picker={<PillSelect label="Mês" value={month} onChange={setMonth} options={months.map((m) => ({ value: m, label: name(m) }))} />} />
+      <Shelf title="Estante do ano" books={inP(year)} onOpen={onOpen} empty="Nenhum livro terminado neste ano." picker={<PillSelect label="Ano" value={year} onChange={setYear} options={years.map((y) => ({ value: y, label: y }))} />} />
     </div>
   )
 }
