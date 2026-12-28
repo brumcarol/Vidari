@@ -1527,3 +1527,9 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Nomes novos das Luas e Lughnasadh em 1º de fevereiro (troca só o que não foi mudado por ela).
 - **Estudos** (Bruxaria, Pombagira, Tarô e Baralho Cigano): os dois livros na largura toda, Mapa, Cartões e Tabela, status Pendente, Estudando e Concluído, e tópicos para criar, editar e apagar.
 - Cada tópico tem um símbolo próprio, trocável por emoji ou por uma imagem enviada.
+
+## 28/12 (18) — Tarô, Baralho Cigano, Sonhos, Propriedades e Conexão novos ✔
+- **Tarô e Baralho Cigano:** as 78 cartas de 1909 (domínio público), folha de cada carta com significado, símbolos do desenho e Minha interpretação; páginas de Naipes, Significados e Tipos de tiragem (embaralhar e tirar separados), e a vista em Tabela.
+- **Sonhos** virou um caderno: índice por mês, desenho montado com o que apareceu no sonho, três abas (O sonho, Significado, O que ele me diz), e o menu encolhe para a folha ficar maior.
+- **Propriedades e práticas:** folha com descrição, melhor momento (Lua, hora, dia), perguntas editáveis, Correspondências coloridas e o que há no Livro das Sombras.
+- **Conexão espiritual:** a vela do dia, o ano em velas, os momentos em linha ou cartões, como cheguei e como saí, o que usei e a intenção.

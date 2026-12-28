@@ -1,3 +1,4 @@
+import { SPREADS } from './cards'
 import { Seasons } from 'astronomy-engine'
 import type { RoutineBlock, SpiritBook, SpiritField, SpiritKind, SpiritNode, SpiritRecord, SpiritStudy } from './entities'
 import { brtISO, nextPhaseAt } from '@/lib/moon'
@@ -159,7 +160,7 @@ export const celebrationsOn = (nodes: SpiritNode[], iso: string) => nodes.filter
 
 /* ---------- Estrutura inicial ---------- */
 
-export const SPIRIT_SEED = 2
+export const SPIRIT_SEED = 3
 type NodeRow = Omit<SpiritNode, 'createdAt' | 'updatedAt'>
 const blank = { subtitle: null, summary: null, icon: null, color: null, image: null, look: {}, blocks: [], plain: null, fields: [], templateId: null, propertyIds: [], typeId: null, status: null, study: 'nao_estudado' as const, studyBlocks: [], resources: [], materials: [], meta: {}, favorite: false, position: 0 }
 /** Uma página nova, com tudo vazio. */
@@ -211,10 +212,21 @@ export function spiritSeed(owner: string): NodeRow[] {
   })
   const deck = add('cigano:cartas', { book: 'cigano', kind: 'capitulo', title: 'Cartas', position: 0 })
   CIGANO.forEach((t, i) => add(`cigano:${i + 1}`, { book: 'cigano', kind: 'carta', title: t, parentId: deck, position: i, fields: makeFields(CAMPOS_CIGANO), meta: { n: i + 1 } }))
+  out.push(...spreadSeed(owner))
   // Roda do Ano
   SABAS.forEach((s, i) => add(`saba:${s.name}`, { book: 'ano', kind: 'celebracao', title: s.name, position: i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'saba', ...(s.season !== undefined ? { season: s.season } : {}), ...(s.md ? { md: s.md } : {}) } }))
   ESBAS.forEach((t, i) => add(`esba:${ESBA_KEYS[i]}`, { book: 'ano', kind: 'celebracao', title: t, position: 100 + i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'esba', month: i + 1 } }))
   return out
+}
+
+/** Versão 3 (28/12): os tipos de tiragem que já vêm com o desenho da mesa; o que cada posição quer dizer fica para ela. */
+export function spreadSeed(owner: string): NodeRow[] {
+  return (['taro', 'cigano'] as const).flatMap((book) =>
+    SPREADS.map((x, i) => {
+      const key = `${book}:tiragem:${x.key}`
+      return { ...newNode({ book, kind: 'metodo', title: x.name, position: i, meta: { layout: x.layout, positions: x.layout.map(() => '') } }), id: stableId(`espirito|${owner}|${key}`), builtinKey: key } as NodeRow
+    }),
+  )
 }
 
 /** Versão 2 (28/12): os nomes das Luas e a data de Lughnasadh corrigidos, só onde ela não mudou. */

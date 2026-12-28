@@ -1,37 +1,25 @@
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
-import type { SpiritNode } from '@/domain/entities'
 import { CAMPOS_PROPRIEDADE, makeFields } from '@/domain/spirit-catalog'
-import { nodeRoute } from '@/domain/spirit'
+import { lookOf } from '@/domain/property'
+import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { ViewTabs } from '../common/PageViews'
-import { useSpirit, useSpiritActions, useSpiritSearch } from './data'
-import { NodeView } from './NodeView'
-import { Heading, Loading, NodeRow, WRAP } from './ui'
+import { SearchBox } from '../common/SearchBox'
+import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
+import { linkedTo, PropertyMark, PropertySheet, type Area } from './PropertySheet'
+import { Loading, WRAP } from './ui'
 
 const PARTS = [{ id: 'propriedades', label: 'Propriedades mágicas' }, { id: 'tipos', label: 'Tipos de prática' }]
 
-/** Os dois catálogos: a página de cada um junta sozinha tudo o que se liga a ele. */
+/** Os dois catálogos, com o que é das duas tradições. */
 export function PropertiesPage() {
   const data = useSpirit()
   const actions = useSpiritActions(data)
   const [search, go] = useSpiritSearch()
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
   const part = search.parte === 'tipos' ? 'tipos' : 'propriedades'
-  const kind = part === 'tipos' ? 'tipo' : 'propriedade'
-  const list = data.of(kind)
-  const cur = search.p ? data.byId.get(search.p) : undefined
-  const open = (n: SpiritNode) => (n.book === 'catalogo' ? (go({ parte: n.kind === 'tipo' ? 'tipos' : 'propriedades', p: n.id }), window.scrollTo({ top: 0 })) : void navigate(nodeRoute(n) as never))
-  const add = () => {
-    if (!name.trim()) return
-    actions.add({ book: 'catalogo', kind, title: name.trim(), fields: kind === 'propriedade' ? makeFields(CAMPOS_PROPRIEDADE) : [] })
-    setName('')
-  }
-  const count = (id: string) => data.nodes.filter((n) => n.kind !== 'modelo' && n.kind !== 'capitulo' && (n.propertyIds.includes(id) || n.typeId === id)).length
   return (
     <>
       <PageHeader page={pageByKey('propriedades-magicas')!} />
@@ -39,32 +27,59 @@ export function PropertiesPage() {
         <div className="page-toolbar">
           <ViewTabs label="Catálogos" options={PARTS as never} enabled={PARTS.map((p) => p.id)} value={part} onChange={(p) => go({ parte: p })} />
         </div>
-        {data.loading ? (
-          <Loading data={data} />
-        ) : cur ? (
-          <div className="sp-paper">
-            <button type="button" className="sb-back is-dark" onClick={() => go({ parte: part })}>
-              <ArrowLeft aria-hidden /> {PARTS.find((p) => p.id === part)!.label}
-            </button>
-            <NodeView key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => go({ parte: part })} recordId={search.r} onRecord={(r) => go({ parte: part, p: cur.id, ...(r ? { r } : {}) }, true)} />
-          </div>
-        ) : (
-          <section aria-label={PARTS.find((p) => p.id === part)!.label}>
-            <Heading title={PARTS.find((p) => p.id === part)!.label} count={list.length} />
-            <ul className="sp-list is-3">
-              {list.map((n) => (
-                <NodeRow key={n.id} n={{ ...n, icon: n.icon ?? '✦' }} data={data} onOpen={() => open(n)} sub={`${count(n.id)} ${count(n.id) === 1 ? 'ligado' : 'ligados'}`} />
-              ))}
-            </ul>
-            <div className="sp-ask">
-              <input className="input" aria-label={kind === 'tipo' ? 'Novo tipo' : 'Nova propriedade'} placeholder={kind === 'tipo' ? 'novo tipo de prática' : 'nova propriedade'} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())} />
-              <Button type="button" onClick={add}>
-                <Plus aria-hidden /> Acrescentar
-              </Button>
-            </div>
-          </section>
-        )}
+        {data.loading ? <Loading data={data} /> : <Properties kind={part === 'tipos' ? 'tipo' : 'propriedade'} part={part} data={data} actions={actions} />}
       </div>
     </>
+  )
+}
+
+/** A mesma lista serve à página geral, à de Bruxaria e à de Pombagira: muda o que cada folha mostra ligado. */
+export function Properties({ kind, part, area, data, actions }: { kind: 'propriedade' | 'tipo'; part: string; area?: Area; data: SpiritData; actions: SpiritActions }) {
+  const [search, go] = useSpiritSearch()
+  const [q, setQ] = useState('')
+  const [name, setName] = useState<string | null>(null)
+  const list = data.of(kind)
+  const cur = search.p ? data.byId.get(search.p) : undefined
+  const open = (id: string) => (go({ parte: part, p: id }), window.scrollTo({ top: 0 }))
+  const add = () => {
+    if (name?.trim()) open(actions.add({ book: 'catalogo', kind, title: name.trim(), fields: kind === 'propriedade' ? makeFields(CAMPOS_PROPRIEDADE) : [] }))
+    setName(null)
+  }
+  if (cur) return <PropertySheet key={cur.id} n={cur} list={list} area={area} data={data} actions={actions} tab={search.v} onTab={(v) => go({ parte: part, p: cur.id, v }, true)} onOpen={(n) => open(n.id)} onBack={() => go({ parte: part })} />
+  const what = kind === 'tipo' ? 'Tipo' : 'Propriedade'
+  return (
+    <section aria-label={PARTS.find((p) => p.id === (kind === 'tipo' ? 'tipos' : 'propriedades'))!.label} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="st-find">
+          <SearchBox className="tb-search" label={kind === 'tipo' ? 'Buscar tipos' : 'Buscar propriedades'} value={q} onChange={setQ} />
+          <Button onClick={() => setName('')}>
+            <Plus aria-hidden /> {what}
+          </Button>
+        </span>
+      </div>
+      {name !== null && (
+        <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), add())}>
+          <input autoFocus className="input" aria-label={kind === 'tipo' ? 'Novo tipo' : 'Nova propriedade'} placeholder="Nome" maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit">Pôr</Button>
+        </form>
+      )}
+      <ul className="props">
+        {list.filter((n) => !q.trim() || matchesQuery(n.title, q)).map((n) => {
+          const l = linkedTo(n, data, area)
+          const total = l.shadows.length + l.grimoire.length
+          return (
+            <li key={n.id}>
+              <button type="button" onClick={() => open(n.id)} style={{ '--c': lookOf(n).color } as React.CSSProperties}>
+                <PropertyMark n={n} className="props-i" />
+                <span>
+                  <b>{n.title}</b>
+                  <small>{total ? `${total} ${total === 1 ? 'ligada' : 'ligadas'}` : 'nada ligado'}</small>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

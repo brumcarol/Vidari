@@ -12,7 +12,7 @@ import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
 import { MenuEdgeToggle, Sidebar } from './Sidebar'
 import { useInStudies } from './StudyMenu'
-import { useMenuAway, useSpiritPlace } from './menuPlace'
+import { useMenuAway, useMenuNarrow, useSpiritPlace } from './menuPlace'
 import { AwayMenu } from './AwayMenu'
 import { ResizeHandle, useStoredSize } from '@/features/common/Resize'
 import { MobileNav } from './MobileNav'
@@ -122,8 +122,11 @@ export function AppShell() {
   const { sidebarCollapsed, toggleSidebar } = useUI()
   // No tablet o padrão é o trilho recolhido; expandir ali não altera a preferência do computador.
   const [tabletExpanded, setTabletExpanded] = useState(false)
-  const collapsed = isDesktop ? sidebarCollapsed : !tabletExpanded
-  const onToggle = isDesktop ? toggleSidebar : () => setTabletExpanded((v) => !v)
+  // no caderno dos sonhos o menu já vem encolhido, para a folha ficar maior; abrir ali vale só ali (28/12)
+  const narrow = useMenuNarrow()
+  const [narrowOpen, setNarrowOpen] = useState(false)
+  const collapsed = isDesktop ? (narrow ? !narrowOpen : sidebarCollapsed) : !tabletExpanded
+  const onToggle = isDesktop ? (narrow ? () => setNarrowOpen((v) => !v) : toggleSidebar) : () => setTabletExpanded((v) => !v)
   // arrastar a beirada do menu (21/12): o menu fica mais largo e a página mais estreita, ou o contrário
   const menuW = useStoredSize('menu', 0, 0, 480)
   const studyMenu = useUI((s) => s.studyMenu)

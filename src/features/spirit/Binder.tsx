@@ -8,9 +8,9 @@ import { cn } from '@/lib/cn'
 import { AutoText, PHOTOS } from './ui'
 
 /** A folha em fichário: a ficha à esquerda, as abas à direita (28/12). Serve às celebrações, às cartas e às propriedades. */
-export function Binder<T extends string>({ color, label, left, tabs, tab, onTab, foot, children }: { color: string; label: string; left: ReactNode; tabs: { id: T; label: string }[]; tab: T; onTab: (t: T) => void; foot?: ReactNode; children: ReactNode }) {
+export function Binder<T extends string>({ dark, color, label, left, tabs, tab, onTab, foot, children }: { /** a página da esquerda escura, das cartas */ dark?: boolean; color: string; label: string; left: ReactNode; tabs: { id: T; label: string }[]; tab: T; onTab: (t: T) => void; foot?: ReactNode; children: ReactNode }) {
   return (
-    <article className={cn('bnd', tab !== tabs[0]?.id && 'is-rest')} aria-label={label} style={{ '--nc': color } as CSSProperties}>
+    <article className={cn('bnd', dark && 'is-dark', tab !== tabs[0]?.id && 'is-rest')} aria-label={label} style={{ '--nc': color } as CSSProperties}>
       <div className="bnd-tabs" role="tablist" aria-label={`Partes de ${label}`}>
         {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={t.id === tab} onClick={() => onTab(t.id)}>

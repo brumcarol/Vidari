@@ -14,7 +14,8 @@ import { IconPicker } from '../studies/StudyIcons'
 import { updatedLabel } from '../studies/parts'
 import type { SpiritActions, SpiritData } from './data'
 import { NodeDialog } from './NodeView'
-import { Photo } from '../explore/PhotoField'
+import { cardArt } from '@/domain/cards'
+import { CardImg } from './CardImg'
 import { Glyph } from './ui'
 
 type Deck = 'taro' | 'cigano'
@@ -32,14 +33,15 @@ const nodesOf = (g: Group) => (g.items.length ? g.items.map((i) => i.n) : g.node
 const doneOf = (g: Group) => nodesOf(g).filter((n) => n.study === 'estudado').length
 const isTopic = (n: SpiritNode) => n.kind === 'capitulo' || n.kind === 'pagina' || n.kind === 'ficha'
 
-function StudyState({ n, actions, look }: { n: SpiritNode; actions: SpiritActions; look: 'state' | 'dot' }) {
+/** O status do estudo: em cápsula ou só a bolinha. */
+export function StudyState({ n, actions, look }: { n: SpiritNode; actions: SpiritActions; look: 'state' | 'dot' }) {
   const options = n.study === 'revisar' ? [...PICK, { value: 'revisar' as const, ...STUDY_STATE.revisar }] : PICK
   return <PillMenu<SpiritNode['study']> look={look} label={`Estudo de ${n.title}`} value={n.study} options={options} onChange={(study) => actions.patch(n, { study })} />
 }
 
 /** O símbolo do tópico: tocar troca por outro emoji ou por uma imagem dela. A carta mostra a miniatura. */
 function Symbol({ n, up, actions }: { n: SpiritNode; up?: SpiritNode | null; actions: SpiritActions }) {
-  if (n.kind === 'carta' && n.image) return <Photo src={n.image} alt="" className="st-thumb" />
+  if (n.kind === 'carta' && (n.image || cardArt(n))) return <CardImg n={n} className="st-thumb" />
   return (
     <IconPicker value={n.icon ?? undefined} label={`Símbolo de ${n.title}`} onPick={(icon) => actions.patch(n, { icon })}>
       <button type="button" className="sy-pick" aria-label={`Trocar o símbolo de ${n.title}`}>

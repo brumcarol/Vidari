@@ -9,6 +9,8 @@ import { todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
 import { PhotoField } from '../explore/PhotoField'
 import type { SpiritActions, SpiritData } from './data'
+import { moreOfRecord } from '@/domain/connection'
+import { MomentFields } from '../spirituality/MomentFields'
 import { Materials, NodePick, PHOTOS, Resources } from './ui'
 
 export type RecordDraft = Partial<SpiritRecord> & Pick<SpiritRecord, 'kind'>
@@ -124,6 +126,7 @@ function Form({ rec, base, node, data, actions, onClose, onOpenNode }: { rec: Sp
       {TEXTS[kind].filter(([k]) => !(kind === 'tiragem' && k === 'pergunta')).map(([k, l]) => (
         <TextArea key={k} label={l} value={text(k)} maxLength={40000} rows={k === 'descricao' ? 6 : 3} onChange={(e) => setD({ ...d, [k]: e.target.value })} />
       ))}
+      {kind === 'realizacao' && <MomentFields value={moreOfRecord(d)} onChange={(m) => setD({ ...d, ...m })} />}
       {kind === 'sonho' && (
         <>
           {date && <p className="m-0 text-sm text-muted">Lua desta noite: {moonDay(date).name}.</p>}

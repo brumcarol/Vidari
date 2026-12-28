@@ -26,6 +26,10 @@ export type RoutineDraft = {
   spiritual?: boolean
   /** rotina de Bruxaria ou de Pombagira (28/12) */
   spiritArea?: 'bruxaria' | 'pombagira'
+  /** o que já vem escolhido (rotina automática de uma propriedade) */
+  title?: string
+  weekdays?: number[]
+  moonPhases?: string[]
 }
 
 /**
@@ -52,16 +56,16 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
   const updateHouse = useUpdate('house_tasks')
   const updateBeauty = useUpdate('beauty_tasks')
   const single = !!occurrence || !!block?.onlyDate
-  const [title, setTitle] = useState(block?.title ?? '')
+  const [title, setTitle] = useState(block?.title ?? draft.title ?? '')
   const [start, setStart] = useState(block?.startTime ?? '')
   const [end, setEnd] = useState(block?.endTime ?? '')
   const [pillar, setPillar] = useState<string>(block?.pillar ?? (draft.spiritArea ? 'espiritualidade' : ''))
   const [spiritual, setSpiritual] = useState(block?.spiritual ?? draft.spiritual ?? false)
   const [frequency, setFrequency] = useState<RoutineFrequency>(block ? routineFrequencyOf(block) : (draft.frequency ?? 'diario'))
-  const [weekdays, setWeekdays] = useState<number[]>(block?.weekdays ?? [])
+  const [weekdays, setWeekdays] = useState<number[]>(block?.weekdays ?? draft.weekdays ?? [])
   const [monthDays, setMonthDays] = useState<number[]>(block?.monthDays ?? [])
   // dia + fase da Lua (28/12): só nas atividades espirituais
-  const [moons, setMoons] = useState<string[]>(block?.moonPhases ?? [])
+  const [moons, setMoons] = useState<string[]>(block?.moonPhases ?? draft.moonPhases ?? [])
   const initialMode: Mode = block?.moonPhases?.length ? 'dias' : !block ? 'dias' : frequency === 'semanal' ? (block.weekdays.length ? 'dias' : 'vezes') : frequency === 'mensal' ? (block.monthDays?.length ? 'dias' : 'vezes') : 'dias'
   const [mode, setMode] = useState<Mode>(initialMode)
   const [target, setTarget] = useState(String(block?.target ?? 1))

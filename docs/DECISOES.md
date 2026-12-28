@@ -1416,3 +1416,6 @@ As cenas são SVG prontos em `public/cenas` e respeitam “movimento reduzido”
 
 ## D343. Estudos e símbolos (28/12)
 `StudyBoard` serve aos livros e aos baralhos. O símbolo de fábrica vem do nome (`symbolFor`) e não é gravado; só a escolha dela vai para `icon`. “Precisa revisar” continua aparecendo onde já estava marcado, mas não é mais oferecido.
+
+## D344. Cartas, sonhos, propriedades e conexão (28/12)
+As imagens do Tarô ficam em `public/cartas` (edição de 1909, domínio público); o Baralho Cigano usa símbolo até ela enviar imagens. Sonho, propriedade e momento guardam o que é novo em `data`/`meta`/`extraNotes`, sem SQL. `useMenuNarrow` (menuPlace) encolhe o menu só enquanto a página pede, sem mexer na escolha dela.

@@ -9,7 +9,7 @@ import { useAutosave } from '@/data/useAutosave'
 import { toast } from '@/design-system/components/Toaster'
 import type { NoteBlock, SpiritBook, SpiritKind, SpiritNode, SpiritRecord } from '@/domain/entities'
 import { blocksToPlain } from '@/domain/studies'
-import { applyTemplate, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritFixes, spiritRoutineSeed, spiritSeed, subtree } from '@/domain/spirit'
+import { applyTemplate, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritFixes, spiritRoutineSeed, spiritSeed, spreadSeed, subtree } from '@/domain/spirit'
 import { newId, nowISO } from '@/lib/id'
 import { usePreference } from '../prefs/usePreference'
 
@@ -55,16 +55,14 @@ function useSpiritSeed(ready: boolean, nodes: SpiritNode[]) {
   have.current = nodes
   useEffect(() => {
     if (!ready || pref.loading || done || seeding) return
-    if (version > 0) {
-      for (const f of spiritFixes(have.current)) enqueue('spirit_nodes', 'update', f.id, { ...f.patch, updatedAt: nowISO() })
-      return save.current({ version: SPIRIT_SEED })
-    }
+    if (version === 1) for (const f of spiritFixes(have.current)) enqueue('spirit_nodes', 'update', f.id, { ...f.patch, updatedAt: nowISO() })
     seeding = (async () => {
       const owner = supabase ? ((await supabase.auth.getSession()).data.session?.user.id ?? null) : 'local'
       if (!owner) return
       const a = getAdapter()
-      await a.insertMissing('spirit_nodes', spiritSeed(owner) as never)
-      await a.insertMissing('routine_blocks', spiritRoutineSeed(owner) as never)
+      // quem já tem a estrutura recebe só o que é novo nesta versão: nada do que ela apagou volta
+      await a.insertMissing('spirit_nodes', (version > 0 ? spreadSeed(owner) : spiritSeed(owner)) as never)
+      if (version === 0) await a.insertMissing('routine_blocks', spiritRoutineSeed(owner) as never)
       save.current({ version: SPIRIT_SEED })
       await Promise.all(['spirit_nodes', 'routine_blocks'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
     })()

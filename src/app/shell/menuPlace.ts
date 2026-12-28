@@ -18,3 +18,6 @@ export function useMenuAway() {
   const path = usePath()
   return OWN_MENU.includes(path)
 }
+
+/** Nestas páginas o menu lateral já vem só com os ícones (28/12). */
+export const useMenuNarrow = () => usePath() === `${SPIRIT}/sonhos`
