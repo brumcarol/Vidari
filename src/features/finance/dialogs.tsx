@@ -1,3 +1,5 @@
+import { guessTripCat } from '@/domain/central'
+import { TripPills, useTripMoney } from '../trips/tripMoney'
 import { usualExpenses } from '@/domain/usual'
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
@@ -326,7 +328,7 @@ export function SeriesDialog({ open, rec, onClose }: { open: boolean; rec: FinRe
 /* ---------- despesas variáveis ---------- */
 
 /** Um gasto já preenchido, vindo de outra página (o preço de uma peça ou de um produto): ela confere e confirma. */
-export type ExpenseSeed = { description: string; amount?: number | null; date?: string | null; category?: string | null; notes?: string | null }
+export type ExpenseSeed = { description: string; amount?: number | null; date?: string | null; category?: string | null; notes?: string | null; tripId?: string | null }
 
 export function ExpenseDialog({ open, expense, onClose, defaultDate, seed, onSaved }: { open: boolean; expense: FinExpense | null; onClose: () => void; defaultDate?: string; seed?: ExpenseSeed; onSaved?: (id: string) => void }) {
   return (
@@ -349,12 +351,17 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
   const [receipt, setReceipt] = useState<string[]>(expense?.receipt ? [expense.receipt] : [])
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(0)
+  const money = useTripMoney()
+  const [tripId, setTripId] = useState(expense?.tripId ?? seed?.tripId ?? '')
+  const [tripCat, setTripCat] = useState(expense?.tripCat ?? '')
+  const trip = money.trips.find((t) => t.id === tripId) ?? null
   const save = (again: boolean) => {
     const value = parseMoney(amount)
     if (!description.trim()) return setError('Escreva o que foi o gasto.')
     if (value == null) return setError('Informe o valor, como 35,90.')
     if (!date) return setError('Informe a data.')
-    const fields = { description: description.trim(), amount: value, date, category: category || null, paymentMethod: method || null, notes: notes.trim() || null, receipt: receipt[0] ?? null }
+    const fields = { description: description.trim(), amount: value, date, category: category || null, paymentMethod: method || null, notes: notes.trim() || null, receipt: receipt[0] ?? null, ...(tripId || expense?.tripId ? { tripId: tripId || null, tripCat: tripId ? tripCat || guessTripCat(description, trip?.costs ?? []) : null } : {}) }
+    money.ensure(fields.category)
     if (expense) update.mutate({ id: expense.id, patch: fields })
     else {
       // gravar sempre; o aviso para quem abriu (ex.: ligar a peça ao gasto) vem depois
@@ -415,6 +422,7 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
         <CatSelect label="Categoria" kind="variavel" settings={settings} value={category} onChange={setCategory} />
         <MethodSelect settings={settings} value={method} onChange={setMethod} />
       </div>
+      <TripPills trips={money.trips} trip={trip} cat={tripCat || guessTripCat(description, trip?.costs ?? [])} onTrip={(id) => (setTripId(id), setTripCat(''), id && !category && setCategory(money.travel.id))} onCat={setTripCat} />
       <TextArea label="Observações" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
       <PhotoField label="Comprovante (opcional)" value={receipt} onChange={(v) => setReceipt(v.slice(-1))} folder="financas" max={1} />
       <Err text={error} />

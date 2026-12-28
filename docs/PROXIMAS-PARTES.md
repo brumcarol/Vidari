@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+28/12 (14): a central feita (D332–D337), com o SQL `20270113000000_central.sql`. Falta: criar a função `avisos` e o agendamento no painel do Supabase, com ela, um passo de cada vez (`docs/SUPABASE.md`). Depois, as melhorias específicas de Espiritualidade, Favoritos do Mês e Planejamento.
 28/12 (13): melhorias gerais feitas (D325–D331), sem SQL. Planejamento também já está no ar. Próximo: as melhorias específicas de Espiritualidade, Favoritos do Mês e Planejamento, que ela vai mandar. Futuro, ainda sem data: avisos no celular (precisa de um passo no Supabase).
 28/12 (12): Favoritos do Mês feito (D318–D320), com o SQL `20270111000000_favoritos_do_mes.sql`. Falta a segunda página nova (ela manda o texto) e, depois, as melhorias das três.
 28/12 (11): Espiritualidade feita (D314–D317), com o SQL `20270110000000_espiritualidade.sql`. Faltam Favoritos e Organização, que esperam os textos dela.

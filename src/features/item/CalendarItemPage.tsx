@@ -39,7 +39,7 @@ import { Empty, HeatDots, ItemBadge, ItemBody, ItemHero, ItemPage, ItemTabs, Pan
 
 const EMPTY_RECORDS: CheckRecord[] = []
 const LINK_KIND_OF = { habit: 'habito', task: 'tarefa', routine: 'atividade', event: 'compromisso' } as const
-const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita', care: 'Saúde', spirit: 'Espiritualidade', fav: 'Favoritos do Mês', plan: 'Planejamento' }
+const KIND_LABEL: Record<CalendarItemKind, string> = { event: 'Compromisso', task: 'Tarefa', routine: 'Rotina', habit: 'Hábito', workout: 'Treino', meal: 'Refeição', shop: 'Lista de compras', visit: 'Visita', care: 'Saúde', spirit: 'Espiritualidade', fav: 'Favoritos do Mês', plan: 'Planejamento', central: 'Datas' }
 const KIND_ICON = { event: CalendarDays, task: CheckSquare, routine: Sun, habit: Repeat, workout: Repeat }
 const monthName = new Intl.DateTimeFormat(LOCALE.language, { month: 'long', timeZone: 'UTC' })
 const viewsText = (item: { views?: CalendarView[] | null; recurrence?: string | null }) =>

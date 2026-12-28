@@ -13,6 +13,7 @@ import { Photo } from '../explore/PhotoField'
 import { DiaryWriteButton } from './DiaryWrite'
 import { PoemAboutButton } from './ToPoem'
 import { ImagesToArchiveButton } from './ToVisualArchive'
+import { LifeButton, NOT_IN_LIFE } from '../life/LifeButton'
 import { LinkWeb } from './LinkWeb'
 
 import { typeLabel, useLinkables, useOpenRef, type Linkable } from './useLinkables'
@@ -23,7 +24,7 @@ const EMPTY: never[] = []
 const COVER_TYPES: Record<string, string> = { titulo: 'Mandar o pôster para o Arquivo visual', livro: 'Mandar a capa para o Arquivo visual', album: 'Mandar a capa para o Arquivo visual', playlist: 'Mandar a capa para o Arquivo visual', hobby: 'Mandar a imagem para o Arquivo visual', desejo: 'Mandar a imagem para o Arquivo visual' }
 
 /** Os tipos no plural, para os títulos das seções. */
-const PLURAL: Partial<Record<LinkType, string>> = { titulo: 'Filmes e séries', livro: 'Livros', musica: 'Músicas', album: 'Álbuns', playlist: 'Playlists', lugar: 'Lugares', item: 'Itens dos lugares', hobby: 'Hobbies', desejo: 'Wishlist', inspiracao: 'Inspirações', genero: 'Gêneros', meta: 'Metas', projeto: 'Projetos', poema: 'Poemas', fragmento: 'Fragmentos', peca: 'Peças do Guarda-roupa', look: 'Looks', referencia: 'Referências visuais', painel: 'Painéis', paleta: 'Paletas', combinacao: 'Combinações', produto: 'Produtos de beleza', diario: 'Registros do Diário', gasto: 'Gastos', profissional: 'Profissionais de saúde', consulta: 'Consultas, exames e procedimentos', treino: 'Treinos', exercicio: 'Exercícios', estudo: 'Tópicos de estudo', estudo_grupo: 'Estudos', habito: 'Hábitos', tarefa: 'Tarefas', atividade: 'Atividades da rotina', compromisso: 'Compromissos', situacao: 'Situações de saúde', episodio: 'Episódios de saúde' }
+const PLURAL: Partial<Record<LinkType, string>> = { pessoa: 'Pessoas', viagem: 'Viagens', documento: 'Documentos', marco: 'Linha da vida', titulo: 'Filmes e séries', livro: 'Livros', musica: 'Músicas', album: 'Álbuns', playlist: 'Playlists', lugar: 'Lugares', item: 'Itens dos lugares', hobby: 'Hobbies', desejo: 'Wishlist', inspiracao: 'Inspirações', genero: 'Gêneros', meta: 'Metas', projeto: 'Projetos', poema: 'Poemas', fragmento: 'Fragmentos', peca: 'Peças do Guarda-roupa', look: 'Looks', referencia: 'Referências visuais', painel: 'Painéis', paleta: 'Paletas', combinacao: 'Combinações', produto: 'Produtos de beleza', diario: 'Registros do Diário', gasto: 'Gastos', profissional: 'Profissionais de saúde', consulta: 'Consultas, exames e procedimentos', treino: 'Treinos', exercicio: 'Exercícios', estudo: 'Tópicos de estudo', estudo_grupo: 'Estudos', habito: 'Hábitos', tarefa: 'Tarefas', atividade: 'Atividades da rotina', compromisso: 'Compromissos', situacao: 'Situações de saúde', episodio: 'Episódios de saúde' }
 export const pluralOf = (t: string) => PLURAL[t as LinkType] ?? typeLabel(t)
 
 /** Uma ligação pronta para mostrar: a outra coisa, o motivo e de onde veio (você, a avaliação ou o próprio cadastro). */
@@ -132,6 +133,7 @@ export function LinksPanel({ me, name }: { me: Ref; name: string }) {
         </Button>
         {me.type !== 'diario' && <DiaryWriteButton about={me} label={name} />}
         {me.type !== 'poema' && me.type !== 'fragmento' && me.type !== 'diario' && <PoemAboutButton about={me} />}
+        {!NOT_IN_LIFE.has(me.type) && <LifeButton me={me} name={meItem?.title ?? name} />}
         {meItem?.image && COVER_TYPES[me.type] && <ImagesToArchiveButton me={me} title={meItem.title} images={[meItem.image]} label={COVER_TYPES[me.type]!} />}
       </div>
       <LinkDialog open={adding} me={me} name={name} onClose={() => setAdding(false)} />

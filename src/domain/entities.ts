@@ -989,6 +989,9 @@ export const finExpenseSchema = baseSchema.extend({
   /** foto do comprovante: "midia:<caminho>" ou data URL (modo local) */
   receipt: z.string().max(2000).nullable().optional(),
   favorite: z.boolean().optional(),
+  /** a viagem deste gasto e a parte dela (Hospedagem, Comida…): o mesmo gasto aparece nos dois lugares */
+  tripId: z.string().uuid().nullable().optional(),
+  tripCat: z.string().max(60).nullable().optional(),
 })
 export type FinExpense = z.infer<typeof finExpenseSchema>
 export const finAttachmentSchema = z.object({ id: z.string().min(1).max(40), label: z.string().max(120).default(''), url: z.string().max(2000).default('') })
@@ -2357,3 +2360,79 @@ export const favItemSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type FavItem = z.infer<typeof favItemSchema>
+
+/* ---------- A central (28/12): Pessoas, Viagens, Documentos e Linha da vida ---------- */
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional()
+const noteLine = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(1000), at: isoDate.nullable().optional(), done: z.boolean().optional() })
+export type NoteLine = z.infer<typeof noteLine>
+export const personGiftSchema = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(300), given: isoDate.nullable().optional() })
+export type PersonGift = z.infer<typeof personGiftSchema>
+export const personSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  circle: z.string().max(40).default('familia'),
+  color: hexColor,
+  photo: z.string().max(3000000).nullable().optional(),
+  birthday: isoDate.nullable().optional(),
+  /** ela não sabe o ano: a idade não aparece */
+  noYear: z.boolean().default(false),
+  likes: z.array(noteLine).default([]).catch([]),
+  gifts: z.array(personGiftSchema).default([]).catch([]),
+  told: z.array(noteLine).default([]).catch([]),
+  asks: z.array(noteLine).default([]).catch([]),
+  notes: z.string().max(20000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type Person = z.infer<typeof personSchema>
+/** Uma coisa da mala: escrita por ela ou trazida do Guarda-roupa, dos estoques ou de Beleza (`ref` aponta para o original). */
+export const bagItemSchema = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(200), from: z.enum(['meu', 'roupa', 'casa', 'comida', 'beleza']).catch('meu'), ref: z.string().max(60).nullable().optional(), done: z.boolean().default(false) })
+export type BagItem = z.infer<typeof bagItemSchema>
+export const tripDaySchema = z.object({ id: z.string().min(1).max(40), date: isoDate.nullable().optional(), title: z.string().max(120).default(''), items: z.array(noteLine).default([]) })
+export type TripDay = z.infer<typeof tripDaySchema>
+export const tripCostSchema = z.object({ id: z.string().min(1).max(60), name: z.string().min(1).max(80), plan: z.number().min(0).default(0) })
+export type TripCost = z.infer<typeof tripCostSchema>
+/** Um lugar da viagem: o do Explorar (`placeId`), com as fotos que ela pesquisou e as que tirou lá. */
+export const tripStopSchema = z.object({ id: z.string().min(1).max(40), placeId: z.string().uuid(), before: z.array(z.string()).default([]), after: z.array(z.string()).default([]), visitId: z.string().max(40).nullable().optional() })
+export type TripStop = z.infer<typeof tripStopSchema>
+export const tripSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  place: z.string().max(200).nullable().optional(),
+  startsOn: isoDate.nullable().optional(),
+  endsOn: isoDate.nullable().optional(),
+  days: z.array(tripDaySchema).default([]).catch([]),
+  bag: z.array(bagItemSchema).default([]).catch([]),
+  costs: z.array(tripCostSchema).default([]).catch([]),
+  stops: z.array(tripStopSchema).default([]).catch([]),
+  photosBefore: z.array(z.string()).default([]).catch([]),
+  photosAfter: z.array(z.string()).default([]).catch([]),
+  notes: z.string().max(20000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type Trip = z.infer<typeof tripSchema>
+/** Só o nome, o prazo e onde está guardado. A foto mora cifrada no Cofre (vault_files). */
+export const documentSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  kind: z.string().max(40).default('pessoal'),
+  place: z.string().max(200).nullable().optional(),
+  dueOn: isoDate.nullable().optional(),
+  remindDays: z.number().int().min(0).max(365).default(30),
+  notes: z.string().max(8000).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type LifeDocument = z.infer<typeof documentSchema>
+/** Um marco: escrito por ela, ou uma coisa do app que ela pôs na linha (`refType` e `refId`). */
+export const lifeMarkSchema = baseSchema.extend({
+  year: z.number().int().min(1900).max(2300),
+  date: isoDate.nullable().optional(),
+  title: z.string().min(1).max(300),
+  body: z.string().max(20000).nullable().optional(),
+  photos: z.array(z.string()).default([]).catch([]),
+  withWhom: z.string().max(300).nullable().optional(),
+  color: hexColor,
+  refType: z.string().max(40).nullable().optional(),
+  refId: z.string().max(120).nullable().optional(),
+  position: z.number().default(0),
+})
+export type LifeMark = z.infer<typeof lifeMarkSchema>

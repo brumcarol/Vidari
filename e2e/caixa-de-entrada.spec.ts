@@ -9,10 +9,12 @@ const capture = async (page: Page, text: string) => {
   await box.press('Enter')
 }
 const list = (page: Page) => page.getByRole('list', { name: 'Itens da Caixa de entrada' })
-/** põe na frente uma anotação da fila (24/12: uma coisa de cada vez) */
+/** abre os lugares de uma anotação da lista (28/12: todas aparecem, com a sugestão de cada uma) */
+const row = (page: Page, title: string) => list(page).getByRole('listitem').filter({ has: page.getByRole('button', { name: title, exact: true }) })
 const front = async (page: Page, title: string) => {
-  await list(page).locator('.ibx-q', { hasText: title }).click()
-  await expect(list(page).locator('.ibx-title')).toHaveText(title)
+  const more = page.getByRole('button', { name: `Outro lugar: ${title}` })
+  if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click()
+  await expect(more).toHaveAttribute('aria-expanded', 'true')
 }
 const counter = (page: Page) => page.locator('header p[aria-live]')
 
@@ -24,8 +26,8 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await capture(page, 'Ligar para a ótica')
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
   await expect(list(page).getByRole('listitem').first()).toContainText('Ligar para a ótica') // mais recente primeiro
-  await expect(list(page).getByText(/Registrado hoje às/)).toBeVisible()
   await front(page, 'Comprar presente da Ana')
+  await expect(list(page).getByText(/Registrado hoje às/)).toBeVisible()
   await expect(list(page).getByText('algo de cerâmica')).toBeVisible()
   await front(page, 'Ligar para a ótica')
   await expect(counter(page)).toHaveText('2 itens esperando para ser organizados.')
@@ -45,7 +47,7 @@ test('capturar, buscar, editar, resolver e excluir com desfazer', async ({ page 
   await expect(list(page).getByText('Ligar para a ótica Bella')).toBeVisible()
 
   // resolver e desfazer
-  await page.getByRole('button', { name: 'Marcar como resolvido: Ligar para a ótica Bella' }).click()
+  await page.getByRole('checkbox', { name: 'Marcar como resolvido: Ligar para a ótica Bella' }).click()
   await expect(list(page).getByRole('listitem')).toHaveCount(1)
   await page.getByRole('button', { name: 'Desfazer' }).click()
   await expect(list(page).getByRole('listitem')).toHaveCount(2)
@@ -91,6 +93,7 @@ test('organizar como tarefa e como compromisso aparece no Dashboard', async ({ p
   await dlg.getByRole('button', { name: 'Criar compromisso' }).click()
 
   // só na visão mensal: fica fora da Agenda da semana
+  await front(page, 'Aniversário da prima')
   await page.getByRole('button', { name: 'Organizar: Aniversário da prima' }).click()
   await dlg.getByRole('radio', { name: 'Compromisso no Calendário' }).click()
   await dlg.getByRole('button', { name: 'Mensal' }).click()
@@ -157,18 +160,29 @@ test('tocar no item abre a página da captura (não a de tarefa) e resolver fech
   await expect(page.getByText('Tudo organizado')).toBeVisible()
 })
 
-test('um toque no lugar manda a anotação e a próxima da fila vem para a frente', async ({ page }) => {
+test('cada anotação vem com uma sugestão: levar, aceitar todas, outro lugar e desfazer', async ({ page }) => {
   await page.goto('/caixa-de-entrada')
+  await capture(page, 'dentista amanhã 15h')
+  await capture(page, 'gastei 40 no mercado')
   await capture(page, 'Regar as plantas')
-  await capture(page, 'Comprar esmalte')
-  await expect(list(page).getByText('1 de 2 para organizar')).toBeVisible()
-  await list(page).getByRole('button', { name: 'Beleza', exact: true }).click()
-  await expect(page.getByText('Movido para Beleza.')).toBeVisible()
-  await expect(list(page).locator('.ibx-title')).toHaveText('Regar as plantas')
+  await expect(page.getByText('3 para organizar', { exact: true })).toBeVisible()
+  // levar uma: vira compromisso; desfazer devolve a anotação e tira o compromisso
+  await page.getByRole('button', { name: 'Levar para Calendário: dentista amanhã 15h' }).click()
+  await expect(page.getByText('Levado para Calendário.')).toBeVisible()
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
   await page.getByRole('button', { name: 'Desfazer' }).click()
-  await expect(list(page).getByText('1 de 2 para organizar')).toBeVisible()
-  await list(page).getByRole('button', { name: 'Projeto', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'Organizar' }).getByLabel('Vai para')).toHaveValue('projetos')
+  await expect(list(page).getByRole('listitem')).toHaveCount(3)
+  const saved = (k: string) => page.evaluate((c) => (JSON.parse(localStorage.getItem(`vidari:dev:${c}`) ?? '[]') as { deletedAt?: string }[]).filter((x) => !x.deletedAt).length, k)
+  await expect.poll(() => saved('events')).toBe(0)
+  // outro lugar, num toque
+  await front(page, 'Regar as plantas')
+  await row(page, 'Regar as plantas').getByRole('button', { name: 'Beleza', exact: true }).click()
+  await expect(page.getByText('Movido para Beleza.')).toBeVisible()
+  // todas de uma vez
+  await page.getByRole('button', { name: /^Aceitar/ }).click()
+  await expect(page.getByText('Tudo organizado')).toBeVisible()
+  await expect.poll(() => saved('events')).toBe(1)
+  await expect.poll(() => saved('fin_expenses')).toBe(1)
 })
 
 test('quem tinha outras visualizações salvas abre no desenho novo, e as antigas continuam nas abas', async ({ page }) => {

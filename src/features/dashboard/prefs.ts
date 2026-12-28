@@ -67,6 +67,8 @@ export interface DashPrefs extends Record<string, unknown> {
   home27?: boolean
   /** “Continuar” no lugar de Lendo, Série, Filme e Poema, e o “Neste dia” (28/12) */
   home28?: boolean
+  /** já recebeu o bloco “Memórias que voltam” (28/12): se ela tirar, não volta */
+  mem28?: boolean
 }
 
 export const DASH_PREFS: DashPrefs = { arrangements: [], active: 'principal', auto: true, phoneOwn: false, counters: null, fabs: [], fabSide: 'direita', fabSize: 'm', doneMode: 'riscadas', showGreeting: true, showMoon: true }
@@ -99,12 +101,21 @@ export function join28(a: Arrangement): Arrangement {
   return { ...a, blocks: swap(a.blocks), ...(a.phone ? { phone: swap(a.phone) } : {}) }
 }
 
+/** O bloco “Memórias que voltam” entra no fim da Principal que ela já tinha, uma vez só. */
+export function addMemories(a: Arrangement): Arrangement {
+  const add = (list: BlockPlace[]): BlockPlace[] => (list.some((b) => b.id === 'x:memorias') ? list : [...list, { id: 'x:memorias', w: 3, h: 0 }])
+  return a.id === 'principal' ? { ...a, blocks: add(a.blocks), ...(a.phone ? { phone: add(a.phone) } : {}) } : a
+}
+
 /**
  * As arrumações que valem. Até ela mexer na página nova, a "Principal" tem os 12 blocos aprovados em 27/12;
  * as outras arrumações que ela tinha salvo continuam na lista, para escolher à mão.
  */
-export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27' | 'home28'>): Arrangement[] {
-  if (prefs.home27 && prefs.arrangements.length) return prefs.home28 ? prefs.arrangements : prefs.arrangements.map(join28)
+export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27' | 'home28' | 'mem28'>): Arrangement[] {
+  if (prefs.home27 && prefs.arrangements.length) {
+    const list = prefs.home28 ? prefs.arrangements : prefs.arrangements.map(join28)
+    return prefs.mem28 ? list : list.map(addMemories)
+  }
   const main: Arrangement = { id: 'principal', name: 'Principal', blocks: homePlaces() }
   return [main, ...prefs.arrangements.filter((a) => a.id !== 'principal')]
 }

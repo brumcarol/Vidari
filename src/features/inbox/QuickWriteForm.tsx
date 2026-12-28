@@ -14,7 +14,9 @@ import { fold } from '@/lib/search'
 import { useReadPages } from '../books/useReadPages'
 import { PillSelect } from '../common/Toolbar'
 import { useFinSettings } from '../finance/useFinance'
+import { MicButton } from './MicButton'
 import { useFood } from '../food/useFood'
+import { useTripChoice } from '../trips/tripMoney'
 
 const KINDS: [QuickKind, string, string][] = [
   ['leitura', 'Leitura', 'Guardar no Diário de leitura'],
@@ -58,9 +60,10 @@ export default function QuickWriteForm({ onDone }: { onDone: () => void }) {
   const reading = live.filter((b) => b.status === 'lendo')
   const book = live.find((b) => b.id === (bookId ?? p.read.bookId))
   const habit = alive.find((h) => h.id === (habitId ?? p.habitId))
-  const cats = catsOf(settings, 'variavel')
+  const trip = useTripChoice(text, p.expense.date)
+  const cats = trip.trip ? trip.withTravel : catsOf(settings, 'variavel')
   const past = useMemo(() => [...(expenses ?? [])].sort((a, b) => b.date.localeCompare(a.date)), [expenses])
-  const category = cat ?? guessExpenseCat(p.expense, cats, past)
+  const category = cat ?? (trip.trip ? trip.travel.id : guessExpenseCat(p.expense, cats, past))
   const day = (iso: string) => (iso === today ? 'hoje' : dateShort(iso))
   const e = p.expense
 
@@ -78,9 +81,10 @@ export default function QuickWriteForm({ onDone }: { onDone: () => void }) {
     if (!ready) return
     if (kind === 'leitura' && book) readPages(book, p.read)
     if (kind === 'gasto' && e.amount) {
-      const data = { description: (e.what ?? e.where ?? cats.find((c) => c.id === category)?.name ?? 'Gasto').slice(0, 200), amount: e.amount, date: e.date, category: category || null, paymentMethod: e.method, notes: e.what && e.where ? e.where : null }
+      const data = { description: (e.what ?? e.where ?? cats.find((c) => c.id === category)?.name ?? 'Gasto').slice(0, 200), amount: e.amount, date: e.date, category: category || null, paymentMethod: e.method, notes: e.what && e.where ? e.where : null, ...trip.fields }
+      trip.ensure(data.category)
       const id = insertExpense.mutate(data)
-      undo(`${money(e.amount)} em Despesas variáveis.`, () => removeExpense.mutate({ ...data, id } as unknown as FinExpense, 'Gasto desfeito'))
+      undo(`${money(e.amount)} em Despesas variáveis${trip.trip ? ` e na viagem ${trip.trip.name}` : ''}.`, () => removeExpense.mutate({ ...data, id } as unknown as FinExpense, 'Gasto desfeito'))
     }
     if (kind === 'compromisso') {
       const data = { title: p.event.title, kind: 'compromisso', date: p.event.date, allDay: !p.event.time, startTime: p.event.time, endTime: null, pillar: null, recurrence: null, views: [...CALENDAR_VIEWS], location: null, notes: null, color: null, steps: [] }
@@ -119,6 +123,7 @@ export default function QuickWriteForm({ onDone }: { onDone: () => void }) {
       }}
     >
       <input className="dk-in" aria-label="Escreva do seu jeito" autoFocus autoComplete="off" value={text} maxLength={500} placeholder="li 20 páginas, dentista dia 5 às 14h…" onChange={(ev) => (setText(ev.target.value), setForced(null), setBookId(null), setHabitId(null), setCat(null))} />
+      <MicButton onText={(t) => (setText(t.slice(0, 500)), setForced(null))} />
       {text.trim() ? (
         <>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Que tipo de coisa é">
@@ -138,6 +143,7 @@ export default function QuickWriteForm({ onDone }: { onDone: () => void }) {
           {kind === 'leitura' && (!p.read.bookId || !!bookId) && <PillSelect label="Livro" value={book?.id ?? ''} onChange={setBookId} options={[{ value: '', label: 'Escolher o livro' }, ...(reading.length ? reading : live).map((b) => ({ value: b.id, label: b.title }))]} />}
           {kind === 'habito' && (!p.habitId || !!habitId) && <PillSelect label="Hábito" value={habit?.id ?? ''} onChange={setHabitId} options={[{ value: '', label: 'Escolher o hábito' }, ...alive.map((h) => ({ value: h.id, label: h.name }))]} />}
           {kind === 'gasto' && <PillSelect label="Categoria" value={category} onChange={setCat} options={cats.map((c) => ({ value: c.id, label: c.name }))} />}
+          {kind === 'gasto' && trip.pills}
         </>
       ) : (
         <p className="m-0 text-sm text-muted">Por exemplo: {EXAMPLES.join('; ')}. O que eu não reconhecer vai para a Caixa de entrada.</p>

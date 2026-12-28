@@ -9,6 +9,7 @@ import { dateShort, todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { PillSelect } from '../common/Toolbar'
 import { DockPanel, PurseArt } from '../inbox/DockPanel'
+import { useTripChoice } from '../trips/tripMoney'
 import { useFinSettings } from './useFinance'
 import { useOneDock } from '@/features/common/useOneDock'
 
@@ -47,17 +48,19 @@ function Form({ onDone }: { onDone: () => void }) {
   const remove = useRemove('fin_expenses')
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
-  const cats = catsOf(settings, 'variavel')
   const e = parseQuickExpense(text, settings.methods?.length ? settings.methods : DEFAULT_METHODS, today)
+  const trip = useTripChoice(text, e.date)
+  const cats = trip.trip ? trip.withTravel : catsOf(settings, 'variavel')
   const past = useMemo(() => [...(expenses as FinExpense[])].sort((a, b) => b.date.localeCompare(a.date)), [expenses])
-  const cat = picked ?? guessExpenseCat(e, cats, past)
+  const cat = picked ?? (trip.trip ? trip.travel.id : guessExpenseCat(e, cats, past))
   const chips: [string, string | null][] = [['Valor', e.amount ? money(e.amount) : null], ['Onde', e.where], ['O que foi', e.what], ['Como paguei', e.method], ['Dia', e.date === today ? 'hoje' : dateShort(e.date)]]
   const save = () => {
     if (!e.amount) return
     const description = (e.what ?? e.where ?? cats.find((c) => c.id === cat)?.name ?? 'Gasto').slice(0, 200)
-    const data = { description, amount: e.amount, date: e.date, category: cat || null, paymentMethod: e.method, notes: e.what && e.where ? e.where : null }
+    const data = { description, amount: e.amount, date: e.date, category: cat || null, paymentMethod: e.method, notes: e.what && e.where ? e.where : null, ...trip.fields }
+    trip.ensure(data.category)
     const id = insert.mutate(data)
-    toast({ message: `${money(e.amount)} em Despesas variáveis.`, action: { label: 'Desfazer', onClick: () => remove.mutate({ ...data, id } as unknown as FinExpense, 'Gasto desfeito') } })
+    toast({ message: `${money(e.amount)} em Despesas variáveis${trip.trip ? ` e na viagem ${trip.trip.name}` : ''}.`, action: { label: 'Desfazer', onClick: () => remove.mutate({ ...data, id } as unknown as FinExpense, 'Gasto desfeito') } })
     onDone()
   }
   return (
@@ -79,6 +82,7 @@ function Form({ onDone }: { onDone: () => void }) {
             ))}
           </ul>
           <PillSelect label="Categoria" value={cat} onChange={setPicked} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
+          {trip.pills}
         </>
       ) : (
         <p className="m-0 text-sm text-muted">Pode ser só o valor. O dia é hoje, a não ser que você escreva outro (ontem, 05/01).</p>

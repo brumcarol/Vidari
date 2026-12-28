@@ -29,6 +29,11 @@ const area = (name: 'BeautyWidget' | 'TrainingWidget' | 'SpiritWidget'): Compone
   const C = lazy(() => import('../widgets/RoutineWidget').then((m) => ({ default: m[name] })))
   return () => createElement(Suspense, { fallback: null }, createElement(C))
 }
+/** Memórias que voltam (28/12): uma coisa antiga por dia. */
+const memorias = (): ComponentType => {
+  const C = lazy(() => import('./memorias').then((m) => ({ default: m.Memorias })))
+  return () => createElement(Suspense, { fallback: null }, createElement(C))
+}
 const x = (id: string, of: string, label: string, component: ComponentType, size: [number, number] = [1, 0]): ExtraDef => ({ id: `x:${id}`, of, label, component, size })
 
 export const EXTRA_BLOCKS: ExtraDef[] = [
@@ -42,6 +47,7 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('espiritualidade', 'espiritualidade', 'Espiritualidade', area('SpiritWidget')),
   x('escrever', 'diario-pessoal', 'Escrever hoje', home('EscreverHoje')),
   x('neste-dia', 'diario-pessoal', 'Neste dia, em outros tempos', juntos('NesteDia')),
+  x('memorias', 'inbox', 'Memórias que voltam', memorias(), [3, 0]),
   x('ano-leitura', 'biblioteca', 'Meu ano em livros', MeuAnoLeitura),
 ]
 export const extraById = (id: string) => EXTRA_BLOCKS.find((b) => b.id === id)

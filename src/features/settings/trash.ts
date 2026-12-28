@@ -51,6 +51,10 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'music_links', label: 'Playlist', name: field('name'), page: fixed('musica') },
   { c: 'spiritual_connections', label: 'Conexão espiritual', name: field('title', 'type'), page: fixed('conexao-espiritual') },
   { c: 'spirit_nodes', label: 'Página da Espiritualidade', name: field('title'), page: (r) => SPIRIT_PAGE[str(r.book)] ?? 'espiritualidade' },
+  { c: 'people', label: 'Pessoa', name: field('name'), page: fixed('pessoas') },
+  { c: 'trips', label: 'Viagem', name: field('name'), page: fixed('viagens') },
+  { c: 'documents', label: 'Documento', name: field('name'), page: fixed('documentos') },
+  { c: 'life_marks', label: 'Marco da linha da vida', name: field('title'), page: fixed('linha-da-vida') },
   { c: 'fav_items', label: 'Favorito do mês', name: (r) => str(r.title) || str((r.snapshot as Row | null)?.title) || 'Favorito', page: fixed('favoritos-do-mes') },
   { c: 'fav_categories', label: 'Categoria de favoritos', name: field('name'), page: fixed('favoritos-do-mes') },
   { c: 'fav_questions', label: 'Pergunta de favoritos', name: field('text'), page: fixed('favoritos-do-mes') },
@@ -160,5 +164,7 @@ export function purgeNote(c: CollectionName) {
   if (c === 'fin_investments') return 'Os aportes, resgates e atualizações dele também são apagados.'
   if (c === 'fin_reserves') return 'Os depósitos, retiradas e ajustes dela também são apagados.'
   if (c === 'fin_recurrences') return 'Os vencimentos que ela já criou continuam, só sem a ligação com a série.'
+  if (c === 'documents') return 'A foto dele, cifrada no Cofre, também é apagada.'
+  if (c === 'trips') return 'Os gastos dela continuam em Finanças.'
   return ''
 }

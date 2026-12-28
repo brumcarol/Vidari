@@ -31,6 +31,7 @@ export function OpenFromIcon() {
     if (!asked) return
     if (asked.open === 'gasto') askDock('gasto')
     if (asked.open === 'anotar') askDock('escrever')
+    if (asked.open === 'fechar') useCloseDay.getState().open(todayISO())
     if (asked.open === 'humor') useCloseDay.getState().open(todayISO(), 'humor')
     void navigate({ to: '/', search: {}, replace: true } as never)
     // só ao abrir o app

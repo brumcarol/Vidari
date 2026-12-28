@@ -42,6 +42,9 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const preferences = useCollection('preferences')
   const favPref = preferences.data?.find((p) => p.key === 'favoritos-do-mes' && !p.deletedAt)?.data
   const planCycles = useCollection('plan_cycles')
+  const people = useCollection('people')
+  const documents = useCollection('documents')
+  const trips = useCollection('trips')
   const planPref = preferences.data?.find((p) => p.key === 'planejamento' && !p.deletedAt)?.data
   const links = useCollection('entity_links')
   const tripLinks = useMemo(() => (links.data ?? EMPTY).filter((l) => l.relation === TRIP_RELATION), [links.data])
@@ -73,9 +76,12 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       favPrefs: { ...FAV_PREFS, ...(favPref as Partial<FavPrefs> | undefined) },
       // antes da migração, a tabela pode não existir: sem planejamentos ainda, só as tarefas calculadas
       planCycles: planCycles.data ?? EMPTY,
+      people: people.data ?? EMPTY,
+      documents: documents.data ?? EMPTY,
+      trips: trips.data ?? EMPTY,
       planPrefs: { ...PLAN_PREFS, ...(planPref as Partial<PlanPrefs> | undefined) },
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks, spiritNodes.data, spiritRecords.data, favEditions.data, favPref, planCycles.data, planPref],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks, spiritNodes.data, spiritRecords.data, favEditions.data, favPref, planCycles.data, planPref, people.data, documents.data, trips.data],
   )
   return {
     data,

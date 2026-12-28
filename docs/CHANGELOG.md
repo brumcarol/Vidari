@@ -1497,3 +1497,16 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Blocos “Continuar” e “Neste dia”, bolinhas da semana nos hábitos, hoje em contorno, desenhos nas páginas vazias e, em Espiritualidade, nos cabeçalhos.
 - Assistir, Biblioteca e Ouvir sugerem algo da própria lista quando nada está em andamento. “O de sempre” em gastos, compromissos e emoções.
 - Atalhos ao segurar o ícone e “Compartilhar” do celular para o Vidari. Sem SQL.
+
+## 28/12 (14) — A central ✔
+SQL: `20270113000000_central.sql`.
+- **Pessoas** (Diário): do que gosta, presentes, o que contou, o que perguntar, momentos e aniversário no Calendário.
+- **Viagens** (Explorar): roteiro, mala (escrita ou do Guarda-roupa e dos estoques de Casa, Comida e Beleza), gastos ligados a Finanças nos dois sentidos, lugares, fotos de antes e de depois.
+- **Documentos** (Casa): prazo, onde está, foto cifrada no Cofre e foto virando PDF.
+- **Linha da vida** (Diário): marcos dela e os que já estão no app; botão "Pôr na linha da vida".
+- **Busca**: procura dentro dos textos, destaca a palavra e deixa os textos íntimos atrás de uma chave.
+- **Falar em vez de digitar** no "Escreva do seu jeito".
+- **Caixa de entrada** em lista, com sugestão de lugar para cada anotação e "Aceitar todas".
+- **Memórias que voltam** na página inicial.
+- **Avisos no celular** (Configurações): chaves, horários e silêncio. A entrega depende da função `avisos` e do agendamento no Supabase (`docs/SUPABASE.md`).
+- **Cópia de segurança** (Configurações): ZIP com registros, fotos e Cofre trancado; "Trazer de volta" só acrescenta; lembrete mensal.

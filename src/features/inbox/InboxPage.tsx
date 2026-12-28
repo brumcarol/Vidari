@@ -54,7 +54,6 @@ export function InboxPage() {
   const [preset, setPreset] = useState<OrganizePreset | undefined>()
   /** a anotação que está na vez; sem escolha, a mais nova */
   const [focusId, setFocusId] = useState<string | null>(null)
-  const nowRef = useRef<HTMLDivElement>(null)
   const [editing, setEditing] = useState<Task | null>(null)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -138,15 +137,12 @@ export function InboxPage() {
           ))}
 
         {view === 'list' && !notionList && !selecting && items.length > 0 && (
-          <div ref={nowRef} className="scroll-mt-4">
+          <div>
             <InboxFocus
               items={items}
               focusId={focusId}
               today={today}
-              onFocus={(id) => {
-                setFocusId(id)
-                nowRef.current?.scrollIntoView({ block: 'nearest' })
-              }}
+              onFocus={setFocusId}
               onOpen={(t) => peek({ tipo: 'tarefa', id: t.id })}
               onOrganize={(t, p) => {
                 setPreset(p)

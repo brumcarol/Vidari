@@ -28,6 +28,8 @@ export interface PageDef {
   linkedTo?: string
   /** subpágina que não aparece no menu lateral, só nos cartões da página-mãe (o Cofre, 21/12) */
   hidden?: boolean
+  /** fora do menu lateral, mas com cartão na página-mãe (28/12: o menu fica como ela gosta) */
+  inHub?: boolean
 }
 
 /**
@@ -69,10 +71,12 @@ export const PAGES: PageDef[] = [
   { key: 'casa-rotina', path: '/casa/rotina', label: 'Rotina da casa', icon: 'clock', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'As tarefas do Catálogo que estão na rotina, com check. Elas aparecem também no Calendário.' },
   { key: 'casa-estoque', path: '/casa/estoque', label: 'Estoque', icon: 'archive', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'O que tem em casa, da comida à limpeza. É o mesmo Estoque da Alimentação.' },
   { key: 'casa-montar', path: '/casa/montar-a-rotina', label: 'Montar a rotina', icon: 'calendar-check', group: 'organizacao', parent: 'casa', stage: 'ready', summary: 'Encaixe as tarefas da casa e as mini rotinas nos dias da semana ou do mês. Nada muda antes de você confirmar.' },
+  { key: 'documentos', path: '/casa/documentos', label: 'Documentos', icon: 'file-text', group: 'organizacao', parent: 'casa', hidden: true, inHub: true, stage: 'ready', summary: 'Prazos, garantias e onde cada papel está guardado. A foto fica cifrada no Cofre.' },
   { key: 'metas', path: '/metas-e-projetos', label: 'Metas e projetos', icon: 'target', group: 'organizacao', stage: 'ready', summary: 'A meta se liga ao que você já faz nas outras páginas e o progresso anda sozinho. Projetos têm etapas que são pendências.' },
 
   { key: 'explorar', path: '/explorar', label: 'Explorar', icon: 'compass', group: 'interesses', stage: 'ready', summary: 'Os lugares que você quer conhecer, os que já planejou e os que já visitou.' },
   { key: 'explorar-avaliacoes', path: '/explorar/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'interesses', parent: 'explorar', stage: 'ready', summary: 'Os lugares que você visitou e os itens e produtos que experimentou, com as suas notas.' },
+  { key: 'viagens', path: '/explorar/viagens', label: 'Viagens', icon: 'luggage', group: 'interesses', parent: 'explorar', hidden: true, inHub: true, stage: 'ready', summary: 'Roteiro, mala, gastos e lugares de cada viagem.' },
   { key: 'inspiracoes', path: '/inspiracoes', label: 'Inspirações', icon: 'feather', group: 'interesses', stage: 'ready', summary: 'As playlists e pastas do que você salva, por pilar, categoria e subcategoria.' },
   { key: 'assistir', path: '/assistir', label: 'Assistir', icon: 'clapperboard', group: 'interesses', stage: 'ready', summary: 'O resumo dos seus filmes e séries: o que está assistindo, o que falta avaliar e o seu ano.' },
   { key: 'assistir-filmes', path: '/assistir/filmes', label: 'Filmes', icon: 'film', group: 'interesses', parent: 'assistir', stage: 'ready', summary: 'Os filmes que você quer ver, está vendo e já viu, com pôster, review e coleções.' },
@@ -105,6 +109,8 @@ export const PAGES: PageDef[] = [
   { key: 'diario-pessoal-dia', path: '/palavras/meu-diario/dia', label: 'Caderno', icon: 'book-open', group: 'palavras', parent: 'diario-pessoal', stage: 'ready', summary: 'Cada dia numa página: como se sentiu, as perguntas, a escrita livre e as páginas extras.' },
   { key: 'diario-pessoal-arquivo', path: '/palavras/meu-diario/arquivo', label: 'Arquivo', icon: 'calendar-days', group: 'palavras', parent: 'diario-pessoal', stage: 'ready', summary: 'Os dias escritos no calendário, com busca e filtros.' },
   { key: 'diario-pessoal-retrospectiva', path: '/palavras/meu-diario/retrospectiva', label: 'Retrospectiva', icon: 'moon-star', group: 'palavras', parent: 'diario-pessoal', stage: 'ready', summary: 'O seu mês e o seu ano, só com o que você escreveu.' },
+  { key: 'pessoas', path: '/palavras/meu-diario/pessoas', label: 'Pessoas', icon: 'users', group: 'palavras', parent: 'diario-pessoal', hidden: true, inHub: true, stage: 'ready', summary: 'Quem você ama: do que gosta, ideias de presente, aniversários e o que viveram juntos.' },
+  { key: 'linha-da-vida', path: '/palavras/meu-diario/linha-da-vida', label: 'Linha da vida', icon: 'route', group: 'palavras', parent: 'diario-pessoal', hidden: true, inHub: true, stage: 'ready', summary: 'Os seus marcos, do começo até hoje.' },
   { key: 'diario-leitura', path: '/palavras/diario-de-leitura', label: 'Diário de leitura', icon: 'book-open', group: 'palavras', stage: 'ready', summary: 'A sua experiência com cada livro: registros de leitura, frases, impressões, a avaliação e os números por período.' },
   { key: 'diario', path: '/palavras/diario', label: 'Diário terapêutico', icon: 'notebook', group: 'palavras', stage: 'ready', summary: 'Um espaço só seu para se conhecer com calma: jornadas guiadas, emoções, reflexões e a sua trajetória.' },
   { key: 'diario-jornadas', path: '/palavras/diario/jornadas', label: 'Jornadas', icon: 'footprints', group: 'palavras', parent: 'diario', stage: 'ready', summary: 'Vinte jornadas guiadas de autoconhecimento, com capítulos em seis etapas, no seu ritmo.' },

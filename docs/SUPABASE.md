@@ -22,3 +22,10 @@ O VIDARI já está pronto para o Supabase. Quando for a hora:
 A chave *publishable* é pública por natureza; a proteção vem do Row Level Security, ativado em todas as tabelas, e visitantes sem login não têm permissão em nenhuma tabela. **Nunca** use a chave *secret* / *service_role* no app (o VIDARI se recusa a iniciar se detectar uma).
 
 A migração roda numa transação: se algo falhar, nada é criado e ela pode ser executada de novo.
+
+## Avisos no celular (28/12)
+1. Rodar `supabase/migrations/20270113000000_central.sql`.
+2. **Edge Functions › Deploy a new function › Via Editor**: nome `avisos`, conteúdo de `supabase/functions/avisos/index.ts`. Nas configurações da função, desligar a verificação de JWT (o agendamento chama sem login; a função só entrega o que já venceu e o teste confere a sessão por conta própria).
+3. **Integrations › Cron**: ligar e criar um trabalho a cada 5 minutos, do tipo Edge Function, `avisos`, método POST, corpo `{"acao":"tocar"}`.
+4. No celular, com o app instalado: Configurações › Avisos no celular › Ligar neste aparelho › Mandar um teste.
+Nenhuma chave é digitada ou copiada: a função usa as internas do Supabase.

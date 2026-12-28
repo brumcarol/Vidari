@@ -73,6 +73,8 @@ function RecordAsk() {
   return ask ? <RecordPrompt /> : null
 }
 // A busca geral: a janela só carrega quando abre (lupa ou Ctrl+K)
+const NoticeSync = lazy(() => import('@/features/notices/NoticeSync'))
+const CopyReminder = lazy(() => import('@/features/backup/CopyReminder'))
 const SearchHost = lazy(() => import('@/features/search/SearchPalette'))
 function SearchBox() {
   useSearchShortcut()
@@ -178,6 +180,10 @@ export function AppShell() {
       <SaveUpNotice />
       <PlayedLog />
       <OpenFromIcon />
+      <Suspense fallback={null}>
+        <NoticeSync />
+        <CopyReminder />
+      </Suspense>
       <MusicDock />
       <PeekDialog />
       <PlanReturn />

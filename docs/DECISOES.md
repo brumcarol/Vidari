@@ -1380,3 +1380,21 @@ A parede da retrospectiva junta visitas, o que ela provou, leituras, hobbies e e
 
 ## D331. Desenho no cabeçalho só em Espiritualidade (28/12)
 Pedido dela. As outras páginas ficam com o ornamento de antes.
+
+## D332. As quatro páginas novas ficam fora do menu (28/12)
+Ela gosta do menu como está. Pessoas, Viagens, Documentos e Linha da vida abrem pela página-mãe (`inHub`) e pela busca. "Dia corrido" e "Carta para o futuro" foram recusados.
+
+## D333. Foto de documento só no Cofre (28/12)
+`documents` guarda nome, prazo e lugar. A foto vai para `vault_files`, cifrada com a chave do Cofre, que só existe com a janela aberta. O PDF é feito no aparelho.
+
+## D334. Gasto de viagem é gasto de Finanças (28/12)
+Um registro só (`fin_expenses.trip_id` e `trip_cat`). Durante a viagem, o gasto anotado em qualquer lugar já vem com ela escolhida, e dá para tirar.
+
+## D335. Textos íntimos na busca (28/12)
+Diário, Diário terapêutico, registros espirituais e Livros das Sombras só contam até ela ligar a chave, que desliga ao fechar. O Cofre nunca entra.
+
+## D336. Avisos: o app calcula, o servidor só entrega (28/12)
+O aparelho monta a fila de 30 dias (`push_replace`); a função `avisos` só envia o vencido. Diário, Espiritualidade e Saúde não mostram o assunto. O par de chaves de envio nasce no Supabase e fica em `push_keys`, sem acesso pelo app.
+
+## D337. "Trazer de volta" nunca troca nem apaga (28/12)
+Usa `insertMissing`: o que existe ou está na Lixeira fica como está. Cofre com outra chave fica de fora.

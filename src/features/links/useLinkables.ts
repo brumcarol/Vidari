@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import { bookLabel, KIND_LABEL, RECORD_LABEL, SPIRIT_COLOR } from '@/domain/spirit'
+import { CENTRAL_COLOR, centralRoute, CIRCLES, colorOfPerson, labelOf } from '@/domain/central'
 import { foodPath, isRecipe } from '@/domain/food'
 import { pillarVar } from '@/domain/pillars'
 import { LINK_TYPE_LABELS, type LinkType, type Ref } from '@/domain/links'
@@ -60,6 +61,10 @@ export function useLinkables() {
   const spRecords = useCollection('spirit_records').data ?? EMPTY
   const foods = useCollection('food_items').data ?? EMPTY
   const sagas = useCollection('sagas').data ?? EMPTY
+  const people = useCollection('people').data ?? EMPTY
+  const trips = useCollection('trips').data ?? EMPTY
+  const documents = useCollection('documents').data ?? EMPTY
+  const marks = useCollection('life_marks').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -122,9 +127,15 @@ export function useLinkables() {
       ...recipes.map((f) => ({ type: 'receita' as const, id: f.id, title: f.name, sub: 'Receita', color: '#a8553a', image: f.photo ?? null, meta: joinMeta(f.minutes ? `${f.minutes} min` : null) })),
       ...alive(sagas).map((s) => ({ type: 'saga' as const, id: s.id, title: s.name, sub: ['Saga', s.author].filter(Boolean).join(' · '), color: '#8a5a3c', image: s.cover ?? books.find((b) => b.sagaId === s.id && !b.deletedAt && b.cover)?.cover ?? null })),
     )
+    all.push(
+      ...alive(people).map((p) => ({ type: 'pessoa' as const, id: p.id, title: p.name, sub: ['Pessoa', labelOf(CIRCLES, p.circle)].join(' · '), color: colorOfPerson(p), image: p.photo ?? null })),
+      ...alive(trips).map((t) => ({ type: 'viagem' as const, id: t.id, title: t.name, sub: ['Viagem', t.startsOn ? t.startsOn.split('-').reverse().join('/') : null].filter(Boolean).join(' · '), color: CENTRAL_COLOR.viagens, image: t.photosAfter[0] ?? t.photosBefore[0] ?? null })),
+      ...alive(documents).map((d) => ({ type: 'documento' as const, id: d.id, title: d.name, sub: ['Documento', d.dueOn ? `vence em ${d.dueOn.split('-').reverse().join('/')}` : null].filter(Boolean).join(' · '), color: CENTRAL_COLOR.documentos })),
+      ...alive(marks).filter((m) => !m.refType).map((m) => ({ type: 'marco' as const, id: m.id, title: m.title, sub: `Linha da vida · ${m.year}`, color: m.color ?? CENTRAL_COLOR.vida, image: m.photos[0] ?? null })),
+    )
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas])
+  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas, people, trips, documents, marks])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -169,6 +180,10 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   espirito_registro: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
   saga: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id } }),
   situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),
+  pessoa: (id) => centralRoute(`pessoa:${id}`),
+  viagem: (id) => centralRoute(`viagem:${id}`),
+  documento: (id) => centralRoute(`documento:${id}`),
+  marco: (id) => centralRoute(`marco:${id}`),
 }
 
 /** Abrir o outro lado de uma ligação: a página dele (poema, peça, painel, Diário…) ou a paginazinha (filme, livro, lugar…). */

@@ -336,6 +336,10 @@ test('Busca geral: lupa e Ctrl+K, acha páginas e o texto do Diário sem acento'
   // dentro do texto do Diário, sem acento: acha e mostra o trecho
   await box.getByLabel('Buscar em tudo').fill('coracao tranquilo')
   const hit = box.getByRole('option', { name: /Reflexão \(exemplo\)/ })
+  // textos íntimos só com a chave ligada (28/12): antes, só a contagem
+  await expect(box.getByText(/mais 1 em textos íntimos/)).toBeVisible()
+  await expect(hit).toHaveCount(0)
+  await box.getByRole('switch', { name: 'Mostrar textos íntimos' }).click()
   await expect(hit).toBeVisible()
   await expect(hit).toContainText('coração tranquilo')
   await box.getByLabel('Buscar em tudo').fill('nada que exista xyz')

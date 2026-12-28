@@ -22,7 +22,7 @@ export function snippetOf(text: string, words: string[], size = 90): string | nu
   return `${start > 0 ? '…' : ''}${clean}${end < text.length ? '…' : ''}`
 }
 
-export function searchAll<D extends SearchDoc>(docs: D[], query: string, limit = 60): SearchHit<D>[] {
+export function searchAll<D extends SearchDoc>(docs: D[], query: string, limit = 200): SearchHit<D>[] {
   const words = fold(query).split(/\s+/).filter((w) => w.length > 0)
   if (!words.length) return []
   const hits: SearchHit<D>[] = []
@@ -44,6 +44,24 @@ export function searchAll<D extends SearchDoc>(docs: D[], query: string, limit =
     hits.push({ ...d, score, snippet: !inTitle && d.text ? snippetOf(d.text, words) : null })
   }
   return hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title, 'pt-BR')).slice(0, limit)
+}
+
+/** O texto em pedaços, com os que casam com a busca marcados (sem acento e sem maiúscula, como a busca). */
+export function markParts(text: string, query: string): { t: string; hit: boolean }[] {
+  const words = [...new Set(fold(query).split(/\s+/).filter(Boolean))].sort((a, b) => b.length - a.length)
+  const f = fold(text)
+  // letras que mudam de tamanho sem acento (raras) fariam o destaque sair do lugar
+  if (!words.length || f.length !== text.length) return [{ t: text, hit: false }]
+  const re = new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g')
+  const out: { t: string; hit: boolean }[] = []
+  let at = 0
+  for (const m of f.matchAll(re)) {
+    if (m.index > at) out.push({ t: text.slice(at, m.index), hit: false })
+    out.push({ t: text.slice(m.index, m.index + m[0].length), hit: true })
+    at = m.index + m[0].length
+  }
+  if (at < text.length) out.push({ t: text.slice(at), hit: false })
+  return out
 }
 
 /** Agrupa os resultados mantendo a ordem dos grupos pelo melhor resultado de cada um. */

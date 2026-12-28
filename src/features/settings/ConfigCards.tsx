@@ -1,9 +1,11 @@
+import { BackupCard } from '../backup/BackupCard'
+import { NoticesCard } from '../notices/NoticesCard'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
-import { CalendarCheck, CalendarDays, CircleCheck, Clock, CloudSun, Download, HardDrive, LogOut, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CircleCheck, Clock, CloudSun, HardDrive, LogOut, Smartphone, Trash2, type LucideIcon } from 'lucide-react'
 import { getAdapter } from '@/data'
 import { stopWatchingAll } from '@/data/hooks'
 import { supabase } from '@/data/supabase-client'
@@ -13,7 +15,7 @@ import { SPEED_SECONDS } from '@/lib/speedcheck'
 import { usePreference } from '../prefs/usePreference'
 import { CityPicker } from '../weather/WeatherParts'
 import { useCity } from '../weather/useWeather'
-import { clearTemporary, countItems, downloadCopy, formatBytes, mediaSize, pingDatabase } from './dataTools'
+import { clearTemporary, countItems, formatBytes, mediaSize, pingDatabase } from './dataTools'
 import { canUseDemo, clearDemo, hasDemo, loadDemo } from './demo-data'
 import { SpeedCheck } from './SpeedCheck'
 
@@ -54,6 +56,8 @@ export function ConfigCards() {
     <div className="cfg">
       <AccountCard />
       <DataCard />
+      <NoticesCard />
+      <BackupCard />
       <RegionCard />
       <AboutCard />
       <DemoCard />
@@ -112,9 +116,9 @@ function AccountCard() {
 
 function DataCard() {
   const navigate = useNavigate()
-  const [busy, setBusy] = useState<'copia' | 'fotos' | null>(null)
+  const [busy, setBusy] = useState<'fotos' | null>(null)
   const [space, setSpace] = useState<string | null>(null)
-  const run = async (what: 'copia' | 'fotos', fn: () => Promise<void>) => {
+  const run = async (what: 'fotos', fn: () => Promise<void>) => {
     setBusy(what)
     try {
       await fn()
@@ -126,11 +130,6 @@ function DataCard() {
   return (
     <CfgCard title="Seus dados">
       <ul className="fin-lines">
-        <Row icon={Download} c={G} title="Baixar uma cópia de tudo" sub="um arquivo para você guardar; as fotos não vão junto">
-          <Button size="sm" variant="secondary" disabled={!!busy} onClick={() => run('copia', async () => void toast({ message: `Cópia baixada: ${await downloadCopy()} registros.` }))}>
-            {busy === 'copia' ? 'Juntando…' : 'Baixar'}
-          </Button>
-        </Row>
         <Row icon={HardDrive} c={B} title="Espaço das fotos" sub={space ?? (cloud() ? 'quanto já foi usado' : 'só com a nuvem ligada')}>
           {cloud() && (
             <Button

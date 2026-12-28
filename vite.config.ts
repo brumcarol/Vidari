@@ -44,6 +44,8 @@ export default defineConfig({
       workbox: {
         // Fontes ficam fora do pré-cache (são muitas opções) e entram no cache quando usadas.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // avisos no celular (28/12): o que mostrar quando chega um e o que abrir no toque
+        importScripts: ['/push.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         // o arquivo principal passou de 2 MB (14/12, Beleza): o limite do pré-cache sobe para 3 MB (ver DECISOES D156)

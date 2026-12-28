@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { formatHM } from '@/lib/format'
-import { Heart, NotebookPen, MoonStar, Stethoscope, CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
+import { CalendarHeart, Heart, NotebookPen, MoonStar, Stethoscope, CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
@@ -76,7 +76,7 @@ export function DayList({
     const conflict = conflictWith.has(it.key) ? <ConflictTag others={conflictWith.get(it.key)} /> : null
     const movable = canMoveInDay(it)
     // com horário a atividade segue o relógio: a alça fica igual (como na página principal) e só explica
-    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : <FixedHandle title={it.title} timed={!!it.start || (it.kind !== 'plan' && it.kind !== 'fav')} />
+    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : <FixedHandle title={it.title} timed={!!it.start || (it.kind !== 'plan' && it.kind !== 'fav' && it.kind !== 'central')} />
     const cls = cn(marks?.past.has(it.key) && 'is-past', marks?.current.has(it.key) && 'is-now', drag.rowClass(it.key))
     const at: Record<string, string> = { 'data-move-key': it.key }
     if (b?.steps?.length) {
@@ -152,7 +152,7 @@ export function DayList({
   )
 }
 
-const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin, care: Stethoscope, spirit: MoonStar, fav: Heart, plan: NotebookPen }
+const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin, care: Stethoscope, spirit: MoonStar, fav: Heart, plan: NotebookPen, central: CalendarHeart }
 
 /** O começo da linha, como na prévia: a hora e o quadradinho com o desenho, na cor da atividade. */
 function Lead({ it }: { it: CalendarItem }) {

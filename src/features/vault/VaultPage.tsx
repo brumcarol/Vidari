@@ -223,7 +223,7 @@ export function VaultContent() {
 /* ---------------------------------------------------------------- senha */
 
 /** O campo da senha (da conta ou, no modo local, do cofre) e o aviso de erro. */
-function PasswordForm({ label, submit, busy, error, children, onSubmit, extra }: { label: string; submit: string; busy: boolean; error: string | null; children?: ReactNode; onSubmit: (pw: string) => void; extra?: ReactNode }) {
+export function PasswordForm({ label, submit, busy, error, children, onSubmit, extra }: { label: string; submit: string; busy: boolean; error: string | null; children?: ReactNode; onSubmit: (pw: string) => void; extra?: ReactNode }) {
   const [pw, setPw] = useState('')
   return (
     <form
@@ -251,10 +251,10 @@ function PasswordForm({ label, submit, busy, error, children, onSubmit, extra }:
   )
 }
 
-const accountLabel = () => (isLocal() ? 'Senha do cofre' : 'Senha do VIDARI')
+export const accountLabel = () => (isLocal() ? 'Senha do cofre' : 'Senha do VIDARI')
 
 /** Tentativas: depois de 5 erros seguidos, espera 30 s. */
-function useAttempts() {
+export function useAttempts() {
   const fails = useRef(0)
   const [waitUntil, setWaitUntil] = useState(0)
   return {
@@ -271,7 +271,7 @@ function useAttempts() {
 }
 
 /** Confere de verdade: o Supabase diz se a senha da conta está certa e a criptografia só abre com ela. */
-async function checkPassword(record: VaultKeysRecord, pw: string) {
+export async function checkPassword(record: VaultKeysRecord, pw: string) {
   const account = await verifyAccountPassword(pw)
   if (!account) return { error: 'Senha incorreta.' }
   const key = await unlockSecrets(record, pw)

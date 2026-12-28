@@ -1,14 +1,17 @@
 import type { CSSProperties } from 'react'
-import { Check, ChevronRight, Hourglass, Pencil, Trash2 } from 'lucide-react'
+import { Check, ChevronRight, Hourglass, Trash2 } from 'lucide-react'
 import { Icon } from '@/design-system/icons/Icon'
 import { toast } from '@/design-system/components/Toaster'
 import type { Task } from '@/domain/entities'
 import { originColor } from '@/domain/pillars'
 import { useUpdate } from '@/data/hooks'
-import { dateShort, todayISO } from '@/lib/format'
+import { todayISO } from '@/lib/format'
+import type { Suggestion } from '@/domain/inbox-suggest'
+import { CheckBox, PencilBtn } from '../central/kit'
 import { PillarChip } from '../common/EditChips'
 import { usePreference } from '../prefs/usePreference'
 import { capturedLabel, daysBetween } from './captured'
+import { useSuggest } from './useSuggest'
 import { capturedOn, DESTINATIONS, destinationLabel, isStale, ORIGIN_KEY, taskPatch, type TaskDestination } from './inbox'
 
 /** O que precisa de mais uma escolha (qual projeto, que dia) abre a janela já no ponto certo. */
@@ -28,89 +31,93 @@ const LOOK: Record<TaskDestination | 'compromisso', { icon: string; color: strin
 }
 const PLACES = [...DESTINATIONS.map((d) => ({ value: d.value as TaskDestination | 'compromisso', label: d.value === 'projetos' ? 'Projeto' : d.label })), { value: 'compromisso' as const, label: 'Calendário' }]
 
-/** Uma anotação de cada vez (24/12, opção A): a da vez grande, com os lugares do lado, e as outras na fila. */
-export function InboxFocus({ items, focusId, today, onFocus, onOpen, onOrganize, onEdit, onResolve, onRemove }: { items: Task[]; focusId: string | null; today: string; onFocus: (id: string) => void; onOpen: (t: Task) => void; onOrganize: (t: Task, preset?: OrganizePreset) => void; onEdit: (t: Task) => void; onResolve: (t: Task) => void; onRemove: (t: Task) => void }) {
+/**
+ * As anotações em lista (28/12): cada uma já vem com uma sugestão de para onde ir. “Outro lugar” abre todos os lugares.
+ * `focusId`: a que está com os lugares abertos.
+ */
+export function InboxFocus({ items, focusId, today, onFocus, onOpen, onOrganize, onEdit, onResolve, onRemove }: { items: Task[]; focusId: string | null; today: string; onFocus: (id: string | null) => void; onOpen: (t: Task) => void; onOrganize: (t: Task, preset?: OrganizePreset) => void; onEdit: (t: Task) => void; onResolve: (t: Task) => void; onRemove: (t: Task) => void }) {
   const update = useUpdate('tasks')
   const origins = usePreference<Record<string, string>>(ORIGIN_KEY, {})
-  const at = Math.max(0, items.findIndex((t) => t.id === focusId))
-  const now = items[at]!
-  const queue = items.filter((t) => t.id !== now.id)
+  const suggest = useSuggest()
+  const rows = items.map((t) => ({ t, s: suggest.of(t) }))
+  const ready = rows.filter((r): r is { t: Task; s: Suggestion } => !!r.s)
 
-  const send = (to: TaskDestination | 'compromisso') => {
-    if (to === 'projetos' || to === 'compromisso') return onOrganize(now, to)
-    const before = { area: now.area, pillar: now.pillar ?? null, projectId: now.projectId ?? null }
-    const { area, pillar, projectId } = taskPatch({ destination: to, title: now.title, notes: now.notes ?? null, pillar: now.pillar ?? null, dueDate: now.dueDate ?? null, dueTime: now.dueTime ?? null, projectId: null })
-    update.mutate({ id: now.id, patch: { area, pillar, projectId } })
-    origins.save({ [now.id]: todayISO() })
-    toast({ message: `Movido para ${destinationLabel(to)}.`, action: { label: 'Desfazer', onClick: () => update.mutate({ id: now.id, patch: before }) } })
+  const send = (t: Task, to: TaskDestination | 'compromisso') => {
+    if (to === 'projetos' || to === 'compromisso') return onOrganize(t, to)
+    const before = { area: t.area, pillar: t.pillar ?? null, projectId: t.projectId ?? null }
+    const { area, pillar, projectId } = taskPatch({ destination: to, title: t.title, notes: t.notes ?? null, pillar: t.pillar ?? null, dueDate: t.dueDate ?? null, dueTime: t.dueTime ?? null, projectId: null })
+    update.mutate({ id: t.id, patch: { area, pillar, projectId } })
+    origins.save({ [t.id]: todayISO() })
+    toast({ message: `Movido para ${destinationLabel(to)}.`, action: { label: 'Desfazer', onClick: () => update.mutate({ id: t.id, patch: before }) } })
+  }
+  const take = (list: { t: Task; s: Suggestion }[]) => {
+    const undo = list.map(({ t, s }) => suggest.take(t, s))
+    toast({ message: list.length === 1 ? `Levado para ${list[0]!.s.place}.` : `${list.length} anotações levadas para o lugar.`, action: { label: 'Desfazer', onClick: () => undo.forEach((f) => f()) } })
   }
 
   return (
-    <ul className="ibx" aria-label="Itens da Caixa de entrada">
-      <li className="ibx-now">
-        <div className="ibx-note">
-          <small>
-            {at + 1} de {items.length} para organizar
-          </small>
-          <button type="button" className="ibx-title" onClick={() => onOpen(now)}>
-            {now.title}
+    <div className="ce flex flex-col gap-3" style={{ '--c': 'var(--v-page-inbox, var(--v-brand))' } as CSSProperties}>
+      <div className="ce-bar">
+        <b>{items.length} para organizar</b>
+        {ready.length > 1 && (
+          <button type="button" className="ce-b" onClick={() => take(ready)}>
+            <Check aria-hidden /> {ready.length === items.length ? 'Aceitar todas' : `Aceitar as ${ready.length} sugestões`}
           </button>
-          {now.notes && <p>{now.notes}</p>}
-          <small>
-            {capturedLabel(now, today)}
-            {isStale(now, today) && ` · parado há ${daysBetween(capturedOn(now), today)} dias`}
-          </small>
-          <div className="ibx-acts">
-            <button type="button" onClick={() => onResolve(now)} aria-label={`Marcar como resolvido: ${now.title}`} title="Resolvido">
-              <Check aria-hidden />
-            </button>
-            <button type="button" onClick={() => onEdit(now)} aria-label={`Editar: ${now.title}`} title="Editar">
-              <Pencil aria-hidden />
-            </button>
-            <button type="button" onClick={() => onRemove(now)} aria-label={`Excluir: ${now.title}`} title="Excluir">
-              <Trash2 aria-hidden />
-            </button>
-          </div>
-        </div>
-        <div className="ibx-to">
-          <b>Para onde vai?</b>
-          <div className="ibx-places">
-            {PLACES.map((p) => (
-              <button key={p.value} type="button" style={{ '--c': LOOK[p.value].color } as CSSProperties} onClick={() => send(p.value)}>
-                <Icon name={LOOK[p.value].icon} aria-hidden /> {p.label}
+        )}
+      </div>
+      <div className="ce-pan">
+      <ul className="ce-li ce-doc" aria-label="Itens da Caixa de entrada">
+        {rows.map(({ t, s }) => {
+          const n = daysBetween(capturedOn(t), today)
+          const open = focusId === t.id
+          return (
+            <li key={t.id} className="ibx-row">
+              <CheckBox on={false} label={`Marcar como resolvido: ${t.title}`} onChange={() => onResolve(t)} />
+              <span className="ce-t">
+                <button type="button" className="ibx-title" onClick={() => onOpen(t)}>
+                  {t.title}
+                </button>
+                <small>
+                  {isStale(t, today) && <Hourglass aria-hidden />}
+                  {n <= 0 ? 'Hoje' : n === 1 ? 'Ontem' : isStale(t, today) ? `Parado há ${n} dias` : `Há ${n} dias`}. {s ? `Sugestão: ${s.detail}` : 'Sem sugestão, escolha o lugar'}
+                </small>
+              </span>
+              {s && (
+                <button type="button" className="ce-b is-p" aria-label={`Levar para ${s.place}: ${t.title}`} onClick={() => take([{ t, s }])}>
+                  Levar para {s.place}
+                </button>
+              )}
+              <button type="button" className="ce-b" aria-expanded={open} aria-label={`Outro lugar: ${t.title}`} onClick={() => onFocus(open ? null : t.id)}>
+                {s ? 'Outro lugar' : 'Escolher lugar'}
               </button>
-            ))}
-          </div>
-          <div className="ibx-more">
-            <PillarChip value={now.pillar} onPick={(p) => update.mutate({ id: now.id, patch: { pillar: p } })} />
-            <button type="button" onClick={() => onOrganize(now)} aria-label={`Organizar: ${now.title}`}>
-              Com prazo e detalhes <ChevronRight aria-hidden />
-            </button>
-          </div>
-        </div>
-      </li>
-      {queue.length > 0 && (
-        <li className="ibx-h" role="presentation">
-          <h2>Na fila</h2>
-          <span>toque em um para organizar antes</span>
-        </li>
-      )}
-      {queue.map((t) => {
-        const day = capturedOn(t)
-        const n = daysBetween(day, today)
-        const stale = isStale(t, today)
-        return (
-          <li key={t.id}>
-            <button type="button" className={stale ? 'ibx-q is-stale' : 'ibx-q'} onClick={() => onFocus(t.id)}>
-              <b>{t.title}</b>
-              <small>
-                {stale && <Hourglass aria-hidden />}
-                {stale ? `parado há ${n} dias` : n <= 0 ? 'hoje' : n === 1 ? 'ontem' : dateShort(day)}
-              </small>
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+              {open && (
+                <div className="ibx-to">
+                  {t.notes && <p>{t.notes}</p>}
+                  <p className="ce-sm">{capturedLabel(t, today)}</p>
+                  <div className="ibx-places">
+                    {PLACES.map((p) => (
+                      <button key={p.value} type="button" style={{ '--c': LOOK[p.value].color } as CSSProperties} onClick={() => send(t, p.value)}>
+                        <Icon name={LOOK[p.value].icon} aria-hidden /> {p.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ibx-more">
+                    <PillarChip value={t.pillar} onPick={(p) => update.mutate({ id: t.id, patch: { pillar: p } })} />
+                    <PencilBtn label={`Editar: ${t.title}`} onClick={() => onEdit(t)} />
+                    <button type="button" className="ce-ic" onClick={() => onRemove(t)} aria-label={`Excluir: ${t.title}`} title="Excluir">
+                      <Trash2 aria-hidden />
+                    </button>
+                    <button type="button" className="ibx-det" onClick={() => onOrganize(t)} aria-label={`Organizar: ${t.title}`}>
+                      Com prazo e detalhes <ChevronRight aria-hidden />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      </div>
+    </div>
   )
 }
