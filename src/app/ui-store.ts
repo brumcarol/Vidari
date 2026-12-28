@@ -12,6 +12,9 @@ interface UIState {
   /** dentro de Estudos, o menu lateral é o de Estudos (ela pode voltar ao menu geral) */
   studyMenu: boolean
   setStudyMenu: (on: boolean) => void
+  /** dentro de Espiritualidade e de Bruxaria, o menu lateral é o delas */
+  spiritMenu: boolean
+  setSpiritMenu: (on: boolean) => void
   toggleSidebar: () => void
   setMobileMenu: (open: boolean) => void
   toggleGroup: (key: string) => void
@@ -37,11 +40,13 @@ export const useUI = create<UIState>()(
       closedSubs: [],
       studyMenu: true,
       setStudyMenu: (on) => set({ studyMenu: on }),
+      spiritMenu: true,
+      setSpiritMenu: (on) => set({ spiritMenu: on }),
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setMobileMenu: (open) => set({ mobileMenuOpen: open }),
       toggleGroup: (key) => set((s) => ({ closedGroups: flip(s.closedGroups, key) })),
       toggleSubs: (key) => set((s) => ({ closedSubs: flip(s.closedSubs, key) })),
     }),
-    { name: 'vidari:ui', storage: safeStorage, partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, studyMenu: s.studyMenu, closedGroups: s.closedGroups, closedSubs: s.closedSubs }) },
+    { name: 'vidari:ui', storage: safeStorage, partialize: (s) => ({ sidebarCollapsed: s.sidebarCollapsed, studyMenu: s.studyMenu, spiritMenu: s.spiritMenu, closedGroups: s.closedGroups, closedSubs: s.closedSubs }) },
   ),
 )

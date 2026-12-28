@@ -539,6 +539,10 @@ export type Inspiration = z.infer<typeof inspirationSchema>
 
 export type BaseRecord = z.infer<typeof baseSchema>
 
+/** Uma anotação de uma linha (listas de Pessoas, Viagens, Artistas…). */
+const noteLine = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(1000), at: isoDate.nullable().optional(), done: z.boolean().optional() })
+export type NoteLine = z.infer<typeof noteLine>
+
 /** Playlist: o link (Spotify, YouTube ou outro) e/ou as músicas dela, na ordem escolhida. */
 export const musicLinkSchema = baseSchema.extend({
   name: z.string().min(1).max(120),
@@ -586,6 +590,25 @@ export const musicTrackSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type MusicTrack = z.infer<typeof musicTrackSchema>
+
+/** Uma banda, um cantor ou uma cantora (Ouvir › Artistas). As músicas e os álbuns vêm pelo nome escrito neles. */
+export const musicArtistSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  kind: z.enum(['banda', 'cantora', 'cantor']).nullable().optional(),
+  photo: z.string().max(2000).nullable().optional(),
+  genreIds: z.array(z.string().uuid()).max(20).default([]),
+  country: z.string().max(80).nullable().optional(),
+  /** desde quando ela ouve, do jeito dela */
+  since: z.string().max(80).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  members: z.array(noteLine).default([]).catch([]),
+  shows: z.array(noteLine).default([]).catch([]),
+  notes: z.string().max(20000).nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  favorite: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type MusicArtist = z.infer<typeof musicArtistSchema>
 
 /* ---------- Gêneros ---------- */
 export const MEDIA_KINDS = ['filme', 'serie', 'livro', 'musica'] as const
@@ -2363,8 +2386,6 @@ export type FavItem = z.infer<typeof favItemSchema>
 
 /* ---------- A central (28/12): Pessoas, Viagens, Documentos e Linha da vida ---------- */
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional()
-const noteLine = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(1000), at: isoDate.nullable().optional(), done: z.boolean().optional() })
-export type NoteLine = z.infer<typeof noteLine>
 export const personGiftSchema = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(300), given: isoDate.nullable().optional() })
 export type PersonGift = z.infer<typeof personGiftSchema>
 export const personSchema = baseSchema.extend({

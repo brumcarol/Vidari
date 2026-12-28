@@ -1510,3 +1510,11 @@ SQL: `20270113000000_central.sql`.
 - **Memórias que voltam** na página inicial.
 - **Avisos no celular** (Configurações): chaves, horários e silêncio. A entrega depende da função `avisos` e do agendamento no Supabase (`docs/SUPABASE.md`).
 - **Cópia de segurança** (Configurações): ZIP com registros, fotos e Cofre trancado; "Trazer de volta" só acrescenta; lembrete mensal.
+
+## 28/12 (15) — Ajustes de menus e página inicial, e Ouvir › Artistas ✔
+SQL: `20270115000000_artistas.sql`.
+- **Página inicial:** arte mais baixa, com os textos nos mesmos lugares; o botão das atrasadas virou um reloginho com o número; sem nada para hoje, as atrasadas entram no lugar do desenho; treinos em faixas finas, com os exercícios abrindo ao tocar.
+- **Menu:** Viagens, Pessoas, Linha da vida e Artistas aparecem como subpáginas.
+- **Espiritualidade e Bruxaria** com menus próprios, como Estudos. No **Fichário** e nos livros o menu some e volta com a seta na beirada esquerda (ou um toque no risquinho).
+- **Ouvir › Artistas:** bandas, cantoras e cantores, com favoritos em cartazes, músicas e álbuns juntados pelo nome, integrantes, shows, notas e ligações.
+- **Estudos** sem Tudo | Hoje; "Todos os meses" menor e a faixa de Favoritos do Mês na largura toda; o aviso de baixo não cobre mais o Salvar das janelas.

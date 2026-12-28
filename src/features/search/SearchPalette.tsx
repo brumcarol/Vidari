@@ -116,7 +116,7 @@ const MODULE_OF: Record<string, string> = {
   diario: 'Diário', poema: 'Poemas', fragmento: 'Poemas', gasto: 'Finanças', desejo: 'Finanças',
   profissional: 'Saúde', consulta: 'Saúde', treino: 'Saúde', exercicio: 'Saúde', estudo: 'Estudos', estudo_grupo: 'Estudos',
   peca: 'Beleza', look: 'Beleza', referencia: 'Beleza', painel: 'Beleza', paleta: 'Beleza', combinacao: 'Beleza', produto: 'Beleza',
-  meta: 'Metas e projetos', projeto: 'Metas e projetos', titulo: 'Assistir', livro: 'Biblioteca', musica: 'Ouvir', album: 'Ouvir', playlist: 'Ouvir',
+  meta: 'Metas e projetos', projeto: 'Metas e projetos', titulo: 'Assistir', livro: 'Biblioteca', musica: 'Ouvir', album: 'Ouvir', artista: 'Ouvir', playlist: 'Ouvir',
   pessoa: 'Pessoas', viagem: 'Viagens', documento: 'Documentos', marco: 'Linha da vida', espirito: 'Espiritualidade', espirito_registro: 'Espiritualidade',
   lugar: 'Explorar', hobby: 'Hobbies', inspiracao: 'Inspirações', genero: 'Gêneros',
 }

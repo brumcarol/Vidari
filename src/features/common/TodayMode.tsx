@@ -12,7 +12,6 @@ const MATCH: Record<string, (i: CalendarItem) => boolean> = {
   beleza: (i) => i.origin.startsWith('Beleza'),
   saude: (i) => i.pillar === 'saude' || i.kind === 'workout' || i.kind === 'meal' || i.kind === 'care' || i.eventKind === 'consulta',
   alimentacao: (i) => i.kind === 'meal',
-  estudos: (i) => i.pillar === 'estudos' || i.origin.startsWith('Estudos'),
 }
 export const hasTodayMode = (page: string) => !!MATCH[page]
 

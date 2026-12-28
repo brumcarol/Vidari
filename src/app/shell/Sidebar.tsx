@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useRef, useState } from 'react'
 import { usePageOrder } from '@/features/common/pageOrder'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -13,6 +13,7 @@ import { useInboxCount } from '@/features/inbox/inbox'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
 import { StudyMenu, useInStudies } from './StudyMenu'
+import { useSpiritPlace } from './menuPlace'
 import { useCollection } from '@/data/hooks'
 import type { StudyArea } from '@/domain/entities'
 import { PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
@@ -22,6 +23,8 @@ import { PILLARS, pillarVar, type PillarKey } from '@/domain/pillars'
  * ícones duotom e subpáginas. Recolhido, mostra só os ícones; passar o mouse
  * ou tocar numa página com subpáginas mostra as subpáginas ao lado.
  */
+// o menu de Espiritualidade lê os livros: o código só vem quando ela entra lá
+const SpiritMenu = lazy(() => import('./SpiritMenu').then((m) => ({ default: m.SpiritMenu })))
 /** Chave do título “Pilares” na lista de grupos recolhidos. */
 const PILLARS_KEY = 'pilares'
 /** As partes do menu, na ordem de sempre (ela muda em “Mudar a ordem”); o Sistema fica sempre no fim. */
@@ -29,13 +32,21 @@ const MENU_SCOPE = '__menu'
 const MENU_BLOCKS = [...NAV_GROUPS.filter((g) => !g.page && g.key !== 'sistema').map((g) => g.key as string), PILLARS_KEY]
 
 export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boolean; onNavigate?: () => void; className?: string }) {
-  const { closedGroups, toggleGroup, studyMenu } = useUI()
+  const { closedGroups, toggleGroup, studyMenu, spiritMenu } = useUI()
   const order = usePageOrder()
   const [arranging, setArranging] = useState(false)
   const blocks = order.sortedKeys(MENU_SCOPE, MENU_BLOCKS)
   const inStudies = useInStudies()
+  const spirit = useSpiritPlace()
   // dentro de Estudos, o menu é o de Estudos (21/12)
   if (inStudies && studyMenu && !collapsed) return <StudyMenu onNavigate={onNavigate} className={className} />
+  // dentro de Espiritualidade e de Bruxaria também (28/12)
+  if (spirit && spiritMenu && !collapsed)
+    return (
+      <Suspense fallback={<nav aria-label="Menu" className={cn('menu-a study-menu h-full', className)} />}>
+        <SpiritMenu onNavigate={onNavigate} className={className} />
+      </Suspense>
+    )
   return (
     <nav aria-label="Menu principal" className={cn('menu-a flex h-full flex-col overflow-y-auto overflow-x-hidden text-menu-ink', collapsed ? 'is-collapsed w-[4.25rem] items-center px-2 py-4' : 'menu-w px-2.5 py-4', className)}>
       <div className={cn('flex items-center', collapsed ? 'mb-3 flex-col gap-3' : 'mb-1 justify-between gap-2 pl-2')}>

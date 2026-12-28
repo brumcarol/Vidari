@@ -101,7 +101,8 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas', async (
   await nav.locator('#menu-grupo-espiritualidade').getByRole('link', { name: /Bruxaria/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Bruxaria' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Abrir Grimório' })).toBeVisible()
-  await page.reload()
+  // dentro da Bruxaria o menu é o dela (28/12); o principal continua lembrando dos grupos
+  await page.goto('/')
   if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
   if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
   await expect(page.getByRole('navigation', { name: 'Menu principal' }).getByRole('button', { name: 'Interesses' })).toHaveAttribute('aria-expanded', 'false')

@@ -12,6 +12,8 @@ import { usePageOrder } from './pageOrder'
 import { HUB_DEFAULT_COLORS } from './SubpageHub'
 import { useCity } from '../weather/useWeather'
 import { StudyMenuButton, useInStudies } from '@/app/shell/StudyMenu'
+import { useSpiritPlace } from '@/app/shell/menuPlace'
+import { SpiritMenuButton } from '@/app/shell/SpiritMenuButton'
 
 /** O aviso do clima (só nas páginas em que ele serve e com a cidade escolhida). */
 const WeatherTip = lazy(() => import('../weather/WeatherTip'))
@@ -65,6 +67,7 @@ export function PageHeader({ page, children, bare }: { page: PageDef; children?:
   const tokens = useGlobalTokens()
   const color = useHeaderColor(page)
   const inStudies = useInStudies()
+  const spirit = useSpiritPlace()
   const hasCity = useCity().value.lat != null
   const level = levelOf(page)
   const crumbs = (
@@ -90,6 +93,7 @@ export function PageHeader({ page, children, bare }: { page: PageDef; children?:
       <div className="topo-row">
         <h1>{page.label}</h1>
         {inStudies && !bare && <StudyMenuButton />}
+        {spirit && !bare && <SpiritMenuButton />}
       </div>
       {!bare && level < 3 && <p className="topo-sum">{page.summary}</p>}
       {!bare && hasCity && WITH_TIP.includes(page.key) && (

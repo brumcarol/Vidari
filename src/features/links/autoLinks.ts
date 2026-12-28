@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useCollection } from '@/data/hooks'
+import { isBy, worksOf } from '@/domain/artists'
 import type { Ref } from '@/domain/links'
 
 const EMPTY: never[] = []
@@ -15,6 +16,7 @@ export type AutoLink = { key: string; other: Ref; relation: string }
 export function useAutoLinks(me: Ref): AutoLink[] {
   const tracks = useCollection('music_tracks').data ?? EMPTY
   const albums = useCollection('music_albums').data ?? EMPTY
+  const artists = useCollection('music_artists').data ?? EMPTY
   const playlists = useCollection('music_links').data ?? EMPTY
   const titles = useCollection('titles').data ?? EMPTY
   const books = useCollection('books').data ?? EMPTY
@@ -33,6 +35,7 @@ export function useAutoLinks(me: Ref): AutoLink[] {
         const t = tracks.find((x) => x.id === me.id)
         if (t) {
           add('album', t.albumId, 'álbum')
+          for (const x of alive(artists)) if (isBy(x.name, t.artist)) add('artista', x.id, 'artista')
           for (const g of t.genreIds ?? []) add('genero', g, 'gênero')
         }
         for (const p of alive(playlists)) if (p.trackIds?.includes(me.id)) add('playlist', p.id, 'está na playlist')
@@ -40,8 +43,17 @@ export function useAutoLinks(me: Ref): AutoLink[] {
       }
       case 'album': {
         const a = albums.find((x) => x.id === me.id)
+        for (const x of alive(artists)) if (isBy(x.name, a?.artist)) add('artista', x.id, 'artista')
         for (const g of a?.genreIds ?? []) add('genero', g, 'gênero')
         for (const t of alive(tracks)) if (t.albumId === me.id) add('musica', t.id, 'música do álbum')
+        break
+      }
+      case 'artista': {
+        const a = artists.find((x) => x.id === me.id)
+        for (const g of a?.genreIds ?? []) add('genero', g, 'gênero')
+        const w = a && worksOf(a.name, alive(tracks), alive(albums))
+        for (const x of w?.albums ?? []) add('album', x.id, 'álbum')
+        for (const x of w?.tracks ?? []) add('musica', x.id, 'música')
         break
       }
       case 'playlist': {
@@ -84,5 +96,5 @@ export function useAutoLinks(me: Ref): AutoLink[] {
         break
     }
     return out
-  }, [me.type, me.id, tracks, albums, playlists, titles, books, looks, places, episodes])
+  }, [me.type, me.id, tracks, albums, artists, playlists, titles, books, looks, places, episodes])
 }

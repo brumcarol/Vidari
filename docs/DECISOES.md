@@ -1398,3 +1398,12 @@ O aparelho monta a fila de 30 dias (`push_replace`); a função `avisos` só env
 
 ## D337. "Trazer de volta" nunca troca nem apaga (28/12)
 Usa `insertMissing`: o que existe ou está na Lixeira fica como está. Cofre com outra chave fica de fora.
+
+## D338. Artistas se juntam às músicas pelo nome (28/12)
+`music_artists` não guarda ids de músicas: o campo "Artista" das músicas e dos álbuns é comparado sem acento nem maiúscula, também nas participações ("A feat. B"). Os nomes ainda não cadastrados viram sugestões de um toque. Em Artistas, o padrão de "Ao tocar, abrir" é a página lateral.
+
+## D339. Menu próprio e menu escondido (28/12)
+Espiritualidade e Bruxaria seguem Estudos (`SpiritMenu`). No Fichário e nos livros (`useMenuAway`) o menu fica fora da tela e mostra, na beirada, o que estava aberto. Abre pelo movimento da seta, não pela entrada, para não abrir sozinho ao carregar. No celular nada muda.
+
+## D340. Reloginho das atrasadas (28/12)
+O botão mostra só o símbolo e o número; o texto continua no nome acessível e ao parar a seta. Na inicial, as atrasadas à mostra ocupam o lugar do estado vazio.

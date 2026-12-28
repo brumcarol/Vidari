@@ -12,6 +12,8 @@ import { useMediaQuery, BREAKPOINTS } from '@/lib/useMediaQuery'
 import { useUI } from '../ui-store'
 import { MenuEdgeToggle, Sidebar } from './Sidebar'
 import { useInStudies } from './StudyMenu'
+import { useMenuAway, useSpiritPlace } from './menuPlace'
+import { AwayMenu } from './AwayMenu'
 import { ResizeHandle, useStoredSize } from '@/features/common/Resize'
 import { MobileNav } from './MobileNav'
 import { ThemeApplier } from './ThemeApplier'
@@ -125,18 +127,24 @@ export function AppShell() {
   // arrastar a beirada do menu (21/12): o menu fica mais largo e a página mais estreita, ou o contrário
   const menuW = useStoredSize('menu', 0, 0, 480)
   const studyMenu = useUI((s) => s.studyMenu)
-  const baseW = useInStudies() && studyMenu ? 256 : 224
+  const spiritMenu = useUI((s) => s.spiritMenu)
+  const inStudies = useInStudies()
+  const spirit = useSpiritPlace()
+  const baseW = (inStudies && studyMenu) || (spirit && spiritMenu) ? 256 : 224
+  // no Fichário e nos livros, que já têm menu próprio, este some e volta com a seta na beirada (28/12)
+  const away = useMenuAway()
 
   return (
     <CapsuleColors>
-    <div className="flex min-h-svh bg-bg text-ink" data-menu={isTablet && !collapsed ? 'aberto' : undefined}>
+    <div className="flex min-h-svh bg-bg text-ink" data-menu={isTablet && !collapsed && !away ? 'aberto' : undefined}>
       <ThemeApplier pageKey={pageKey} />
       <TaskOptionsApplier />
       <AppearanceTourBar />
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Pular para o conteúdo
       </a>
-      {isTablet && (
+      {isTablet && away && <AwayMenu />}
+      {isTablet && !away && (
         <aside className="app-aside sticky top-0 z-[35] h-dvh shrink-0" style={!collapsed && menuW.size ? ({ '--menu-w': `${menuW.size}px` } as React.CSSProperties) : undefined}>
           <Sidebar collapsed={collapsed} />
           <MenuEdgeToggle collapsed={collapsed} onToggle={onToggle} />

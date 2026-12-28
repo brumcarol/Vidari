@@ -29,26 +29,28 @@ export function MonthFavoritesPage() {
   // trocar de tela começa do alto
   useEffect(() => void window.scrollTo({ top: 0, behavior: 'instant' }), [search.f, search.parte])
   return (
-    <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 fm-page">
+    <>
       <PageHeader page={pageByKey('favoritos-do-mes')!} />
-      <Pills label="Partes dos Favoritos do Mês" tabs value={tab} options={TABS} onChange={(k) => go({ ...(search.m ? { m: search.m } : {}), ...(k === 'edicao' ? {} : { parte: k }) })} />
-      {favs.failed ? (
-        <p className="fm-none">Não deu para carregar os favoritos agora. Confira a internet e recarregue a página.</p>
-      ) : !favs.ready ? (
-        <p className="fm-none">Carregando…</p>
-      ) : tab === 'arquivo' ? (
-        <Archive favs={favs} onOpen={open} />
-      ) : tab === 'comparar' ? (
-        <Compare favs={favs} month={month} onOpen={open} />
-      ) : tab === 'numeros' ? (
-        <Numbers favs={favs} month={month} onOpen={open} />
-      ) : tab === 'ajustes' ? (
-        <SettingsTab favs={favs} />
-      ) : item ? (
-        <Detail key={item.id} favs={favs} item={item} editing={editing} onEditing={setEditing} onBack={() => open(item.month)} onMonth={open} />
-      ) : (
-        <MonthEdition key={month} favs={favs} month={month} onMonth={(m) => open(m)} onOpen={(f) => open(month, f)} />
-      )}
-    </div>
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36 fm-page">
+        <Pills label="Partes dos Favoritos do Mês" tabs value={tab} options={TABS} onChange={(k) => go({ ...(search.m ? { m: search.m } : {}), ...(k === 'edicao' ? {} : { parte: k }) })} />
+        {favs.failed ? (
+          <p className="fm-none">Não deu para carregar os favoritos agora. Confira a internet e recarregue a página.</p>
+        ) : !favs.ready ? (
+          <p className="fm-none">Carregando…</p>
+        ) : tab === 'arquivo' ? (
+          <Archive favs={favs} onOpen={open} />
+        ) : tab === 'comparar' ? (
+          <Compare favs={favs} month={month} onOpen={open} />
+        ) : tab === 'numeros' ? (
+          <Numbers favs={favs} month={month} onOpen={open} />
+        ) : tab === 'ajustes' ? (
+          <SettingsTab favs={favs} />
+        ) : item ? (
+          <Detail key={item.id} favs={favs} item={item} editing={editing} onEditing={setEditing} onBack={() => open(item.month)} onMonth={open} />
+        ) : (
+          <MonthEdition key={month} favs={favs} month={month} onMonth={(m) => open(m)} onOpen={(f) => open(month, f)} />
+        )}
+      </div>
+    </>
   )
 }

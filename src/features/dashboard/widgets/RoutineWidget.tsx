@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Dumbbell, Play } from 'lucide-react'
+import { Bike, ChevronDown, Dumbbell, Flower2, Footprints, Music, Play, StretchHorizontal, Waves, Wind } from 'lucide-react'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
 import { lateLabel, perDayOf, roomLabel, routineLate, timesDone, timesLabel } from '@/domain/house'
 import { isPastUndone, LateToggle, useLateShown } from '@/features/common/LateToggle'
@@ -92,37 +92,47 @@ function areaSpan(data: CalendarData, today: string, area: AreaKey, period: 'wee
 const dayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 const dayLabel = (iso: string, today: string) => (iso === today ? 'hoje' : dayFmt.format(new Date(`${iso}T12:00:00Z`)).replace('.', ''))
 
-/** Um treino no bloco Treinos (28/12): o cartão na cor da modalidade, com os exercícios e o Iniciar. */
+const TRAIN_ICONS: [RegExp, typeof Dumbbell][] = [[/caminh|corrid/, Footprints], [/yoga|pilates/, Flower2], [/along|mobil|postur/, StretchHorizontal], [/danc/, Music], [/respir/, Wind], [/bike|cicl|bicic/, Bike], [/nat|hidro/, Waves]]
+const trainIcon = (m?: string | null) => TRAIN_ICONS.find(([re]) => re.test((m ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()))?.[1] ?? Dumbbell
+
+/** Um treino no bloco Treinos (28/12): uma faixa fina na cor da modalidade, para caberem vários; os exercícios abrem ao tocar. */
 function TrainCard({ i, session: s, date, today, onToggle, onOpen, tag }: { i: CalendarItem; session?: FitSession; date: string; today: string; onToggle: (done: boolean) => void; onOpen: () => void; /** o dia, no Semanal */ tag?: string }) {
   const exercises = useCollection('fit_exercises').data ?? []
+  const [open, setOpen] = useState(false)
   const names = (s?.items ?? []).flatMap((x) => exercises.find((e) => e.id === x.exerciseId)?.name ?? [])
   const n = s?.items.length ?? 0
-  const facts = [s?.modality, s?.durationMin ? `${s.durationMin} min` : null, i.start && formatHM(i.start)].filter(Boolean).join(' · ')
+  const facts = [tag, i.start && formatHM(i.start), n ? null : s?.durationMin ? `${s.durationMin} min` : s?.modality, n ? `${n} ${n === 1 ? 'exercício' : 'exercícios'}` : null].filter(Boolean).join(' · ')
+  const Icon = trainIcon(s?.modality)
+  const goes = loadRun()?.sessionId === i.id
   return (
-    <div className={cn('trn', i.done && 'is-done', date !== today && 'is-other')} style={{ '--p': s?.color ?? modalityColor(s?.modality) } as React.CSSProperties}>
+    <div className={cn('trn', i.done && 'is-done')} style={{ '--p': s?.color ?? modalityColor(s?.modality) } as React.CSSProperties}>
       <span className="trn-ico" aria-hidden>
-        <Dumbbell />
+        <Icon />
       </span>
       <div className="trn-t">
-        {tag && <small className="trn-tag">{tag}</small>}
-        <button type="button" onClick={onOpen}>
+        <button type="button" className="trn-name" onClick={onOpen}>
           {i.title}
         </button>
-        {facts && <small>{facts}</small>}
+        {names.length > 0 ? (
+          <button type="button" className="trn-facts" aria-expanded={open} aria-label={`${facts}. ${open ? 'Esconder' : 'Ver'} os exercícios de ${i.title}`} onClick={() => setOpen(!open)}>
+            {facts} <ChevronDown aria-hidden />
+          </button>
+        ) : (
+          facts && <small>{facts}</small>
+        )}
       </div>
+      {date === today && !i.done && (
+        <button type="button" className="trn-go" onClick={() => startWorkout(i.id, today)} aria-label={`${goes ? 'Continuar' : 'Iniciar'} treino: ${i.title}`} title={goes ? 'Continuar o treino' : 'Iniciar o treino'}>
+          <Play aria-hidden />
+        </button>
+      )}
       <Checkbox checked={i.done} disabled={date > today} onChange={onToggle} label={`Concluir: ${i.title}${tag ? `, ${tag}` : ''}`} />
-      {date === today && n > 0 && (
-        <ul aria-label="Exercícios">
-          {names.slice(0, 3).map((x, k) => (
+      {open && (
+        <ul aria-label={`Exercícios de ${i.title}`}>
+          {names.map((x, k) => (
             <li key={k}>{x}</li>
           ))}
-          {n > Math.min(3, names.length) && <li className="is-more">{names.length ? `mais ${n - Math.min(3, names.length)}` : `${n} ${n === 1 ? 'exercício' : 'exercícios'}`}</li>}
         </ul>
-      )}
-      {date === today && !i.done && (
-        <button type="button" className="trn-go" onClick={() => startWorkout(i.id, today)} aria-label={`Iniciar treino: ${i.title}`}>
-          <Play aria-hidden /> {loadRun()?.sessionId === i.id ? 'Continuar o treino' : 'Iniciar o treino'}
-        </button>
       )}
     </div>
   )
@@ -148,6 +158,8 @@ function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMon
   const span = useMemo(() => (period === 'day' ? [] : areaSpan(data, today, area, period)), [data, today, area, period])
   const rows: Row[] = period === 'day' ? list.map((i) => ({ i, date: today })) : span.filter((r) => showLate || !isPastUndone(r.date, r.i.done, today))
   const lateCount = period === 'day' ? late.length : span.filter((r) => isPastUndone(r.date, r.i.done, today)).length
+  // sem nada para hoje, as atrasadas entram no lugar do desenho, no alto do bloco (28/12)
+  const lateHere = period === 'day' && showLate && late.length > 0
   const done = rows.filter((r) => r.i.done).length
   const reorder = useDragReorder('routine_blocks', list.map((i) => ({ id: i.id, position: i.position ?? 0 })), {
     onMove: (id, to) => {
@@ -194,7 +206,7 @@ function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMon
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : rows.length === 0 ? (
-        <EmptyState ornament={ornament} title={period === 'day' ? empty : period === 'week' ? emptyWeek : emptyMonth} />
+        !lateHere && <EmptyState ornament={ornament} title={period === 'day' ? empty : period === 'week' ? emptyWeek : emptyMonth} />
       ) : (
         <div className="flex flex-col gap-1.5 px-0.5 pt-1" role="group" aria-label={`${title}: ${period === 'day' ? 'hoje' : period === 'week' ? 'esta semana' : 'este mês'}`} {...(period === 'day' ? reorder.listProps : {})}>
           {rows.map(({ i, date }, n) => {
@@ -221,8 +233,9 @@ function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMon
           })}
         </div>
       )}
-      {period === 'day' && showLate && late.length > 0 && (
+      {!isLoading && lateHere && (
         <div className="mt-1.5 flex flex-col gap-1.5" role="group" aria-label={`Atrasadas: ${title}`}>
+          <p className="late-head">{area === 'beleza' ? 'Atrasados' : 'Atrasadas'}</p>
           {late.map((l) => (
             <div key={l.block.id} className="week-item house-item rt-item is-late" style={{ '--p': l.block.pillar ? pillarVar(l.block.pillar) : 'var(--v-brand)' } as React.CSSProperties}>
               <Checkbox checked={false} onChange={(v) => toggleRoutine(l.block.id, today, null, v)} label={`Concluir: ${l.block.title}`} />

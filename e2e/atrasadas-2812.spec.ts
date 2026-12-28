@@ -21,7 +21,7 @@ test('Casa e Beleza: o botão das atrasadas aparece em todas as páginas e na in
   await page.goto('/casa/rotina')
   const b = page.getByRole('button', { name: /^(Mostrar|Esconder) atrasadas/ }).first()
   await b.click()
-  await expect(b).toHaveText(/^Mostrar atrasadas/)
+  await expect(b).toHaveAccessibleName(/^Mostrar atrasadas/)
   await page.goto('/')
   for (const t of ['Casa', 'Beleza']) {
     const card = page.locator('.card', { has: page.getByRole('radiogroup', { name: `Período: ${t}` }) })

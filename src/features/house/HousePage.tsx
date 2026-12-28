@@ -279,7 +279,7 @@ export function HousePage() {
               fit: true,
               h: 1.6,
               action: late.length ? <small className="text-muted">{late.length}</small> : undefined,
-              body: late.length && !showLate ? <PanelEmpty>Escondidas. Toque em Mostrar atrasadas para ver.</PanelEmpty> : late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
+              body: late.length && !showLate ? <PanelEmpty>Escondidas. Toque no reloginho para ver.</PanelEmpty> : late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
             },
             {
               id: 'casa-grandes',

@@ -51,6 +51,7 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'music_links', label: 'Playlist', name: field('name'), page: fixed('musica') },
   { c: 'spiritual_connections', label: 'Conexão espiritual', name: field('title', 'type'), page: fixed('conexao-espiritual') },
   { c: 'spirit_nodes', label: 'Página da Espiritualidade', name: field('title'), page: (r) => SPIRIT_PAGE[str(r.book)] ?? 'espiritualidade' },
+  { c: 'music_artists', label: 'Artista', name: field('name'), page: fixed('artistas') },
   { c: 'people', label: 'Pessoa', name: field('name'), page: fixed('pessoas') },
   { c: 'trips', label: 'Viagem', name: field('name'), page: fixed('viagens') },
   { c: 'documents', label: 'Documento', name: field('name'), page: fixed('documentos') },

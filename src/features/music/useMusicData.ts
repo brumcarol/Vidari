@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useCollection } from '@/data/hooks'
 import { mediaUrl } from '@/data/media'
-import type { MusicAlbum, MusicLink, MusicTrack } from '@/domain/entities'
+import type { MusicAlbum, MusicArtist, MusicLink, MusicTrack } from '@/domain/entities'
 import { usePreference } from '../prefs/usePreference'
 import { setCustomSounds } from './ambient'
 import { allFrequencies, FREQ_PREFS, type FreqPrefs } from './frequencies'
@@ -20,6 +20,11 @@ export function useTracks(): MusicTrack[] {
 }
 export function useAlbums(): MusicAlbum[] {
   return live(useCollection('music_albums').data)
+}
+
+/** Os artistas cadastrados em Ouvir › Artistas. */
+export function useArtists(): MusicArtist[] {
+  return live(useCollection('music_artists').data)
 }
 
 /** Um som enviado por ela ("+ Som seu"). Fica nas preferências ("music-sounds"); o arquivo, na pasta privada. */

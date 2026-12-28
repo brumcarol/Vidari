@@ -1,3 +1,4 @@
+import { History } from 'lucide-react'
 import { usePreference } from '../prefs/usePreference'
 
 /**
@@ -12,11 +13,12 @@ export function useLateShown(place: string, start = true): [boolean, (v: boolean
 /** O que já passou e ficou sem fazer (numa semana ou num mês). */
 export const isPastUndone = (iso: string, done: boolean, today: string) => iso < today && !done
 
-/** O botão aparece sempre, mesmo sem nada atrasado, para a escolha ficar pronta. */
+/** Só o reloginho com o número (28/12), para economizar espaço; o nome fica para o leitor de tela e ao parar a seta. O botão aparece sempre, mesmo sem nada atrasado, para a escolha ficar pronta. */
 export function LateToggle({ count, shown, onChange, word = 'atrasadas' }: { count: number; shown: boolean; onChange: (v: boolean) => void; word?: string }) {
+  const label = `${shown ? 'Esconder' : 'Mostrar'} ${word}${count > 0 ? `: ${count}` : ''}`
   return (
-    <button type="button" className="late-toggle" aria-pressed={shown} onClick={() => onChange(!shown)}>
-      {shown ? `Esconder ${word}` : `Mostrar ${word}`} {count > 0 && <b>{count}</b>}
+    <button type="button" className="late-toggle" aria-pressed={shown} aria-label={label} title={label} onClick={() => onChange(!shown)}>
+      <History aria-hidden /> {count > 0 && <b>{count}</b>}
     </button>
   )
 }

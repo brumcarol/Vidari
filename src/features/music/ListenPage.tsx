@@ -20,13 +20,14 @@ import { skyKind, type Weather } from '@/domain/weather'
 import { MIX_MOODS, mixMood, type Mix, type MixMood } from './mixes'
 import { useSoundCounts } from './SoundsPage'
 import { useMusic, type PlayRef } from './store'
-import { useAlbums, useFrequencies, useMixes, useMusicLinks, useTracks } from './useMusicData'
+import { useAlbums, useArtists, useFrequencies, useMixes, useMusicLinks, useTracks } from './useMusicData'
 
 /** Ouvir: os cartões de Música e Sons (cada número abre a aba certa), o que tocou há pouco e os favoritos, em cartões. */
 export function ListenPage() {
   const page = pageByKey('ouvir')!
   const tracks = useTracks()
   const albums = useAlbums()
+  const artists = useArtists()
   const links = useMusicLinks()
   const { ready, own } = useMixes()
   const sounds = useSoundCounts()
@@ -80,6 +81,7 @@ export function ListenPage() {
                 { n: albums.length, label: albums.length === 1 ? 'álbum' : 'álbuns', search: { aba: 'albuns' } },
                 { n: links.length, label: links.length === 1 ? 'playlist' : 'playlists', search: { aba: 'playlists' } },
               ],
+              artistas: [{ n: artists.length, label: artists.length === 1 ? 'artista' : 'artistas', search: {} }],
               sons: [
                 { n: sounds.sons, label: 'sons', search: {} },
                 { n: sounds.ambientes, label: 'ambientes', search: { aba: 'ambientes' } },

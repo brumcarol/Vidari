@@ -11,12 +11,15 @@ export const OPEN_MODES: { value: OpenMode; label: string }[] = [
   { value: 'grande', label: 'Página grande' },
 ]
 
+/** Onde o padrão não é a paginazinha: em Artistas, a prévia aprovada abre na lateral, já com as músicas. */
+const START: Record<string, OpenMode> = { '/ouvir/artistas': 'lateral' }
+
 export function useOpenModes() {
   const pref = usePreference<{ paths: Record<string, OpenMode> }>('abrir-como', { paths: {} })
-  const modeOf = (path: string): OpenMode => pref.value.paths[path] ?? 'mini'
+  const modeOf = (path: string): OpenMode => pref.value.paths[path] ?? START[path] ?? 'mini'
   const setMode = (path: string, mode: OpenMode) => {
     const paths = { ...pref.value.paths }
-    if (mode === 'mini') delete paths[path]
+    if (mode === (START[path] ?? 'mini')) delete paths[path]
     else paths[path] = mode
     pref.save({ paths })
   }
