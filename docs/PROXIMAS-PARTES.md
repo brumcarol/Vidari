@@ -652,4 +652,5 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 166. (P) Mini página com o resumo certo de cada coisa; a lateral com mais informações; a página grande completa, sempre conforme o que a coisa é.
 167. Erros de conexão: todas as páginas conectadas e funcionando.
 - 168 (P). Paisagem refeita como pintura (canvas): cabana e chuva novas, estações, 7 climas e as 8 fases da Lua. Espera a aprovação dela.
-- 169 (P). Boneca dos exercícios no nível do vídeo de referência que ela mandou, com o músculo trabalhado em rosa. Amostra feita com o próprio vídeo (flexão); para o app falta uma personagem própria. Não fazer os outros exercícios antes de ela aprovar.
+- 169. Boneca dos exercícios: ela decidiu deixar a que já está no app. Nada a fazer.
+- 170 (P). A paisagem em tema de bruxa: cabana de bruxa natural, na floresta. Prévia nova, espera a aprovação dela.
