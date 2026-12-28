@@ -169,7 +169,7 @@ test('Casa no Calendário principal: as de toda semana, de todo mês e de todo d
   await page.keyboard.press('Escape')
   await expect(col.getByText('Diária da casa')).toBeVisible()
   // na semana que vem, a semanal volta no mesmo dia da semana
-  await page.getByRole('button', { name: 'Próxima semana' }).click()
+  await page.getByRole('button', { name: 'Próxima semana', exact: true }).click()
   await expect(page.getByRole('region', { name: new RegExp(`^${['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'][wd]}`) }).getByText('Semanal da casa')).toBeVisible()
 
   // Diária: as 3

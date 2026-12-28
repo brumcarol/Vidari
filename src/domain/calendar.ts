@@ -1,6 +1,6 @@
 import type { EventKind } from './entities'
 import { kindColor, kindLabel } from './eventKinds'
-import type { FavEdition, SpiritNode, SpiritRecord, EntityLink, HealthItem, CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
+import type { FavEdition, PlanCycle, SpiritNode, SpiritRecord, EntityLink, HealthItem, CalendarEvent, CalendarView, DayPeriod, EventLog, FitLog, FitSession, FoodItem, FoodMeal, ShopList, Habit, HabitLog, HouseRoom, HouseTask, Place, RoutineBlock, RoutineLog, Task, TaskLog } from './entities'
 import { originColor, type PillarKey } from './pillars'
 import { eventsOn, routineAppliesOn } from './day'
 import { describeHabit, habitDueOn, isFlexible, periodOf, targetOf } from './habits'
@@ -8,6 +8,7 @@ import { describeRoutine, describeRoutineFull, routineIsFlexible, routinePeriodO
 import { levelOf, routineLevel, routineViews, type CalLevel } from './calendar-rules'
 import { lateLabel, perDayOf, routineLate, timesDone, timesLabel } from './house'
 import { editionsDueOn, FAV_COLOR, monthName, type FavPrefs } from './favorites'
+import { PLAN_COLOR, planDueOn, planTitle, type PlanPrefs } from './planning'
 import { AREA_NAME, celebMeta, celebrationsOn, RECORD_LABEL } from './spirit'
 import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } from './tasks'
 
@@ -20,11 +21,13 @@ import { AREA_LABELS, describeRepeat, taskDoneOn, taskOccursOn, taskShowsIn } fr
 /** meal = refeição planejada na Alimentação (23/12), só na diária, check = feita (sem baixa no estoque) */
 /** care = consulta, exame ou procedimento com data (28/12): fica em Saúde; aqui só aparece */
 /** shop = lista de compras com data (só mostra; abre a lista) */
-export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav'
+export type CalendarItemKind = 'event' | 'task' | 'routine' | 'habit' | 'workout' | 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav' | 'plan'
 /** Os tipos que moram em outra página (abrem lá, sem paginazinha nem lápis). */
-export type LinkedKind = 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav'
-export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit' || k === 'care' || k === 'spirit' || k === 'fav'
-export const linkedRoute = (k: LinkedKind, id: string) => (k === 'fav' ? { to: '/palavras/favoritos-do-mes', search: { m: id } } : k === 'spirit' ? { to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } } : k === 'care' ? { to: '/ver/$tipo/$id', params: { tipo: 'consulta', id } } : k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
+export type LinkedKind = 'meal' | 'shop' | 'visit' | 'care' | 'spirit' | 'fav' | 'plan'
+export const isLinkedKind = (k: CalendarItemKind): k is LinkedKind => k === 'meal' || k === 'shop' || k === 'visit' || k === 'care' || k === 'spirit' || k === 'fav' || k === 'plan'
+/** mes:2027-01 ou semana:2027-01-03 → a página no planejamento certo, na etapa em que ela parou. */
+const planSearch = (id: string) => (id.startsWith('mes:') ? { parte: 'mes', m: id.slice(4) } : { parte: 'semana', s: id.slice(7) })
+export const linkedRoute = (k: LinkedKind, id: string) => (k === 'plan' ? { to: '/planejamento', search: planSearch(id) } : k === 'fav' ? { to: '/palavras/favoritos-do-mes', search: { m: id } } : k === 'spirit' ? { to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } } : k === 'care' ? { to: '/ver/$tipo/$id', params: { tipo: 'consulta', id } } : k === 'visit' ? { to: '/ver/$tipo/$id', params: { tipo: 'lugar', id }, search: { aba: 'visitas' } } : k === 'meal' ? { to: '/corpo/alimentacao/refeicoes' } : { to: '/pilares/financas/compras/listas', search: { lista: id } })
 
 export interface CalendarItem {
   /** rotina de todo dia: no mês fica por último em cada dia */
@@ -81,6 +84,8 @@ export interface CalendarData {
   spiritRecords?: SpiritRecord[]
   favEditions?: FavEdition[]
   favPrefs?: FavPrefs
+  planCycles?: PlanCycle[]
+  planPrefs?: PlanPrefs
   /** qual lista vai em cada ida ao mercado (compromisso → lista) */
   tripLinks?: EntityLink[]
 }
@@ -178,6 +183,13 @@ export function careItemsOn(data: CalendarData, iso: string): CalendarItem[] {
 export function favItemsOn(data: CalendarData, iso: string): CalendarItem[] {
   if (!data.favPrefs) return []
   return editionsDueOn(iso, data.favEditions ?? [], data.favPrefs).map(({ month, edition }) => ({ kind: 'fav' as const, key: `f:${month}`, id: month, title: `Favoritos de ${monthName(month)}`, pillar: null, start: null, end: null, origin: 'Favoritos do Mês', color: edition?.color ?? FAV_COLOR, checkable: true, done: !!edition?.done, logId: null }))
+}
+
+/** Planejamento (28/12): a tarefa do mês (nos últimos dias) e a da semana são o próprio planejamento, nunca cópias. */
+export function planItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  if (!data.planPrefs) return []
+  const time = data.planPrefs.time
+  return planDueOn(iso, data.planCycles ?? [], data.planPrefs).map((d) => ({ kind: 'plan' as const, key: `n:${d.kind}:${d.key}`, id: `${d.kind}:${d.key}`, title: planTitle(d), pillar: null, start: d.kind === 'semana' ? time || null : null, end: null, origin: 'Planejamento', color: `var(--v-page-planejamento, ${PLAN_COLOR})`, checkable: true, done: !!d.cycle?.done, logId: null }))
 }
 
 /** Espiritualidade (28/12): os Sabás e Esbás do dia, as práticas marcadas ou feitas, as tiragens e os sonhos. Os mesmos registros de lá. */
@@ -328,7 +340,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
     }
   }
   if (view === 'dia' || view === null) out.push(...mealItemsOn(data, iso))
-  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso).filter((s) => !out.some((o) => o.kind === 'event' && o.eventKind === 'mercado' && tripListId(data.tripLinks, o.id) === s.id)), ...visitItemsOn(data, iso), ...careItemsOn(data, iso), ...spiritItemsOn(data, iso), ...favItemsOn(data, iso))
+  if (view === null || view === 'dia' || view === 'semana' || view === 'mes') out.push(...workoutItemsOn(data, iso), ...shopItemsOn(data, iso).filter((s) => !out.some((o) => o.kind === 'event' && o.eventKind === 'mercado' && tripListId(data.tripLinks, o.id) === s.id)), ...visitItemsOn(data, iso), ...careItemsOn(data, iso), ...spiritItemsOn(data, iso), ...favItemsOn(data, iso), ...planItemsOn(data, iso))
   return out.sort((a, b) => (a.start ?? '').localeCompare(b.start ?? '') || a.title.localeCompare(b.title, 'pt-BR'))
 }
 
@@ -343,6 +355,7 @@ export function itemLevel(i: CalendarItem, data: CalendarData): CalLevel {
     return src ? levelOf(src) : 'mensal'
   }
   if (i.kind === 'habit') return data.habits.find((x) => x.id === i.id)?.weekdays.length ? 'semanal' : 'diario'
+  if (i.kind === 'plan') return i.id.startsWith('mes:') ? 'mensal' : 'semanal'
   return i.kind === 'workout' ? 'semanal' : i.kind === 'meal' ? 'diario' : 'mensal'
 }
 

@@ -396,7 +396,7 @@ Novo pedido: as outras páginas de Finanças parecidas com essas; os botões da 
 3. Alimentação.
 4. Espiritualidade.
 5. Favoritos do mês (nova).
-6. Planejamento (nova).
+6. ✔ Planejamento (nova), D321 a D324. Falta: as melhorias que ela vai mandar de Espiritualidade, Favoritos do Mês e Planejamento.
 7. Melhorias gerais do app todo.
 
 ## Pedidos de 22/12 (2ª leva) ✔ feitos

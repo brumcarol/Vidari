@@ -1347,3 +1347,15 @@ O Calendário calcula “Favoritos de <mês>” a partir da edição (último di
 
 ## D320. Preparado para a página de organização (28/12)
 `useMonthFavorites()` e `<MonthEdition embedded month=… />` (em `src/features/monthfav`) mostram e preenchem a mesma edição em qualquer página.
+
+## D321. O planejamento guarda só o andamento (28/12)
+`plan_cycles` tem um registro por mês ou semana de destino (id fixo, sem duplicar): etapas vistas e puladas, anotações, prioridades, escolhidos e o retrato das semanas. As linhas de cada etapa (`planning-rows.ts`) são lidas na hora das coleções das páginas, e as ações mexem no registro original.
+
+## D322. O registro das etapas nasce do menu (28/12)
+`planning-stages.ts` lê `config/navigation.ts`: toda página `ready` vira etapa, com as subpáginas dela; `STAGE_EXTRAS` só acrescenta explicação, área e partes, e `STAGE_ROWS` o que mostrar. Um teste falha se alguma página pronta ficar de fora. Ao concluir, o mês guarda a lista de etapas daquele dia: página nova não reabre mês antigo.
+
+## D323. As tarefas do Calendário são o próprio planejamento (28/12)
+Nada é gravado por dia: `planDueOn` calcula. A do mês aparece da antecedência escolhida até o último dia (o padrão é 3 dias antes: 28 a 31, 27 a 30, 25 a 28 ou 26 a 29 em fevereiro), sempre a mesma tarefa. A da semana aponta para a próxima semana conforme o início de semana escolhido. Adiar guarda só `task_date`.
+
+## D324. Diários no planejamento só contam (28/12)
+A etapa Diários mostra quantos capítulos, páginas e leituras estão em andamento, nunca título nem texto. Podcasts não têm cadastro e medicamentos só existem dentro das ocorrências de Saúde, então não têm linhas próprias.

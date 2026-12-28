@@ -54,7 +54,7 @@ test('calendário: página do compromisso e excluir só este dia', async ({ page
   await expect(page).toHaveURL(/\/calendario/)
   // some só desta semana; na próxima continua
   await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Próxima semana' }).click()
+  await page.getByRole('button', { name: 'Próxima semana', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Terapia semanal (exemplo)', exact: true })).toHaveCount(1)
 })
 

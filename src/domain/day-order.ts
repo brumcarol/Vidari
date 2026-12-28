@@ -86,10 +86,10 @@ export function placeAt<T extends Placeable>(rest: T[], item: T, index: number, 
  * `all` devolve também os períodos vazios (para soltar ali enquanto arrasta).
  */
 export function groupDay(items: CalendarItem[], chosen: Record<string, DayPeriod> = {}, all = false, after: Record<string, string> = {}): DayGroup[] {
-  const sorted = sortPlaced(
-    items.filter((i) => i.kind !== 'habit'),
-    after,
-  )
+  // as tarefas calculadas (planejamento e favoritos) não têm lugar próprio: ficam no fim e não travam o ⋮⋮ das outras
+  const last = (i: CalendarItem) => !i.start && (i.kind === 'plan' || i.kind === 'fav')
+  const list = items.filter((i) => i.kind !== 'habit')
+  const sorted = [...sortPlaced(list.filter((i) => !last(i)), after), ...list.filter(last)]
   return DAY_SLOTS.map((slot) => ({ slot, label: DAY_SLOT_LABELS[slot], items: sorted.filter((i) => slotOf(i, chosen) === slot) })).filter((g) => all || g.items.length > 0)
 }
 

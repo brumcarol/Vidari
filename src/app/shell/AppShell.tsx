@@ -20,6 +20,7 @@ import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
+import { PlanReturn } from '@/features/planning/PlanReturn'
 import { PeekDialog } from '@/features/item/PeekDialog'
 import { MiniDialog } from '@/features/routine/MiniDialog'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
@@ -169,6 +170,7 @@ export function AppShell() {
       <QuickExpense />
       <MusicDock />
       <PeekDialog />
+      <PlanReturn />
       <MiniDialog />
       <BeautyAsk />
       <ExpenseAsk />

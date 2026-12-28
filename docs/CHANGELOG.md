@@ -1479,3 +1479,11 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Tarefa de encerramento no Calendário (dia, semana e mês).
 - Corrigido: em navegadores novos, rolar a tela ao abrir a ficha de um profissional da Saúde podia quebrar a página.
 - SQL: `20270111000000_favoritos_do_mes.sql`.
+
+## Planejamento mensal e revisão semanal (28/12)
+- Página nova em Organização, abaixo do Dashboard: Visão geral, Planejamento mensal, Revisão semanal, Histórico e Configurações.
+- O roteiro do mês passa por todas as páginas prontas (etapas e partes), com os registros de verdade: concluir, mudar o dia, pausar, organizar, virar projeto, pôr na lista, marcar no Calendário, com Desfazer. Depois, semana por semana, com conflitos, dias cheios e mudança de dia.
+- A revisão da semana mostra o que mudou desde a última vez em que ela foi vista.
+- Duas tarefas calculadas no Calendário: Planejar o próximo mês (nos últimos dias do mês) e Revisar a próxima semana (sábado, 18h). Dá para concluir, reabrir, adiar, ligar e desligar.
+- Etapas em outra ordem, só no mês ou só na semana, desligadas ou criadas por ela. Página nova no menu vira etapa sozinha.
+- Migração `20270112000000_planejamento.sql` (tabela `plan_cycles`).

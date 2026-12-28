@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { formatHM } from '@/lib/format'
-import { Heart, MoonStar, Stethoscope, CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
+import { Heart, NotebookPen, MoonStar, Stethoscope, CalendarDays, ChevronDown, Dumbbell, GripVertical, ListChecks, MapPin, Play, Repeat, ShoppingBasket, Sun, Utensils } from 'lucide-react'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
@@ -76,7 +76,7 @@ export function DayList({
     const conflict = conflictWith.has(it.key) ? <ConflictTag others={conflictWith.get(it.key)} /> : null
     const movable = canMoveInDay(it)
     // com horário a atividade segue o relógio: a alça fica igual (como na página principal) e só explica
-    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : <FixedHandle title={it.title} />
+    const handle = movable ? <DragHandle {...drag.handleProps(it)} /> : <FixedHandle title={it.title} timed={!!it.start || (it.kind !== 'plan' && it.kind !== 'fav')} />
     const cls = cn(marks?.past.has(it.key) && 'is-past', marks?.current.has(it.key) && 'is-now', drag.rowClass(it.key))
     const at: Record<string, string> = { 'data-move-key': it.key }
     if (b?.steps?.length) {
@@ -152,7 +152,7 @@ export function DayList({
   )
 }
 
-const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin, care: Stethoscope, spirit: MoonStar, fav: Heart }
+const KIND_ICON: Record<CalendarItem['kind'], typeof Sun> = { event: CalendarDays, task: ListChecks, routine: Sun, habit: Repeat, workout: Dumbbell, meal: Utensils, shop: ShoppingBasket, visit: MapPin, care: Stethoscope, spirit: MoonStar, fav: Heart, plan: NotebookPen }
 
 /** O começo da linha, como na prévia: a hora e o quadradinho com o desenho, na cor da atividade. */
 function Lead({ it }: { it: CalendarItem }) {
@@ -173,9 +173,10 @@ function metaOf(it: CalendarItem) {
 }
 
 /** A alça das atividades com horário: igual às outras, mas só explica que elas seguem o relógio. */
-function FixedHandle({ title }: { title: string }) {
+function FixedHandle({ title, timed }: { title: string; timed: boolean }) {
+  const why = timed ? 'As atividades com horário seguem o relógio. Para mudar, troque o horário em Editar.' : 'Esta tarefa não tem horário e fica no fim da lista.'
   return (
-    <button type="button" className="drag-handle" aria-label={`${title}: tem horário, segue o relógio`} title="Tem horário: segue o relógio. Para mudar, troque o horário em Editar." onClick={() => toast({ message: 'As atividades com horário seguem o relógio. Para mudar, troque o horário em Editar.' })}>
+    <button type="button" className="drag-handle" aria-label={timed ? `${title}: tem horário, segue o relógio` : `${title}: sem horário, fica no fim`} title={why} onClick={() => toast({ message: why })}>
       <GripVertical aria-hidden />
     </button>
   )

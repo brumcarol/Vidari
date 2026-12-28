@@ -2301,6 +2301,32 @@ export const favEditionSchema = baseSchema.extend({
   taskDate: isoDate.nullable().optional(),
 })
 export type FavEdition = z.infer<typeof favEditionSchema>
+/** Planejamento (28/12): um por mês ou semana de destino. Guarda só o andamento; os registros continuam nas páginas deles. */
+const planStepState = z.object({ s: z.enum(['ok', 'pulada']), at: z.string().max(40) })
+const planRef = z.object({ type: z.string().max(40), id: z.string().max(120), title: z.string().max(400), stage: z.string().max(60) })
+export type PlanRef = z.infer<typeof planRef>
+const planSnap = z.object({ at: z.string().max(40), items: z.array(z.object({ k: z.string().max(80), t: z.string().max(400), d: z.string().max(10), s: z.string().max(5) })).max(600) })
+export const planCycleSchema = baseSchema.extend({
+  kind: z.enum(['mes', 'semana']),
+  /** AAAA-MM do mês, ou o primeiro dia da semana */
+  key: z.string().max(10),
+  startedAt: z.string().nullable().optional(),
+  done: z.boolean().default(false),
+  doneAt: z.string().nullable().optional(),
+  taskDate: isoDate.nullable().optional(),
+  /** a etapa em que ela parou */
+  current: z.string().max(60).nullable().optional(),
+  steps: z.record(z.string(), planStepState).default({}).catch({}),
+  notes: z.record(z.string(), z.string().max(20000)).default({}).catch({}),
+  priorities: z.array(z.object({ id: z.string().max(60), text: z.string().max(400), type: z.string().max(40).optional(), ref: z.string().max(120).optional() })).default([]).catch([]),
+  /** o que ela escolheu para o período, ligado ao registro original */
+  picks: z.array(planRef).default([]).catch([]),
+  /** as etapas daquele dia (guardadas ao concluir) */
+  roster: z.array(z.object({ id: z.string().max(60), name: z.string().max(200), group: z.string().max(40) })).default([]).catch([]),
+  /** como cada semana estava quando foi revisada, para mostrar o que mudou */
+  snaps: z.record(z.string(), planSnap).default({}).catch({}),
+})
+export type PlanCycle = z.infer<typeof planCycleSchema>
 /** O resumo guardado na hora da escolha: só aparece se o registro original sumir. */
 export const favSnapshotSchema = z.object({ title: z.string().max(400).optional(), image: z.string().nullable().optional(), sub: z.string().max(400).nullable().optional(), rating: z.number().nullable().optional(), review: z.string().max(4000).nullable().optional() })
 export type FavSnapshot = z.infer<typeof favSnapshotSchema>
