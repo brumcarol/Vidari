@@ -24,8 +24,13 @@ A chave *publishable* é pública por natureza; a proteção vem do Row Level Se
 A migração roda numa transação: se algo falhar, nada é criado e ela pode ser executada de novo.
 
 ## Avisos no celular (28/12)
-1. Rodar `supabase/migrations/20270113000000_central.sql`.
+1. Rodar `supabase/migrations/20270113000000_central.sql` e `20270114000000_avisos_permissoes.sql` (a função usa o papel `service_role`, que não ganha mais permissão sozinho nas tabelas novas).
 2. **Edge Functions › Deploy a new function › Via Editor**: nome `avisos`, conteúdo de `supabase/functions/avisos/index.ts`. Nas configurações da função, desligar a verificação de JWT (o agendamento chama sem login; a função só entrega o que já venceu e o teste confere a sessão por conta própria).
-3. **Integrations › Cron**: ligar e criar um trabalho a cada 5 minutos, do tipo Edge Function, `avisos`, método POST, corpo `{"acao":"tocar"}`.
-4. No celular, com o app instalado: Configurações › Avisos no celular › Ligar neste aparelho › Mandar um teste.
+3. Agendar pelo SQL Editor (trocar `PROJETO` pela referência do projeto; rodar de novo só atualiza):
+   ```sql
+   create extension if not exists pg_cron;
+   create extension if not exists pg_net;
+   select cron.schedule('vidari-avisos', '*/5 * * * *', $$ select net.http_post(url := 'https://PROJETO.supabase.co/functions/v1/avisos', headers := '{"Content-Type":"application/json"}'::jsonb, body := '{"acao":"tocar"}'::jsonb) $$);
+   ```
+4. Em cada aparelho (celular, tablet e PC), com o app instalado: Configurações › Avisos no celular › Ligar neste aparelho › Mandar um teste.
 Nenhuma chave é digitada ou copiada: a função usa as internas do Supabase.
