@@ -1518,3 +1518,6 @@ SQL: `20270115000000_artistas.sql`.
 - **Espiritualidade e Bruxaria** com menus próprios, como Estudos. No **Fichário** e nos livros o menu some e volta com a seta na beirada esquerda (ou um toque no risquinho).
 - **Ouvir › Artistas:** bandas, cantoras e cantores, com favoritos em cartazes, músicas e álbuns juntados pelo nome, integrantes, shows, notas e ligações.
 - **Estudos** sem Tudo | Hoje; "Todos os meses" menor e a faixa de Favoritos do Mês na largura toda; o aviso de baixo não cobre mais o Salvar das janelas.
+
+## 28/12 (16) — Menu encolhido de Espiritualidade, Bruxaria e Estudos ✔
+Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava os ícones do menu geral; agora mostra os da parte em que ela está, com o nome ao parar a seta. A seta de cima volta ao menu geral.

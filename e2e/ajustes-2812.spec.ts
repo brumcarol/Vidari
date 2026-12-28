@@ -108,3 +108,18 @@ test('Página inicial: sem nada para hoje, as atrasadas entram no lugar do desen
   await expect(card.getByRole('group', { name: 'Atrasadas: Beleza' })).toContainText('Hidratação (exemplo)')
   await expect(card.getByText('Nenhum cuidado para hoje')).toHaveCount(0)
 })
+
+test('menu encolhido: em Espiritualidade, Bruxaria e Estudos ficam os ícones de cada um', async ({ page }) => {
+  test.skip(phone(page), 'no celular o menu abre inteiro')
+  for (const [path, menu, link] of [['espiritualidade/pombagira', 'Espiritualidade', 'Tarô'], ['espiritualidade/bruxaria', 'Bruxaria', 'Sobre a Bruxaria'], ['estudos', 'Estudos', 'Fichário']] as const) {
+    await page.goto(`/pilares/${path}`)
+    const edge = page.getByRole('button', { name: /^(Encolher|Expandir) menu$/ })
+    if ((await edge.getAttribute('aria-expanded')) === 'true') await edge.click()
+    const nav = page.getByRole('navigation', { name: `Menu de ${menu}` })
+    await expect(nav.getByRole('link', { name: link, exact: true }).first()).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Menu principal' })).toHaveCount(0)
+    expect((await nav.boundingBox())!.width).toBeLessThan(80)
+  }
+  await page.getByRole('button', { name: 'Menu geral' }).click()
+  await expect(page.getByRole('navigation', { name: 'Menu principal' })).toBeVisible()
+})

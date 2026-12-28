@@ -12,6 +12,7 @@ import { AREA_ICONS, AREA_LABELS, AREA_PATHS, byPosition, languageTopics } from 
 import { LEVELS } from '@/domain/studies-catalog'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
+import { MenuRail, RailGroup, RailLink, RailPage } from './MenuRail'
 import { groupGlyph, topicGlyph } from '@/features/studies/StudyIcons'
 
 /**
@@ -43,7 +44,47 @@ export function useInStudies() {
 
 type Node = { key: string; label: string; link?: ReactNode; kids: () => Node[] }
 
-export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
+/** O símbolo de uma parte: bandeira, continente, ícone ou livro. */
+const groupMark = (g: StudyGroup) => {
+  const m = (g.meta.flag as string | undefined) ?? g.icon ?? ''
+  const color = g.color ?? (g.meta.colors as string[] | undefined)?.[0] ?? 'var(--estudos)'
+  if (m && /^[a-z-]+$/.test(m)) return <DuoIcon name={m} color={color} size="sm" className="study-nav-icon" />
+  const glyph = groupGlyph(g, 'continent-shape is-mini')
+  if (glyph) return <span className="study-nav-emoji" aria-hidden>{glyph}</span>
+  return <DuoIcon name="book-open" color={color} size="sm" className="study-nav-icon" />
+}
+
+export function StudyMenu({ collapsed, ...props }: { collapsed?: boolean; onNavigate?: () => void; className?: string }) {
+  return collapsed ? <StudyRail {...props} /> : <StudyFull {...props} />
+}
+
+/** O menu encolhido: as páginas de Estudos e as partes de cada área, só com os ícones. */
+function StudyRail({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
+  const setStudyMenu = useUI((s) => s.setStudyMenu)
+  const groupsQ = useCollection('study_groups')
+  const groups = useMemo(() => (groupsQ.data ?? []).filter((g) => !g.deletedAt && !g.hidden && !g.parentId).sort(byPosition), [groupsQ.data])
+  return (
+    <MenuRail home={pageByKey('estudos')!} onGeneral={() => setStudyMenu(false)} onNavigate={onNavigate} className={className}>
+      <RailGroup label="Páginas de Estudos">
+        {STUDY_PAGES.map((k) => pageByKey(k)).map((p) => p && <RailPage key={p.key} page={p} exactSearch onNavigate={onNavigate} />)}
+      </RailGroup>
+      {STUDY_AREAS.map((area) => (
+        <RailGroup key={area} label={AREA_LABELS[area]}>
+          <RailLink to={AREA_PATHS[area]} label={AREA_LABELS[area]} exactSearch onNavigate={onNavigate}>
+            <span className="study-nav-emoji" aria-hidden>{AREA_ICONS[area]}</span>
+          </RailLink>
+          {groups.filter((g) => g.area === area).map((g) => (
+            <RailLink key={g.id} to={AREA_PATHS[area]} search={{ g: g.id }} label={g.name} exactSearch onNavigate={onNavigate}>
+              {groupMark(g)}
+            </RailLink>
+          ))}
+        </RailGroup>
+      ))}
+    </MenuRail>
+  )
+}
+
+function StudyFull({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
   const setStudyMenu = useUI((s) => s.setStudyMenu)
   const groupsQ = useCollection('study_groups')
   const topicsQ = useCollection('study_topics')
@@ -95,14 +136,6 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
     ),
     kids: () => topics.filter((x) => x.parentId === t.id).map(topicNode),
   })
-  const groupMark = (g: StudyGroup) => {
-    const m = (g.meta.flag as string | undefined) ?? g.icon ?? ''
-    const color = g.color ?? (g.meta.colors as string[] | undefined)?.[0] ?? 'var(--estudos)'
-    if (m && /^[a-z-]+$/.test(m)) return <DuoIcon name={m} color={color} size="sm" className="study-nav-icon" />
-    const glyph = groupGlyph(g, 'continent-shape is-mini')
-    if (glyph) return <span className="study-nav-emoji" aria-hidden>{glyph}</span>
-    return <DuoIcon name="book-open" color={color} size="sm" className="study-nav-icon" />
-  }
   const groupLink = (g: StudyGroup, area: StudyArea) => (
     <Link to={AREA_PATHS[area] as never} search={{ g: g.parentId ?? g.id } as never} onClick={onNavigate} className="nav-item is-sub" activeOptions={{ exact: true, includeSearch: true }}>
       {groupMark(g)}
@@ -263,10 +296,9 @@ export function StudyMenu({ onNavigate, className }: { onNavigate?: () => void; 
 
 /** Botão “Menu de Estudos”, no cabeçalho das páginas de Estudos (21/12): traz o menu de Estudos para o lado (e abre o menu no celular). */
 export function StudyMenuButton() {
-  const { studyMenu, setStudyMenu, sidebarCollapsed, toggleSidebar, setMobileMenu } = useUI()
+  const { studyMenu, setStudyMenu, setMobileMenu } = useUI()
   const phone = typeof window !== 'undefined' && window.matchMedia('(max-width: 47.99rem)').matches
-  const desktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 80rem)').matches
-  if (studyMenu && !phone && !(desktop && sidebarCollapsed)) return null
+  if (studyMenu && !phone) return null
   return (
     <button
       type="button"
@@ -276,7 +308,6 @@ export function StudyMenuButton() {
       onClick={() => {
         setStudyMenu(true)
         if (phone) setMobileMenu(true)
-        else if (desktop && sidebarCollapsed) toggleSidebar()
       }}
     >
       <BookOpen aria-hidden />

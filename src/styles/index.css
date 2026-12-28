@@ -8244,6 +8244,8 @@ button.es-brief-row:hover .es-brief-pen, button.es-brief-row:focus-visible .es-b
 .study-menu-back:hover { color: var(--v-ink); background: var(--v-surface); }
 .study-menu-back svg { width: .9rem; height: .9rem; }
 .study-menu-title { display: flex; align-items: center; gap: .6rem; padding: .2rem .5rem .6rem .3rem; text-decoration: none; color: var(--v-ink); font: 700 .86rem/1.2 var(--font-body); /* 21/12: do mesmo tamanho dos outros nomes do menu */ }
+.menu-rail .study-nav-emoji { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 99px; background: color-mix(in srgb, var(--pillar-c, var(--estudos)) 14%, transparent); font-size: 1rem; line-height: 1; }
+.menu-rail .study-nav-emoji svg { width: 1.05rem; height: 1.05rem; }
 .study-menu .nav-section { padding-top: 1.2rem; }
 .study-menu .nav-item.is-sub { min-height: 1.95rem; padding-left: .45rem; gap: .45rem; }
 .study-menu > div > ul > li > div .nav-item { font-size: .86rem; font-weight: 600; }

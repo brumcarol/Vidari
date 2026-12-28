@@ -39,12 +39,12 @@ export function Sidebar({ collapsed, onNavigate, className }: { collapsed: boole
   const inStudies = useInStudies()
   const spirit = useSpiritPlace()
   // dentro de Estudos, o menu é o de Estudos (21/12)
-  if (inStudies && studyMenu && !collapsed) return <StudyMenu onNavigate={onNavigate} className={className} />
+  if (inStudies && studyMenu) return <StudyMenu collapsed={collapsed} onNavigate={onNavigate} className={className} />
   // dentro de Espiritualidade e de Bruxaria também (28/12)
-  if (spirit && spiritMenu && !collapsed)
+  if (spirit && spiritMenu)
     return (
-      <Suspense fallback={<nav aria-label="Menu" className={cn('menu-a study-menu h-full', className)} />}>
-        <SpiritMenu onNavigate={onNavigate} className={className} />
+      <Suspense fallback={<nav aria-label="Menu" className={cn('menu-a h-full', collapsed ? 'is-collapsed w-[4.25rem]' : 'study-menu', className)} />}>
+        <SpiritMenu collapsed={collapsed} onNavigate={onNavigate} className={className} />
       </Suspense>
     )
   return (

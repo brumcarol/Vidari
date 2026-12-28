@@ -14,6 +14,7 @@ import { useSpirit } from '@/features/spirit/data'
 import { Glyph } from '@/features/spirit/ui'
 import { cn } from '@/lib/cn'
 import { useUI } from '../ui-store'
+import { MenuRail, RailGroup, RailLink, RailPage } from './MenuRail'
 import { useSpiritPlace } from './menuPlace'
 
 /**
@@ -32,7 +33,68 @@ function Toggle({ open, id, label, onClick }: { open: boolean; id: string; label
   )
 }
 
-export function SpiritMenu({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
+export function SpiritMenu({ collapsed, ...props }: { collapsed?: boolean; onNavigate?: () => void; className?: string }) {
+  return collapsed ? <SpiritRail {...props} /> : <SpiritFull {...props} />
+}
+
+/** O menu encolhido: os mesmos lugares, só com os ícones. */
+function SpiritRail({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
+  const place = useSpiritPlace() ?? 'espiritualidade'
+  const setSpiritMenu = useUI((s) => s.setSpiritMenu)
+  const order = usePageOrder()
+  const kids = (key: string) => order.sorted(key, childrenOf(key).filter((p) => !p.hidden))
+  return (
+    <MenuRail home={pageByKey(place)!} onGeneral={() => setSpiritMenu(false)} onNavigate={onNavigate} className={className}>
+      {place === 'bruxaria' ? (
+        <WitchRail onNavigate={onNavigate} />
+      ) : (
+        <RailGroup label="Páginas de Espiritualidade">
+          {kids('espiritualidade').flatMap((p) => [p, ...kids(p.key)]).map((p) => (
+            <RailPage key={p.key} page={p} onNavigate={onNavigate} />
+          ))}
+        </RailGroup>
+      )}
+    </MenuRail>
+  )
+}
+
+function WitchRail({ onNavigate }: { onNavigate?: () => void }) {
+  const tokens = useGlobalTokens()
+  const home = pageByKey('bruxaria')!
+  const data = useSpirit()
+  const search = useRouterState({ select: (s) => s.location.search }) as { p?: string }
+  return (
+    <>
+      <RailGroup label="Partes de Bruxaria">
+        <RailPage page={pageByKey('espiritualidade')!} onNavigate={onNavigate} />
+        {PARTS.map((p) => (
+          <RailLink key={p.id} to={home.path} search={{ parte: p.id }} label={p.label} exactSearch onNavigate={onNavigate}>
+            <DuoIcon name={p.icon} color={pageIconColor(home, tokens)} />
+          </RailLink>
+        ))}
+      </RailGroup>
+      {BOOKS.map(({ book, page }) => (
+        <RailGroup key={book} label={pageByKey(page)!.label}>
+          <RailPage page={pageByKey(page)!} exactSearch onNavigate={onNavigate} />
+          {(data.kids.get(`raiz:${book}`) ?? [])
+            .filter((n) => TREE_KINDS.includes(n.kind))
+            .map((n) => {
+              const to = nodeRoute(n)
+              return (
+                <RailLink key={n.id} to={to.to} search={to.search} label={n.title} exactSearch active={search.p === n.id} onNavigate={onNavigate}>
+                  <span className="study-nav-emoji" aria-hidden>
+                    <Glyph name={n.icon ?? 'scroll-text'} />
+                  </span>
+                </RailLink>
+              )
+            })}
+        </RailGroup>
+      ))}
+    </>
+  )
+}
+
+function SpiritFull({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
   const place = useSpiritPlace() ?? 'espiritualidade'
   const setSpiritMenu = useUI((s) => s.setSpiritMenu)
   const tokens = useGlobalTokens()

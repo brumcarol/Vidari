@@ -1407,3 +1407,6 @@ Espiritualidade e Bruxaria seguem Estudos (`SpiritMenu`). No Fichário e nos liv
 
 ## D340. Reloginho das atrasadas (28/12)
 O botão mostra só o símbolo e o número; o texto continua no nome acessível e ao parar a seta. Na inicial, as atrasadas à mostra ocupam o lugar do estado vazio.
+
+## D341. Menus próprios encolhidos (28/12)
+`MenuRail` é o trilho de ícones comum aos menus de Espiritualidade, Bruxaria e Estudos. O botão do cabeçalho só aparece quando o menu geral está no lugar; ele troca o menu sem alargar.
