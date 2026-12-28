@@ -17,6 +17,7 @@ const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean
 const TASK_PAGE: Record<string, string> = { inbox: 'inbox', pendencias: 'pendencias', casa: 'casa', beleza: 'beleza', saude: 'saude', estudos: 'estudos', financas: 'financas', espiritualidade: 'espiritualidade', projetos: 'metas' }
 /** Estudos: a página da área do tópico. */
 const STUDY_PAGE: Record<string, string> = { idiomas: 'estudos-idiomas', pessoais: 'estudos-pessoais', curiosidades: 'estudos-curiosidades', paises: 'estudos-paises' }
+const SPIRIT_PAGE: Record<string, string> = { 'bruxaria-grimorio': 'bruxaria-grimorio', 'bruxaria-sombras': 'bruxaria-sombras', 'pombagira-grimorio': 'pombagira-grimorio', 'pombagira-sombras': 'pombagira-sombras', taro: 'taro', cigano: 'baralho-cigano', ano: 'rota-do-ano', catalogo: 'propriedades-magicas' }
 const REVIEW_PAGE: Record<string, string> = { filme: 'assistir-avaliacoes', serie: 'assistir-avaliacoes', temporada: 'assistir-avaliacoes', episodio: 'assistir-avaliacoes', franquia: 'assistir-avaliacoes', livro: 'biblioteca-avaliacoes', saga: 'biblioteca-avaliacoes', lugar: 'explorar-avaliacoes', album: 'ouvir-avaliacoes', desejo: 'wishlist-avaliacoes', compra: 'compras-avaliacoes' }
 const REVIEW_WHAT: Record<string, string> = { filme: 'filme', serie: 'série', temporada: 'temporada', episodio: 'episódio', franquia: 'franquia', livro: 'livro', saga: 'saga', lugar: 'lugar', album: 'álbum', desejo: 'desejo', compra: 'compra' }
 const INVEST_MOVE: Record<string, string> = { aporte: 'Aporte', resgate: 'Resgate', valor: 'Atualização de valor' }
@@ -49,6 +50,8 @@ export const TRASHABLE: TrashKind[] = [
   { c: 'music_albums', label: 'Álbum', name: field('title'), page: fixed('musica') },
   { c: 'music_links', label: 'Playlist', name: field('name'), page: fixed('musica') },
   { c: 'spiritual_connections', label: 'Conexão espiritual', name: field('title', 'type'), page: fixed('conexao-espiritual') },
+  { c: 'spirit_nodes', label: 'Página da Espiritualidade', name: field('title'), page: (r) => SPIRIT_PAGE[str(r.book)] ?? 'espiritualidade' },
+  { c: 'spirit_records', label: 'Registro da Espiritualidade', name: field('title', 'kind'), page: (r) => (r.kind === 'sonho' ? 'sonhos' : r.kind === 'tiragem' ? (r.area === 'cigano' ? 'baralho-cigano' : 'taro') : 'conexao-espiritual') },
   { c: 'spiritual_types', label: 'Tipo de conexão', name: field('name'), page: fixed('conexao-espiritual') },
   { c: 'fin_incomes', label: 'Entrada', name: field('description'), page: fixed('financas-entradas') },
   { c: 'fin_bills', label: 'Vencimento de conta fixa', name: field('name'), page: fixed('financas-fixas') },

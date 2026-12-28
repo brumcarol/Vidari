@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+28/12 (11): Espiritualidade feita (D314–D317), com o SQL `20270110000000_espiritualidade.sql`. Faltam Favoritos e Organização, que esperam os textos dela.
 22/12 (5): 1ª leva de 14 melhorias em todas as páginas feita (D259–D263). Depois: as próximas partes da lista dela e, no fim, Espiritualidade, Favoritos e Organização (cada uma com prompt e prévia próprios).
 22/12 (4): feitos e publicados o bloco Refeições, a página do prato e do produto, o Montar prato, as Compras/Wishlist em cartões, as integrações e o Modo Hoje (D257–D258). Sem SQL pendente. **Próximo passo:** ela vai cadastrar uns 5 exemplos por página para testar tudo e mandar UMA lista com as mudanças de todas as páginas. Fazer tudo junto (prévia antes do que for página nova ou mudança visual grande). Depois disso: as 3 páginas que faltam, **Espiritualidade, Favoritos e Organização** (esperar o prompt dela de cada uma). Ficou de fora e pode ser retomado se ela pedir: kcal no prato (pede SQL), redesenho da página principal da Alimentação e o planner em caderno.
 22/12 (3): Alimentação e Compras com um Mercado só (D255) e a tabela de cápsulas no resto do site (D256). A migração `20270108000000_alimentacao_e_compras.sql` já rodou no Supabase. Próximos prompts dela: Espiritualidade, Favoritos do mês, Planejamento e as melhorias gerais.
@@ -27,7 +28,6 @@ Rotina semanal e Hábitos, Catálogo de cômodos, Moodboard, Favoritos, Música,
 Pendentes, nesta ordem (perguntar a ela antes de começar):
 1. Item 2 do protocolo (ela pediu para não fazer agora): os blocos a mais devem começar ligados? (hoje começam desligados). Bloco do Cofre: não fazer (o Cofre não aparece fora de Sistema, pedido de 21/12).
 2. Ela conferir no site o que foi feito (visualizações novas: Músicas › Biblioteca, Playlists › Painel, Séries › Temporadas, Sagas › Ordem de leitura, Álbuns › Por ano; “Ordem das abas” no olho; as ★). Quem já tinha escolhido as visualizações de uma página precisa ligar a nova no olho.
-3. Páginas ainda “em construção”: as subpáginas da Espiritualidade (Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual).
 4. As 4 páginas novas criadas do zero (ela ainda vai explicar quais).
 5. Topo da página principal (espaço entre a saudação e o relógio): 3 prévias recusadas, fica para depois.
 6. Spotify e YouTube: hoje é colando o link; conectar a conta ficou para depois.

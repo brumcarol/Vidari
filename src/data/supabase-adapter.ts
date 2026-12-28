@@ -9,6 +9,7 @@ import { toCamel, toSnake } from './case'
  * Adaptador definitivo. O user_id é preenchido pelo banco (default auth.uid())
  * e o Row Level Security garante que cada conta só enxergue os próprios dados.
  */
+const PAGE = 1000
 export class SupabaseAdapter implements DataAdapter {
   readonly kind = 'supabase' as const
   constructor(private client: SupabaseClient) {}
@@ -31,11 +32,16 @@ export class SupabaseAdapter implements DataAdapter {
   }
 
   async list<C extends CollectionName>(c: C, where?: Where<C>): Promise<RecordOf<C>[]> {
-    let q = this.table(c).select('*').is('deleted_at', null)
-    for (const [k, v] of Object.entries(where ?? {})) q = q.eq(toSnakeKey(k), v as never)
-    const { data, error } = await q
-    if (error) this.fail('carregar os dados', error)
-    return (data ?? []).map((r) => toCamel(r) as RecordOf<C>)
+    // o servidor devolve no máximo 1000 linhas por vez: busca de mil em mil, para nada sumir quando a coleção cresce (28/12)
+    const out: RecordOf<C>[] = []
+    for (let from = 0; ; from += PAGE) {
+      let q = this.table(c).select('*').is('deleted_at', null)
+      for (const [k, v] of Object.entries(where ?? {})) q = q.eq(toSnakeKey(k), v as never)
+      const { data, error } = await q.order('created_at').order('id').range(from, from + PAGE - 1)
+      if (error) this.fail('carregar os dados', error)
+      out.push(...(data ?? []).map((r) => toCamel(r) as RecordOf<C>))
+      if ((data ?? []).length < PAGE) return out
+    }
   }
   async get<C extends CollectionName>(c: C, id: string): Promise<RecordOf<C> | null> {
     const { data, error } = await this.table(c).select('*').eq('id', id).is('deleted_at', null).maybeSingle()

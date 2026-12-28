@@ -17,7 +17,7 @@ import { shelfRoute } from './shelf-route'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'item', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel', 'entrada', 'conta', 'gasto', 'investimento'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'playlist', 'desejo', 'inspiracao', 'lugar', 'item', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel', 'entrada', 'conta', 'gasto', 'investimento', 'espirito'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -60,6 +60,9 @@ const FIN = {
   gasto: lazy(() => import('../finance/FinItemPages').then((m) => ({ default: m.ExpenseItemPage }))),
   investimento: lazy(() => import('../finance/FinItemPages').then((m) => ({ default: m.InvestmentItemPage }))),
 } as const
+
+// Espiritualidade (28/12): o endereço leva para o livro (ou a página) onde a ficha ou o registro mora
+const SpiritRedirect = lazy(() => import('../spirit/SpiritRedirect').then((m) => ({ default: m.SpiritRedirect })))
 
 const CAL = { atividade: 'routine', tarefa: 'task', habito: 'habit', compromisso: 'event' } as const
 
@@ -106,6 +109,12 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
     return (
       <Suspense fallback={<p className="item-empty">Carregando…</p>}>
         <StudyTopicPage key={id} id={id} />
+      </Suspense>
+    )
+  if (tipo === 'espirito')
+    return (
+      <Suspense fallback={<p className="item-empty">Abrindo…</p>}>
+        <SpiritRedirect key={id} id={id} />
       </Suspense>
     )
   if (tipo in BEAUTY_MORE) {

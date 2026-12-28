@@ -204,6 +204,10 @@ export const routineBlockSchema = baseSchema.extend({
   houseTaskId: z.string().uuid().nullable().optional(),
   /** veio das Tarefas de beleza */
   beautyTaskId: z.string().uuid().nullable().optional(),
+  /** Espiritualidade (28/12): de que tradição é, a ficha do ritual e em que fases da Lua vale (nomes de lib/moon; vazio = qualquer fase) */
+  spiritArea: z.string().max(40).nullable().optional(),
+  spiritNodeId: z.string().uuid().nullable().optional(),
+  moonPhases: z.array(z.string().max(40)).max(8).optional(),
   /** quantas vezes no dia (vem da tarefa da casa); ausente = 1 */
   timesPerDay: z.number().int().min(1).max(12).optional(),
   position: z.number().default(0),
@@ -2156,3 +2160,95 @@ export const shopItemSchema = baseSchema.extend({
   position: z.number().default(0),
 })
 export type ShopItem = z.infer<typeof shopItemSchema>
+
+/* ---------- Espiritualidade (28/12) ---------- */
+
+export const SPIRIT_BOOKS = ['bruxaria-grimorio', 'bruxaria-sombras', 'pombagira-grimorio', 'pombagira-sombras', 'taro', 'cigano', 'ano', 'catalogo'] as const
+export type SpiritBook = (typeof SPIRIT_BOOKS)[number]
+export const SPIRIT_KINDS = ['livro', 'capitulo', 'pagina', 'ficha', 'pratica', 'modelo', 'carta', 'metodo', 'celebracao', 'propriedade', 'tipo', 'duvida', 'fonte'] as const
+export type SpiritKind = (typeof SPIRIT_KINDS)[number]
+export const SPIRIT_STUDY = ['nao_estudado', 'em_andamento', 'estudado', 'revisar'] as const
+export type SpiritStudy = (typeof SPIRIT_STUDY)[number]
+export const SPIRIT_FIELD_TYPES = ['texto', 'longo', 'lista', 'data', 'link', 'fotos'] as const
+export const SPIRIT_ORIGINS = ['documentado', 'tradicao', 'interpretacao', 'pessoal'] as const
+export type SpiritOrigin = (typeof SPIRIT_ORIGINS)[number]
+/** Um campo da ficha: o nome, o tipo, de onde vem o que está escrito (documentado, tradição, interpretação, pessoal) e o conteúdo. */
+export const spiritFieldSchema = z.object({
+  id: z.string().max(60),
+  label: z.string().max(120),
+  type: z.enum(SPIRIT_FIELD_TYPES).catch('longo'),
+  origin: z.enum(SPIRIT_ORIGINS).nullable().optional().catch(null),
+  value: z.string().max(40000).default(''),
+  photos: z.array(z.string().max(3000000)).max(40).optional().catch(undefined),
+})
+export type SpiritField = z.infer<typeof spiritFieldSchema>
+/** Material de uma prática ou celebração (com o que falta comprar). */
+export const spiritMaterialSchema = z.object({ id: z.string().max(60), name: z.string().max(200), qty: z.string().max(80).default(''), have: z.boolean().optional(), wishId: z.string().uuid().nullable().optional().catch(null), nodeId: z.string().uuid().nullable().optional().catch(null) })
+export type SpiritMaterial = z.infer<typeof spiritMaterialSchema>
+export const spiritLinkSchema = z.object({ id: z.string().max(60), kind: z.string().max(40).default('link'), label: z.string().max(300).default(''), url: z.string().max(3000).default('') })
+export type SpiritLink = z.infer<typeof spiritLinkSchema>
+
+/**
+ * Tudo o que é página na Espiritualidade: a capa de cada livro, capítulos, páginas, fichas, práticas, modelos, cartas,
+ * métodos, celebrações, propriedades, tipos, dúvidas e fontes. `book` diz de quem é: Bruxaria e Pombagira nunca se misturam.
+ */
+export const spiritNodeSchema = baseSchema.extend({
+  book: z.enum(SPIRIT_BOOKS),
+  kind: z.enum(SPIRIT_KINDS),
+  parentId: z.string().uuid().nullable().optional(),
+  title: z.string().min(1).max(300),
+  subtitle: z.string().max(400).nullable().optional(),
+  summary: z.string().max(8000).nullable().optional(),
+  icon: z.string().max(3000).nullable().optional(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  image: z.string().max(3000000).nullable().optional(),
+  look: z.record(z.unknown()).default({}).catch({}),
+  blocks: z.array(noteBlockSchema).default([]).catch([]),
+  plain: z.string().nullable().optional(),
+  fields: z.array(spiritFieldSchema).default([]).catch([]),
+  templateId: z.string().uuid().nullable().optional(),
+  propertyIds: z.array(z.string().uuid()).default([]).catch([]),
+  typeId: z.string().uuid().nullable().optional(),
+  status: z.string().max(40).nullable().optional(),
+  study: z.enum(SPIRIT_STUDY).default('nao_estudado').catch('nao_estudado'),
+  studyBlocks: z.array(noteBlockSchema).default([]).catch([]),
+  resources: z.array(spiritLinkSchema).default([]).catch([]),
+  materials: z.array(spiritMaterialSchema).default([]).catch([]),
+  meta: z.record(z.unknown()).default({}).catch({}),
+  favorite: z.boolean().default(false),
+  builtinKey: z.string().max(160).nullable().optional(),
+  position: z.number().default(0),
+})
+export type SpiritNode = z.infer<typeof spiritNodeSchema>
+
+export const SPIRIT_RECORD_KINDS = ['realizacao', 'ano', 'tiragem', 'sonho'] as const
+export type SpiritRecordKind = (typeof SPIRIT_RECORD_KINDS)[number]
+export const spiritCardSchema = z.object({ id: z.string().max(60), position: z.string().max(200).default(''), cardId: z.string().uuid().nullable().optional().catch(null), reversed: z.boolean().optional(), note: z.string().max(8000).default('') })
+export type SpiritCard = z.infer<typeof spiritCardSchema>
+/** Tudo o que tem data: cada realização de uma prática, o plano e o relato do ano de uma celebração, tiragens e sonhos. */
+export const spiritRecordSchema = baseSchema.extend({
+  kind: z.enum(SPIRIT_RECORD_KINDS),
+  /** a ficha original (prática, celebração ou método); apagar a ficha não apaga o registro */
+  nodeId: z.string().uuid().nullable().optional(),
+  /** bruxaria | pombagira | taro | cigano */
+  area: z.string().max(40).nullable().optional(),
+  title: z.string().max(300).default(''),
+  date: isoDate.nullable().optional(),
+  time: hhmm.nullable().optional(),
+  year: z.number().int().min(1900).max(2300).nullable().optional(),
+  done: z.boolean().default(false),
+  /** os textos de cada tipo de registro (experiência, interpretação, pergunta…) */
+  data: z.record(z.unknown()).default({}).catch({}),
+  /** fichas relacionadas: práticas da celebração, símbolos do sonho */
+  nodeIds: z.array(z.string().uuid()).default([]).catch([]),
+  cards: z.array(spiritCardSchema).default([]).catch([]),
+  materials: z.array(spiritMaterialSchema).default([]).catch([]),
+  photos: z.array(z.string().max(3000000)).default([]).catch([]),
+  links: z.array(spiritLinkSchema).default([]).catch([]),
+  favorite: z.boolean().default(false),
+})
+export type SpiritRecord = z.infer<typeof spiritRecordSchema>
+
+/** Uma versão anterior de uma página ou ficha (para recuperar). */
+export const spiritVersionSchema = baseSchema.extend({ nodeId: z.string().uuid(), snapshot: z.record(z.unknown()).default({}) })
+export type SpiritVersion = z.infer<typeof spiritVersionSchema>

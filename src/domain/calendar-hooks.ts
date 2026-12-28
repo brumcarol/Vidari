@@ -32,6 +32,8 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
   const shopLists = useCollection('shop_lists')
   const places = useCollection('places')
   const healthItems = useCollection('health_items')
+  const spiritNodes = useCollection('spirit_nodes')
+  const spiritRecords = useCollection('spirit_records')
   const links = useCollection('entity_links')
   const tripLinks = useMemo(() => (links.data ?? EMPTY).filter((l) => l.relation === TRIP_RELATION), [links.data])
   const data = useMemo(
@@ -56,8 +58,10 @@ export function useCalendarData(): { data: CalendarData; isLoading: boolean } {
       places: places.data ?? EMPTY,
       healthItems: healthItems.data ?? EMPTY,
       tripLinks,
+      spiritNodes: spiritNodes.data ?? EMPTY,
+      spiritRecords: spiritRecords.data ?? EMPTY,
     }),
-    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks],
+    [events.data, eventLogs.data, tasks.data, taskLogs.data, routine.data, routineLogs.data, habits.data, habitLogs.data, houseTasks.data, houseRooms.data, fitSessions.data, fitLogs.data, foodMeals.data, foodItems.data, shopLists.data, places.data, healthItems.data, tripLinks, spiritNodes.data, spiritRecords.data],
   )
   return {
     data,
@@ -143,6 +147,7 @@ export function useToggleCalendarItem(tasks: Task[]) {
   const toggleHabit = useToggleHabit()
   const toggleWorkout = useToggleWorkout()
   const updateMeal = useUpdate('food_meals')
+  const updateSpirit = useUpdate('spirit_records')
   return (item: CalendarItem, date: string, done: boolean) => {
     if (item.kind === 'event') toggleEvent(item.id, date, item.logId, done)
     else if (item.kind === 'task') {
@@ -152,5 +157,6 @@ export function useToggleCalendarItem(tasks: Task[]) {
     else if (item.kind === 'habit') toggleHabit(item.id, date, item.logId, done)
     else if (item.kind === 'workout') toggleWorkout(item.id, date, done)
     else if (item.kind === 'meal') updateMeal.mutate({ id: item.id, patch: { done } })
+    else if (item.kind === 'spirit') updateSpirit.mutate({ id: item.id, patch: { done } })
   }
 }

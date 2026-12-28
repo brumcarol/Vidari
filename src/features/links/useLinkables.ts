@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
+import { bookLabel, KIND_LABEL, RECORD_LABEL, SPIRIT_COLOR } from '@/domain/spirit'
 import { pillarVar } from '@/domain/pillars'
 import { LINK_TYPE_LABELS, type LinkType, type Ref } from '@/domain/links'
 import { allOptions, itemTitle } from '@/domain/wardrobe'
@@ -54,6 +55,8 @@ export function useLinkables() {
   const events = useCollection('events').data ?? EMPTY
   const situations = useCollection('health_situations').data ?? EMPTY
   const episodes = useCollection('health_episodes').data ?? EMPTY
+  const spNodes = useCollection('spirit_nodes').data ?? EMPTY
+  const spRecords = useCollection('spirit_records').data ?? EMPTY
   return useMemo(() => {
     const o = allOptions(wOpts.filter((r) => !r.deletedAt))
     const alive = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
@@ -106,10 +109,14 @@ export function useLinkables() {
       ...alive(situations).map((x) => ({ type: 'situacao' as const, id: x.id, title: x.name, sub: 'Saúde · Ocorrência', color: x.color ?? SAUDE, meta: countOf(episodes.filter((e) => !e.deletedAt && e.situationId === x.id).length, 'episódio', 'episódios') })),
       ...alive(episodes).map((e) => ({ type: 'episodio' as const, id: e.id, title: `${situations.find((x) => x.id === e.situationId)?.name ?? 'Episódio'} · ${e.startDate.split('-').reverse().join('/')}`, sub: 'Episódio de saúde', color: SAUDE, meta: e.intensity != null ? `intensidade ${e.intensity}` : null })),
       ...alive(events).map((e) => ({ type: 'compromisso' as const, id: e.id, title: e.title, sub: `Compromisso · ${e.date.split('-').reverse().join('/')}`, color: e.color ?? (e.pillar ? pillarVar(e.pillar) : '#6b4ea0') })),
+      ...alive(spNodes)
+        .filter((n) => n.kind !== 'modelo')
+        .map((n) => ({ type: 'espirito' as const, id: n.id, title: n.title, sub: `${KIND_LABEL[n.kind]} · ${bookLabel(n.book)}`, color: n.color ?? SPIRIT_COLOR, image: n.image ?? null })),
+      ...alive(spRecords).map((r) => ({ type: 'espirito_registro' as const, id: r.id, title: r.title || RECORD_LABEL[r.kind], sub: [RECORD_LABEL[r.kind], r.date ? r.date.split('-').reverse().join('/') : r.year].filter(Boolean).join(' · '), color: SPIRIT_COLOR, image: r.photos[0] ?? null })),
     ]
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes])
+  }, [titles, books, tracks, albums, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -150,6 +157,8 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   beleza: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'beleza', id } }),
   atividade: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'atividade', id } }),
   compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
+  espirito: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
+  espirito_registro: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
   situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),
 }
 

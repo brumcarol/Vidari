@@ -86,7 +86,7 @@ test('paleta escura clareia os pilares e o modo automático liga e desliga', asy
   await expect.poll(scheme).toBe('light')
 })
 
-test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em construção', async ({ page }, info) => {
+test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas', async ({ page }, info) => {
   await page.goto('/')
   if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
   if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()
@@ -100,7 +100,7 @@ test('menu: grupos recolhem e lembram, Espiritualidade tem subpáginas em constr
   if (await esp.count()) await esp.click()
   await nav.locator('#menu-grupo-espiritualidade').getByRole('link', { name: /Bruxaria/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Bruxaria' })).toBeVisible()
-  await expect(page.getByText('Em construção').first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Abrir Grimório' })).toBeVisible()
   await page.reload()
   if (info.project.name === 'celular') await page.getByRole('button', { name: 'Menu' }).click()
   if (info.project.name === 'tablet') await page.getByRole('button', { name: 'Expandir menu' }).click()

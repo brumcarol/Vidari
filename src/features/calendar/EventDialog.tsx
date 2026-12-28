@@ -16,7 +16,7 @@ import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 const PILLAR_OPTIONS = [{ value: '', label: 'Sem pilar' }, ...PILLAR_KEYS.map((k) => ({ value: k, label: PILLARS[k].name }))]
 const HHMM = /^\d{2}:\d{2}$/
 
-export type EventDraft = { date: string; startTime?: string; kind?: EventKind }
+export type EventDraft = { date: string; startTime?: string; kind?: EventKind; pillar?: string }
 
 /** Criar ou editar um compromisso do Calendário. */
 export function EventDialog({
@@ -54,7 +54,7 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
   const [allDay, setAllDay] = useState(event?.allDay ?? false)
   const [start, setStart] = useState(event?.startTime ?? draft?.startTime ?? '')
   const [end, setEnd] = useState(event?.endTime ?? '')
-  const [pillar, setPillar] = useState<string>(event?.pillar ?? '')
+  const [pillar, setPillar] = useState<string>(event?.pillar ?? draft?.pillar ?? '')
   const [repeat, setRepeat] = useState<RepeatKind>(rep.kind)
   const [weekdays, setWeekdays] = useState<number[]>(rep.weekdays)
   const [views, setViews] = useState<CalendarView[]>(event?.views?.length ? event.views : [...CALENDAR_VIEWS])

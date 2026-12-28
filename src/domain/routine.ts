@@ -2,6 +2,7 @@ import { addDaysISO, dayMonth, weekdayOfISO } from '@/lib/format'
 import type { RoutineBlock, RoutineFrequency, RoutineLog } from './entities'
 import { monthEndOf, monthStartOf, weekStartOf } from './habits'
 import { WEEKDAY_SHORT } from './tasks'
+import { phaseNameOn } from '@/lib/moon'
 
 /**
  * Regras da rotina (página Rotina, Calendário e Dashboard):
@@ -11,13 +12,14 @@ import { WEEKDAY_SHORT } from './tasks'
  * Dias pulados ("excluir só este dia") ficam em `exdates`.
  */
 
-type Rule = Pick<RoutineBlock, 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'exdates' | 'onlyDate'>
+type Rule = Pick<RoutineBlock, 'frequency' | 'weekdays' | 'monthDays' | 'target' | 'exdates' | 'onlyDate' | 'moonPhases'>
 
 export const routineFrequencyOf = (b: Pick<RoutineBlock, 'frequency'>): RoutineFrequency => b.frequency ?? 'diario'
 
 /** Atividade "solta": vale uma meta no período, não um dia certo. */
 export function routineIsFlexible(b: Rule) {
-  if (b.onlyDate) return false
+  // com fase da Lua, quem marca o dia é a Lua (28/12)
+  if (b.onlyDate || b.moonPhases?.length) return false
   const f = routineFrequencyOf(b)
   if (f === 'semanal') return b.weekdays.length === 0
   if (f === 'mensal') return !b.monthDays?.length
@@ -36,8 +38,11 @@ export function routineDueOn(b: Rule, iso: string) {
   if (b.onlyDate) return iso === b.onlyDate
   if (b.exdates?.includes(iso) || routineIsFlexible(b)) return false
   const f = routineFrequencyOf(b)
-  if (f === 'mensal') return monthDayMatches(b.monthDays ?? [], iso)
-  return b.weekdays.length === 0 || b.weekdays.includes(weekdayOfISO(iso))
+  if (f === 'mensal' && !(b.moonPhases?.length && !b.monthDays?.length)) {
+    if (!monthDayMatches(b.monthDays ?? [], iso)) return false
+  } else if (b.weekdays.length > 0 && !b.weekdays.includes(weekdayOfISO(iso))) return false
+  // ritual com condição lunar: só nos dias em que o dia da semana E a fase combinam
+  return !b.moonPhases?.length || (b.moonPhases as string[]).includes(phaseNameOn(iso))
 }
 
 export function routinePeriodOf(b: Pick<RoutineBlock, 'frequency'>, iso: string) {
@@ -65,6 +70,10 @@ const times = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`)
 
 /** "todo dia", "seg, qua", "2 vezes por semana", "dias 6 e 20", "1 vez no mês". */
 export function describeRoutine(b: Rule): string {
+  if (b.moonPhases?.length && !b.onlyDate) {
+    const days = b.weekdays.length && b.weekdays.length < 7 ? [...b.weekdays].sort().map((d) => WEEKDAY_SHORT[d]).join(', ') : ''
+    return [days, b.moonPhases.join(', ')].filter(Boolean).join(' · ')
+  }
   if (b.onlyDate) return `só em ${dayMonth(b.onlyDate)}`
   const f = routineFrequencyOf(b)
   const days = [...b.weekdays]

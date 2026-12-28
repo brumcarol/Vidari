@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { childrenOf } from '@/config/navigation'
 import { useCollection } from '@/data/hooks'
 import { weekRange } from '@/domain/house'
+import { AREA_NAME, celebMeta, celebrationsOf } from '@/domain/spirit'
+import { useSpirit } from './data'
 import { DuoIcon } from '@/design-system/icons/Icon'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { addDaysISO, dateWithWeekday, formatTime, todayISO, toISODateInTZ } from '@/lib/format'
@@ -21,13 +23,20 @@ export function SpiritPanel() {
   const sign = moonSign(now)
   const [moonOpen, setMoonOpen] = useState(false)
   const events = useCollection('events').data ?? EMPTY
-  const practices = useCollection('spiritual_connections').data ?? EMPTY
+  const free = useCollection('spiritual_connections').data ?? EMPTY
+  const { nodes, records } = useSpirit()
   const week = weekRange(today)
+  // as conexões da vela e as práticas realizadas nos Livros das Sombras, juntas
+  const practices = [
+    ...free.filter((p) => !p.deletedAt).map((p) => ({ id: p.id, date: p.date, time: p.time ?? null, title: p.title ?? '', type: p.type })),
+    ...records.filter((r) => r.kind === 'realizacao' && r.done && r.date).map((r) => ({ id: r.id, date: r.date!, time: r.time ?? null, title: r.title, type: r.area ? AREA_NAME[r.area]! : 'Prática' })),
+  ]
   const inWeek = practices.filter((p) => p.date >= week.from && p.date <= week.to).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
   const days = Array.from({ length: 7 }, (_, i) => addDaysISO(week.from, i))
   const limit = addDaysISO(today, 45)
   const dates = [
     ...upcomingPhases(now).map((p) => ({ key: `lua-${p.name}`, date: toISODateInTZ(p.at), title: p.name, sub: `às ${formatTime(p.at)}`, moon: true })),
+    ...[Number(today.slice(0, 4)), Number(today.slice(0, 4)) + 1].flatMap((y) => celebrationsOf(nodes, y)).filter((c) => c.date && c.date >= today && c.date <= limit).map((c) => ({ key: `${c.node.id}-${c.date}`, date: c.date!, title: c.node.title, sub: celebMeta(c.node).group === 'esba' ? '· Esbá' : '· Sabá', moon: false })),
     ...events.filter((e) => e.pillar === 'espiritualidade' && e.date >= today && e.date <= limit).map((e) => ({ key: e.id, date: e.date, title: e.title, sub: e.startTime ? `às ${e.startTime}` : 'dia todo', moon: false })),
   ].sort((a, b) => a.date.localeCompare(b.date))
   const subpages = childrenOf('espiritualidade')
@@ -86,7 +95,7 @@ export function SpiritPanel() {
                 {inWeek.length ? (
                   inWeek.map((p) => <PanelRow key={p.id} title={p.title || p.type} sub={[dateWithWeekday(p.date), p.time, p.title ? p.type : null].filter(Boolean).join(' · ')} />)
                 ) : (
-                  <PanelEmpty>Nenhuma prática registrada nesta semana. O registro fica na vela da página principal.</PanelEmpty>
+                  <PanelEmpty>Nenhuma prática registrada nesta semana.</PanelEmpty>
                 )}
               </>
             ),

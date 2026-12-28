@@ -1,3 +1,4 @@
+import { MOON_PHASE_NAMES } from '@/lib/moon'
 import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Button, Dialog, Segmented, SelectField, TextField, Toggle } from '@/design-system/components'
@@ -23,6 +24,8 @@ type Mode = 'dias' | 'vezes'
 export type RoutineDraft = {
   frequency?: RoutineFrequency
   spiritual?: boolean
+  /** rotina de Bruxaria ou de Pombagira (28/12) */
+  spiritArea?: 'bruxaria' | 'pombagira'
 }
 
 /**
@@ -52,12 +55,14 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
   const [title, setTitle] = useState(block?.title ?? '')
   const [start, setStart] = useState(block?.startTime ?? '')
   const [end, setEnd] = useState(block?.endTime ?? '')
-  const [pillar, setPillar] = useState<string>(block?.pillar ?? '')
+  const [pillar, setPillar] = useState<string>(block?.pillar ?? (draft.spiritArea ? 'espiritualidade' : ''))
   const [spiritual, setSpiritual] = useState(block?.spiritual ?? draft.spiritual ?? false)
   const [frequency, setFrequency] = useState<RoutineFrequency>(block ? routineFrequencyOf(block) : (draft.frequency ?? 'diario'))
   const [weekdays, setWeekdays] = useState<number[]>(block?.weekdays ?? [])
   const [monthDays, setMonthDays] = useState<number[]>(block?.monthDays ?? [])
-  const initialMode: Mode = !block ? 'dias' : frequency === 'semanal' ? (block.weekdays.length ? 'dias' : 'vezes') : frequency === 'mensal' ? (block.monthDays?.length ? 'dias' : 'vezes') : 'dias'
+  // dia + fase da Lua (28/12): só nas atividades espirituais
+  const [moons, setMoons] = useState<string[]>(block?.moonPhases ?? [])
+  const initialMode: Mode = block?.moonPhases?.length ? 'dias' : !block ? 'dias' : frequency === 'semanal' ? (block.weekdays.length ? 'dias' : 'vezes') : frequency === 'mensal' ? (block.monthDays?.length ? 'dias' : 'vezes') : 'dias'
   const [mode, setMode] = useState<Mode>(initialMode)
   const [target, setTarget] = useState(String(block?.target ?? 1))
   const [steps, setSteps] = useState<RoutineStep[]>(block?.steps ?? [])
@@ -104,16 +109,19 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
     }
     const n = Number(target)
     const flexible = frequency !== 'diario' && mode === 'vezes'
+    const phases = spiritual && !flexible ? moons : []
     const max = frequency === 'mensal' ? 31 : 7
     if (flexible && (!Number.isInteger(n) || n < 1 || n > max)) return setError(`A meta precisa ser de 1 a ${max} vezes.`)
-    if (frequency === 'semanal' && mode === 'dias' && !weekdays.length) return setError('Escolha os dias da semana.')
-    if (frequency === 'mensal' && mode === 'dias' && !monthDays.length) return setError('Escolha os dias do mês.')
+    if (frequency === 'semanal' && mode === 'dias' && !weekdays.length && !phases.length) return setError('Escolha os dias da semana.')
+    if (frequency === 'mensal' && mode === 'dias' && !monthDays.length && !phases.length) return setError('Escolha os dias do mês.')
     const data = {
       ...base,
       frequency,
       weekdays: frequency === 'mensal' || flexible ? [] : weekdays,
       monthDays: frequency === 'mensal' && !flexible ? monthDays : [],
       target: flexible ? n : null,
+      ...(phases.length || block?.moonPhases?.length ? { moonPhases: phases } : {}),
+      ...(draft.spiritArea && !block ? { spiritArea: draft.spiritArea } : {}),
     }
     if (block) update.mutate({ id: block.id, patch: data })
     const id = block?.id ?? insert.mutate({ ...data, exdates: [], position: Date.now() })
@@ -176,6 +184,7 @@ function Form({ block, draft, occurrence, onDone }: { block: RoutineBlock | null
             </div>
           )}
           {frequency === 'semanal' && mode === 'dias' && <WeekdayPicker value={weekdays} onChange={setWeekdays} label="Dias fixos" />}
+          {spiritual && mode === 'dias' && <MoonPicker value={moons} onChange={setMoons} />}
           {frequency === 'mensal' && mode === 'dias' && <MonthDayPicker value={monthDays} onChange={setMonthDays} />}
           {frequency !== 'diario' && mode === 'vezes' && (
             <TextField
@@ -236,5 +245,22 @@ export function MonthDayPicker({ value, onChange }: { value: number[]; onChange:
       </div>
       <p className="m-0 mt-1 text-xs text-muted">Dias 29, 30 e 31 caem no último dia nos meses mais curtos.</p>
     </fieldset>
+  )
+}
+
+/** Só quando a Lua estiver numa destas fases (nenhuma = qualquer fase). */
+function MoonPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <div className="field">
+      <span className="field-label">Fases da Lua</span>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Fases da Lua">
+        {MOON_PHASE_NAMES.map((p) => (
+          <button key={p} type="button" className="chip" aria-pressed={value.includes(p)} onClick={() => onChange(value.includes(p) ? value.filter((x) => x !== p) : [...value, p])}>
+            {p}
+          </button>
+        ))}
+      </div>
+      <span className="text-xs text-muted">Nenhuma marcada vale para qualquer fase. Com o dia da semana, as duas condições precisam acontecer juntas.</span>
+    </div>
   )
 }

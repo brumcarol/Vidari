@@ -1460,3 +1460,14 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Mostrar ou esconder as atrasadas: o botão aparece sempre, na página inicial (Diária, Semanal e Mensal) e em todas as páginas de Casa e Beleza (principal, Rotina e Catálogo). A escolha fica guardada.
 - Clima: o céu de agora junta quatro previsões e só mostra chuva quando a maioria vê chuva caindo. Na janela do clima, “Como está agora” deixa corrigir na hora (vale 3 horas e muda a paisagem).
 - Paisagem: o chalé e o altar vieram para perto, com luz de vela à noite; a faixa ficou um pouco mais alta.
+
+## 28/12 (11) — Espiritualidade: o pilar e os quatro livros
+- Páginas novas: Bruxaria, Pombagira, Calendário espiritual, Conexão espiritual, Tarô, Baralho Cigano, Sonhos, Rota do Ano e Propriedades e práticas.
+- Quatro livros com capa, menu próprio, capítulos, páginas, fichas com modelos, favoritos, busca, dúvidas, fontes, histórico com versões recuperáveis e configurações.
+- Livro das Sombras: cada realização de uma prática é um registro separado; a ficha não muda.
+- Rotinas com dia da semana e fase da Lua juntos; ritual da Lua Cheia configurável.
+- Tarô com 78 cartas e Baralho Cigano com 36, métodos, tiragens e estudos; os significados ficam em branco para ela escrever.
+- Rota do Ano: Lua, Sabás e Esbás no Hemisfério Sul, com plano e relato por ano.
+- Ligações com Biblioteca, Wishlist, Finanças, Lixeira e os dois calendários, com os mesmos registros.
+- As coleções passam a ser lidas de mil em mil, para nada sumir quando crescem.
+- SQL: `20270110000000_espiritualidade.sql`.

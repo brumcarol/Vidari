@@ -1326,3 +1326,15 @@ Um serviço só errava. `agreeNow` (`domain/weather.ts`) decide por maioria entr
 
 ## D313. Atrasadas (28/12)
 `LateToggle` aparece mesmo com zero. Escondidas, também somem da semana e do mês os dias que passaram sem fazer. Casa e Beleza têm uma escolha cada; o Catálogo tem a dele, para nada sumir de lá por causa da Rotina.
+
+## D314. Espiritualidade em três tabelas (28/12)
+`spirit_nodes` guarda tudo o que é página (`book` separa as tradições), `spirit_records` tudo o que tem data e `spirit_versions` as versões. As relações usam `entity_links` com os tipos `espirito` e `espirito_registro`. `/ver/espirito/<id>` leva ao registro original. A estrutura inicial nasce uma vez, com ids fixos (preferência `espiritualidade-estrutura`): o que ela apagar não volta.
+
+## D315. Nada de conteúdo espiritual pronto (28/12)
+O app cria só nomes de capítulos, cartas, celebrações e campos. Significados, práticas e fundamentos são dela. Cada campo da ficha pode dizer de onde vem: conhecimento documentado, tradição, interpretação ou observação pessoal.
+
+## D316. Dia e Lua juntos (28/12)
+`routine_blocks.moon_phases`: a atividade só acontece quando o dia da semana e a fase coincidem. “Lua crescente” do pedido são as três fases crescentes do app; “Lua cheia” e “Lua nova” são o dia exato. As fases mudam na janela da atividade.
+
+## D317. Datas da Rota do Ano (28/12)
+Yule, Ostara, Litha e Mabon seguem solstícios e equinócios (astronomy-engine). Lughnasadh 02/02, Samhain 30/04, Imbolc 01/08 e Beltane 31/10. Cada Esbá é a primeira Lua cheia do seu mês, na ordem do pedido, de janeiro a dezembro. Toda data pode ser trocada por ano, dentro da celebração.

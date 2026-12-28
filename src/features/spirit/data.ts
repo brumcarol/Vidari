@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { getAdapter } from '@/data'
+import { supabase } from '@/data/supabase-client'
+import { useCollection, useInsert, useRemove, useRestore, useUpdate } from '@/data/hooks'
+import { enqueue } from '@/data/write-queue'
+import { useAutosave } from '@/data/useAutosave'
+import { toast } from '@/design-system/components/Toaster'
+import type { NoteBlock, SpiritBook, SpiritKind, SpiritNode, SpiritRecord } from '@/domain/entities'
+import { blocksToPlain } from '@/domain/studies'
+import { applyTemplate, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritRoutineSeed, spiritSeed, subtree } from '@/domain/spirit'
+import { newId } from '@/lib/id'
+import { usePreference } from '../prefs/usePreference'
+
+const EMPTY: never[] = []
+
+/** Tudo da Espiritualidade, sem o que está na Lixeira, com os índices prontos. */
+export function useSpirit() {
+  const nq = useCollection('spirit_nodes')
+  const rq = useCollection('spirit_records')
+  useSpiritSeed(!nq.isLoading && !rq.isLoading)
+  const n = nq.data ?? EMPTY
+  const r = rq.data ?? EMPTY
+  return useMemo(() => {
+    const nodes = (n as SpiritNode[]).filter((x) => !x.deletedAt)
+    const records = (r as SpiritRecord[]).filter((x) => !x.deletedAt)
+    const byId = new Map(nodes.map((x) => [x.id, x]))
+    const byKey = new Map(nodes.filter((x) => x.builtinKey).map((x) => [x.builtinKey!, x]))
+    const kids = kidsMap(nodes)
+    const of = (kind: SpiritKind, book?: SpiritBook) => nodes.filter((x) => x.kind === kind && (!book || x.book === book)).sort(byOrder)
+    /** as cartas na ordem do baralho: grupo por grupo */
+    const cards = (book: SpiritBook) => {
+      const out: SpiritNode[] = []
+      const walk = (k: string) => (kids.get(k) ?? []).forEach((x) => (x.kind === 'carta' && out.push(x), walk(x.id)))
+      walk(`raiz:${book}`)
+      return out
+    }
+    return { cards, loading: nq.isLoading || rq.isLoading, error: nq.isError || rq.isError, nodes, records, byId, byKey, kids, of }
+  }, [n, r, nq.isLoading, rq.isLoading, nq.isError, rq.isError])
+}
+export type SpiritData = ReturnType<typeof useSpirit>
+
+let seeding: Promise<void> | null = null
+
+/** Cria os livros, as cartas, as celebrações, os catálogos e as rotinas uma única vez (ids fixos: nunca duplica nem recria o que ela apagou). */
+function useSpiritSeed(ready: boolean) {
+  const qc = useQueryClient()
+  const pref = usePreference<{ version: number }>('espiritualidade-estrutura', { version: 0 })
+  const done = pref.value.version >= SPIRIT_SEED
+  const save = useRef(pref.save)
+  save.current = pref.save
+  useEffect(() => {
+    if (!ready || pref.loading || done || seeding) return
+    seeding = (async () => {
+      const owner = supabase ? ((await supabase.auth.getSession()).data.session?.user.id ?? null) : 'local'
+      if (!owner) return
+      const a = getAdapter()
+      await a.insertMissing('spirit_nodes', spiritSeed(owner) as never)
+      await a.insertMissing('routine_blocks', spiritRoutineSeed(owner) as never)
+      save.current({ version: SPIRIT_SEED })
+      await Promise.all(['spirit_nodes', 'routine_blocks'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        seeding = null
+      })
+  }, [ready, pref.loading, done, qc])
+}
+
+/* ---------- Versões ---------- */
+
+/** O que uma versão guarda (e devolve ao recuperar). */
+export const VERSIONED = ['title', 'subtitle', 'summary', 'icon', 'image', 'blocks', 'plain', 'fields', 'propertyIds', 'typeId', 'materials', 'resources'] as const
+const VERSION_EVERY = 10 * 60_000
+const lastVersion = new Map<string, number>()
+const snapshotOf = (n: SpiritNode) => Object.fromEntries(VERSIONED.map((k) => [k, n[k] ?? null]))
+
+/* ---------- Ações ---------- */
+
+export function useSpiritActions(data: SpiritData) {
+  const ins = useInsert('spirit_nodes')
+  const upd = useUpdate('spirit_nodes')
+  const rem = useRemove('spirit_nodes')
+  const restore = useRestore('spirit_nodes')
+  const insR = useInsert('spirit_records')
+  const updR = useUpdate('spirit_records')
+  const remR = useRemove('spirit_records')
+  const insV = useInsert('spirit_versions')
+  const versions = useCollection('spirit_versions').data ?? EMPTY
+
+  /** Guarda como estava antes de mudar (no máximo uma versão a cada 10 minutos de escrita). */
+  const keep = (n: SpiritNode, force = false) => {
+    const last = lastVersion.get(n.id) ?? 0
+    if (!isWritten(n) || (!force && Date.now() - last < VERSION_EVERY)) return
+    lastVersion.set(n.id, Date.now())
+    insV.mutate({ nodeId: n.id, snapshot: snapshotOf(n) } as never)
+    // guarda as 40 mais novas de cada página
+    const old = versions.filter((v) => v.nodeId === n.id && !v.deletedAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(39)
+    for (const v of old) enqueue('spirit_versions', 'remove', v.id, { ...v })
+  }
+  const patch = (n: SpiritNode, p: Partial<SpiritNode>) => {
+    if (VERSIONED.some((k) => k in p)) keep(n)
+    upd.mutate({ id: n.id, patch: p })
+  }
+  // os irmãos na ordem do índice: modelos, dúvidas, fontes e métodos têm a ordem deles
+  const LOOSE: SpiritKind[] = ['livro', 'modelo', 'duvida', 'fonte', 'metodo', 'celebracao', 'propriedade', 'tipo']
+  const siblings = (parentId: string | null | undefined, book: SpiritBook, kind?: SpiritKind) => (data.kids.get(parentId && data.byId.has(parentId) ? parentId : `raiz:${book}`) ?? []).filter((x) => (kind && LOOSE.includes(kind) ? x.kind === kind : !LOOSE.includes(x.kind)))
+  const add = (p: Pick<SpiritNode, 'book' | 'kind' | 'title'> & Partial<SpiritNode>) => {
+    const sib = siblings(p.parentId, p.book, p.kind)
+    const id = p.id ?? newId()
+    ins.mutate({ ...newNode(p), position: p.position ?? (sib.length ? Math.max(...sib.map((x) => x.position)) + 1 : 0), title: p.title.trim().slice(0, 300) || 'Sem título', id } as never)
+    return id
+  }
+  /** Uma página, ficha ou prática nova dentro de um capítulo, com o modelo, o tipo e a propriedade de lá. */
+  const addInside = (parent: SpiritNode | null, book: SpiritBook, kind: 'capitulo' | 'pagina' | 'ficha' | 'pratica', title: string, more: Partial<SpiritNode> = {}) => {
+    const tpl = more.templateId ?? parent?.templateId ?? null
+    const model = tpl ? data.byId.get(tpl) : undefined
+    const withFields = kind === 'ficha' || kind === 'pratica'
+    return add({ book, kind, title, parentId: parent?.id ?? null, templateId: tpl, fields: withFields ? (model?.fields ?? []).map((f) => ({ ...f, value: '', photos: undefined })) : [], typeId: kind === 'pratica' ? (parent?.typeId ?? null) : null, status: kind === 'pratica' ? 'experimentar' : null, ...more })
+  }
+  /** Apaga a página e tudo o que está dentro; os registros das práticas continuam guardados. */
+  const removeTree = (n: SpiritNode) => {
+    const all = [...subtree(n.id, data.kids), n]
+    for (const x of all) enqueue('spirit_nodes', 'remove', x.id, { ...x })
+    toast({ message: `“${n.title}” foi para a Lixeira${all.length > 1 ? `, com ${all.length - 1} de dentro` : ''}.`, action: { label: 'Desfazer', onClick: () => [...all].reverse().forEach((x) => restore.mutate(x)) } })
+  }
+  const move = (id: string, parentId: string | null, book: SpiritBook, before: string | null) => {
+    if (!canMoveInto(id, parentId, data.kids)) return false
+    const sib = siblings(parentId, book).filter((x) => x.id !== id)
+    const at = before ? sib.findIndex((x) => x.id === before) : sib.length
+    upd.mutate({ id, patch: { parentId, position: positionAt(sib, at < 0 ? sib.length : at) } })
+    return true
+  }
+  const useTemplate = (n: SpiritNode, tpl: SpiritNode) => patch(n, { templateId: tpl.id, fields: applyTemplate(n.fields, tpl.fields) })
+  return {
+    add, addInside, patch, keep, move, removeTree, useTemplate,
+    remove: (n: SpiritNode) => rem.mutate(n, `“${n.title}” foi para a Lixeira`),
+    recover: (n: SpiritNode, snapshot: Record<string, unknown>) => (keep(n, true), upd.mutate({ id: n.id, patch: Object.fromEntries(VERSIONED.filter((k) => k in snapshot).map((k) => [k, snapshot[k]])) as Partial<SpiritNode> })),
+    addRecord: (r: Partial<SpiritRecord> & Pick<SpiritRecord, 'kind'>) => {
+      const id = r.id ?? newId()
+      insR.mutate({ nodeId: null, area: null, title: '', date: null, time: null, year: null, done: false, data: {}, nodeIds: [], cards: [], materials: [], photos: [], links: [], favorite: false, ...r, id } as never)
+      return id
+    },
+    patchRecord: (id: string, p: Partial<SpiritRecord>) => updR.mutate({ id, patch: p }),
+    removeRecord: (r: SpiritRecord) => remR.mutate(r, 'Registro na Lixeira'),
+  }
+}
+export type SpiritActions = ReturnType<typeof useSpiritActions>
+
+/** O texto de uma página, com salvamento automático e versões. */
+export function useNodeBlocks(n: SpiritNode, actions: SpiritActions, key: 'blocks' | 'studyBlocks' = 'blocks') {
+  const save = useCallback(
+    (blocks: NoteBlock[]) => actions.patch(n, key === 'blocks' ? { blocks, plain: blocksToPlain(blocks).slice(0, 20000) } : { studyBlocks: blocks }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [n, key],
+  )
+  return useAutosave<NoteBlock[]>(n[key], save, 700)
+}
+
+export type SpiritSearch = { p?: string; r?: string; parte?: string; v?: string; ano?: number }
+/** O que está aberto fica no endereço: dá para voltar e para guardar o link. */
+export function useSpiritSearch(): [SpiritSearch, (s: SpiritSearch, replace?: boolean) => void] {
+  const search = useSearch({ strict: false }) as SpiritSearch
+  const navigate = useNavigate()
+  return [search, (s, replace) => void navigate({ to: '.', search: s, replace } as never)]
+}
