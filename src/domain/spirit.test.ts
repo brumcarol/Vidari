@@ -1,3 +1,4 @@
+import { spiritFixes } from './spirit'
 import { describe, expect, it } from 'vitest'
 import type { RoutineBlock, SpiritNode } from './entities'
 import { addDaysISO, weekdayOfISO } from '@/lib/format'
@@ -39,7 +40,7 @@ describe('Espiritualidade: estrutura inicial', () => {
 describe('Espiritualidade: datas', () => {
   it('Sabás do Hemisfério Sul', () => {
     const d = (t: string) => celebrationDate(named(t), 2027)
-    expect(d('Lughnasadh')).toBe('2027-02-02')
+    expect(d('Lughnasadh')).toBe('2027-02-01')
     expect(d('Samhain')).toBe('2027-04-30')
     expect(d('Yule')).toBe('2027-06-21')
     expect(d('Imbolc')).toBe('2027-08-01')
@@ -49,13 +50,13 @@ describe('Espiritualidade: datas', () => {
     expect(seasonDays(2027)[2]).toBe('2027-09-23')
   })
   it('cada Esbá é a Lua cheia do seu mês, e a data que ela escolher vale mais', () => {
-    expect(celebrationDate(named('Lua de Feno'), 2027)).toBe('2027-01-22')
+    expect(celebrationDate(named('Lua do Feno'), 2027)).toBe('2027-01-22')
     expect(phaseNameOn('2027-01-22')).toBe('Lua cheia')
     expect(fullMoons(2027)).toHaveLength(12)
-    const own = { ...named('Lua de Feno'), meta: { ...named('Lua de Feno').meta, dates: { 2027: '2027-01-23' } } }
+    const own = { ...named('Lua do Feno'), meta: { ...named('Lua do Feno').meta, dates: { 2027: '2027-01-23' } } }
     expect(celebrationDate(own, 2027)).toBe('2027-01-23')
     expect(celebrationDate(own, 2028)).not.toBe('2028-01-23')
-    expect(celebrationsOn(nodes, '2027-02-02').map((n) => n.title)).toEqual(['Lughnasadh'])
+    expect(celebrationsOn(nodes, '2027-02-01').map((n) => n.title)).toEqual(['Lughnasadh'])
   })
 })
 
@@ -89,11 +90,11 @@ describe('Espiritualidade: calendário', () => {
   it('mostra a celebração, a prática marcada, a tiragem e o sonho do dia, com o mesmo id', () => {
     const base = { data: {}, nodeIds: [], cards: [], materials: [], photos: [], links: [], favorite: false, createdAt: '', updatedAt: '' }
     const recs = [
-      { ...base, id: 'r1', kind: 'realizacao', title: 'Prática', date: '2027-02-02', done: false },
-      { ...base, id: 'r2', kind: 'sonho', title: 'Sonho', date: '2027-02-02', done: true },
+      { ...base, id: 'r1', kind: 'realizacao', title: 'Prática', date: '2027-02-01', done: false },
+      { ...base, id: 'r2', kind: 'sonho', title: 'Sonho', date: '2027-02-01', done: true },
     ]
     const data = { events: [], eventLogs: [], tasks: [], taskLogs: [], routine: [], routineLogs: [], habits: [], habitLogs: [], houseTasks: [], houseRooms: [], spiritNodes: nodes, spiritRecords: recs }
-    const items = calendarItemsOn(data as never, '2027-02-02', null)
+    const items = calendarItemsOn(data as never, '2027-02-01', null)
     expect(items.map((i) => [i.kind, i.id, i.checkable])).toEqual([['spirit', named('Lughnasadh').id, false], ['spirit', 'r1', true], ['spirit', 'r2', false]])
   })
 })
@@ -121,5 +122,13 @@ describe('Espiritualidade: árvore e modelos', () => {
     const cur = makeFields([['Origem'], ['Meu campo']]).map((f) => ({ ...f, value: `v ${f.label}` }))
     const out = applyTemplate(cur, makeFields([['Origem'], ['História']]))
     expect(out.map((f) => [f.label, f.value])).toEqual([['Origem', 'v Origem'], ['História', ''], ['Meu campo', 'v Meu campo']])
+  })
+})
+
+describe('acertos da semente (28/12)', () => {
+  it('troca só o que ela não mudou e não repete', () => {
+    const n = (id: string, title: string, builtinKey: string, meta = {}) => ({ id, title, builtinKey, meta, deletedAt: null })
+    const nodes = [n('a', 'Lua de Feno', 'esba:Lua de Feno'), n('b', 'Meu nome (exemplo)', 'esba:Lua de Milho'), n('c', 'Lughnasadh', 'saba:Lughnasadh', { md: '02-02' }), n('d', 'Lughnasadh', 'saba:Lughnasadh', { md: '02-05' })]
+    expect(spiritFixes(nodes as never)).toEqual([{ id: 'a', patch: { title: 'Lua do Feno' } }, { id: 'c', patch: { meta: { md: '02-01' } } }])
   })
 })

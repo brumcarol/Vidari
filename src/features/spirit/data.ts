@@ -9,8 +9,8 @@ import { useAutosave } from '@/data/useAutosave'
 import { toast } from '@/design-system/components/Toaster'
 import type { NoteBlock, SpiritBook, SpiritKind, SpiritNode, SpiritRecord } from '@/domain/entities'
 import { blocksToPlain } from '@/domain/studies'
-import { applyTemplate, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritRoutineSeed, spiritSeed, subtree } from '@/domain/spirit'
-import { newId } from '@/lib/id'
+import { applyTemplate, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritFixes, spiritRoutineSeed, spiritSeed, subtree } from '@/domain/spirit'
+import { newId, nowISO } from '@/lib/id'
 import { usePreference } from '../prefs/usePreference'
 
 const EMPTY: never[] = []
@@ -19,8 +19,8 @@ const EMPTY: never[] = []
 export function useSpirit() {
   const nq = useCollection('spirit_nodes')
   const rq = useCollection('spirit_records')
-  useSpiritSeed(!nq.isLoading && !rq.isLoading)
   const n = nq.data ?? EMPTY
+  useSpiritSeed(!nq.isLoading && !rq.isLoading && !nq.isError, n as SpiritNode[])
   const r = rq.data ?? EMPTY
   return useMemo(() => {
     const nodes = (n as SpiritNode[]).filter((x) => !x.deletedAt)
@@ -44,14 +44,21 @@ export type SpiritData = ReturnType<typeof useSpirit>
 let seeding: Promise<void> | null = null
 
 /** Cria os livros, as cartas, as celebrações, os catálogos e as rotinas uma única vez (ids fixos: nunca duplica nem recria o que ela apagou). */
-function useSpiritSeed(ready: boolean) {
+function useSpiritSeed(ready: boolean, nodes: SpiritNode[]) {
   const qc = useQueryClient()
   const pref = usePreference<{ version: number }>('espiritualidade-estrutura', { version: 0 })
   const done = pref.value.version >= SPIRIT_SEED
   const save = useRef(pref.save)
   save.current = pref.save
+  const version = pref.value.version
+  const have = useRef(nodes)
+  have.current = nodes
   useEffect(() => {
     if (!ready || pref.loading || done || seeding) return
+    if (version > 0) {
+      for (const f of spiritFixes(have.current)) enqueue('spirit_nodes', 'update', f.id, { ...f.patch, updatedAt: nowISO() })
+      return save.current({ version: SPIRIT_SEED })
+    }
     seeding = (async () => {
       const owner = supabase ? ((await supabase.auth.getSession()).data.session?.user.id ?? null) : 'local'
       if (!owner) return
@@ -65,7 +72,7 @@ function useSpiritSeed(ready: boolean) {
       .finally(() => {
         seeding = null
       })
-  }, [ready, pref.loading, done, qc])
+  }, [ready, pref.loading, done, version, qc])
 }
 
 /* ---------- Versões ---------- */

@@ -19,7 +19,7 @@ const when = (iso: string, today: string) => {
   return `${dateWithWeekday(iso)}, ${n > 1 ? `faltam ${n} dias` : (relativeDay(iso, today)?.toLowerCase() ?? '')}`
 }
 
-/** Altar de hoje (28/12): tocar no altar da paisagem mostra a Lua, a próxima data da Rota do Ano, a última carta e registra a prática. */
+/** Altar de hoje (28/12): tocar no altar da paisagem mostra a Lua, a próxima data da Roda do Ano, a última carta e registra a prática. */
 export default function AltarDialog({ open, onOpenChange, onMoon }: { open: boolean; onOpenChange: (o: boolean) => void; onMoon: () => void }) {
   const data = useSpirit()
   const actions = useSpiritActions(data)
@@ -53,7 +53,7 @@ export default function AltarDialog({ open, onOpenChange, onMoon }: { open: bool
             <li>
               <button type="button" onClick={() => go(nodeRoute(next.node))}>
                 <span>
-                  <small>Próxima data da Rota do Ano</small>
+                  <small>Próxima data da Roda do Ano</small>
                   <b>{next.node.title}</b>
                   <em>{when(next.date!, today)}</em>
                 </span>

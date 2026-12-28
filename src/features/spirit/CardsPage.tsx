@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Plus } from 'lucide-react'
+import { DeckStudies } from './StudyBoard'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import type { SpiritNode } from '@/domain/entities'
-import { isWritten, nodeRoute, nodeText, STUDY_STATE, subtree } from '@/domain/spirit'
+import { isWritten, nodeRoute, nodeText, subtree } from '@/domain/spirit'
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
@@ -14,7 +15,7 @@ import { Photo } from '../explore/PhotoField'
 import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
 import { NodeView, RecordList } from './NodeView'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
-import { Heading, Loading, NodeRow, StatePill, WRAP } from './ui'
+import { Heading, Loading, NodeRow, WRAP } from './ui'
 
 type Deck = 'taro' | 'cigano'
 type Part = { id: string; label: string }
@@ -170,53 +171,6 @@ function Methods({ deck, data, actions, onOpen }: { deck: Deck; data: SpiritData
       </ul>
       {!list.length && <p className="text-muted">Crie os métodos que você usa, próprios ou aprendidos, com o nome de cada posição.</p>}
       <RecordDialog draft={draft} data={data} actions={actions} onClose={() => setDraft(null)} />
-    </section>
-  )
-}
-
-function DeckStudies({ deck, data, actions, onOpen }: { deck: Deck; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void }) {
-  const [st, setSt] = useState('')
-  const [q, setQ] = useState('')
-  const items = [
-    { t: 'Cartas', xs: data.cards(deck) },
-    { t: deck === 'taro' ? 'Naipes e grupos' : 'Categorias e grupos', xs: data.of('capitulo', deck) },
-    { t: 'Métodos', xs: data.of('metodo', deck) },
-  ]
-  const every = items.flatMap((i) => i.xs)
-  const drawn = (n: SpiritNode) => data.records.filter((r) => r.kind === 'tiragem' && (r.nodeId === n.id || r.cards.some((c) => c.cardId === n.id))).length
-  return (
-    <section aria-label="Estudos">
-      <div className="sp-legend">
-        {Object.entries(STUDY_STATE).map(([k, s]) => (
-          <button key={k} type="button" className="chip" aria-pressed={st === k} onClick={() => setSt(st === k ? '' : k)}>
-            <i style={{ background: s.color }} aria-hidden /> {s.label} · {every.filter((x) => x.study === k).length}
-          </button>
-        ))}
-        <SearchBox className="tb-search ml-auto" label="Buscar nos estudos" value={q} onChange={setQ} />
-      </div>
-      {items.map(({ t, xs }) => {
-        const list = xs.filter((x) => (!st || x.study === st) && (!q.trim() || matchesQuery(x.title, q)))
-        const done = xs.filter((x) => x.study === 'estudado').length
-        return (
-          <section key={t} className="card" aria-label={t}>
-            <Heading title={t} count={`${done} de ${xs.length} estudados`} />
-            <ul className="sp-study-list">
-              {list.map((n) => (
-                <li key={n.id} className="sp-study-row">
-                  <button type="button" className="sp-study-name" onClick={() => onOpen(n)}>
-                    {n.title}
-                  </button>
-                  <span className="sp-study-info">
-                    {isWritten(n) && <small className="sp-tag is-on">com significado</small>}
-                    {drawn(n) > 0 && <small className="sp-tag is-on">{drawn(n)} no Livro das Sombras</small>}
-                    <StatePill label={`Estudo de ${n.title}`} value={n.study} options={STUDY_STATE} onChange={(v) => actions.patch(n, { study: v as SpiritNode['study'] })} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
     </section>
   )
 }

@@ -160,7 +160,7 @@ export const CIGANO = ['Cavaleiro', 'Trevo', 'Navio', 'Casa', 'Árvore', 'Nuvens
 
 /** `season`: 0 = equinócio de março, 1 = solstício de junho, 2 = equinócio de setembro, 3 = solstício de dezembro (Hemisfério Sul). `md`: data fixa. */
 export const SABAS: { name: string; season?: number; md?: string }[] = [
-  { name: 'Lughnasadh', md: '02-02' },
+  { name: 'Lughnasadh', md: '02-01' },
   { name: 'Mabon', season: 0 },
   { name: 'Samhain', md: '04-30' },
   { name: 'Yule', season: 1 },
@@ -170,7 +170,9 @@ export const SABAS: { name: string; season?: number; md?: string }[] = [
   { name: 'Litha', season: 3 },
 ]
 /** Os Esbás, na ordem dos meses: cada um é a Lua cheia do seu mês. */
-export const ESBAS = ['Lua de Feno', 'Lua de Milho', 'Lua da Colheita', 'Lua do Sangue', 'Lua Escura', 'Lua de Carvalho', 'Lua do Lobo', 'Lua da Tempestade', 'Lua Dourada', 'Lua dos Grãos', 'Lua da Lebre', 'Lua dos Prados']
+export const ESBAS = ['Lua do Feno', 'Lua do Milho', 'Lua da Colheita', 'Lua do Sangue', 'Lua Escura', 'Lua do Carvalho', 'Lua do Lobo', 'Lua da Tempestade', 'Lua do Arado', 'Lua dos Grãos', 'Lua da Lebre', 'Lua dos Prados']
+/** Os nomes com que nasceram: continuam na chave de cada uma, para nada se duplicar. */
+export const ESBA_KEYS = ['Lua de Feno', 'Lua de Milho', 'Lua da Colheita', 'Lua do Sangue', 'Lua Escura', 'Lua de Carvalho', 'Lua do Lobo', 'Lua da Tempestade', 'Lua Dourada', 'Lua dos Grãos', 'Lua da Lebre', 'Lua dos Prados']
 
 export type BookInfo = { book: SpiritBook; name: string; short: string; area: 'bruxaria' | 'pombagira'; part: 'grimorio' | 'sombras'; path: string; icon: string; c1: string; c2: string; paper: string }
 /** Os quatro livros: cada um com a sua cor, o seu papel e o seu símbolo. */

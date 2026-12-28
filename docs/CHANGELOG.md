@@ -1521,3 +1521,9 @@ SQL: `20270115000000_artistas.sql`.
 
 ## 28/12 (16) — Menu encolhido de Espiritualidade, Bruxaria e Estudos ✔
 Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava os ícones do menu geral; agora mostra os da parte em que ela está, com o nome ao parar a seta. A seta de cima volta ao menu geral.
+
+## 28/12 (17) — Roda do Ano nova e Estudos da Espiritualidade ✔
+- **Roda do Ano:** 20 cenas animadas (trocáveis por foto ou GIF), o próximo Sabá e o próximo Esbá, filtro, pagininha e folha em fichário com Significado (cápsulas), O plano (listas), Montar o ritual, Como foi e Outros anos. Tudo sem pauta.
+- Nomes novos das Luas e Lughnasadh em 1º de fevereiro (troca só o que não foi mudado por ela).
+- **Estudos** (Bruxaria, Pombagira, Tarô e Baralho Cigano): os dois livros na largura toda, Mapa, Cartões e Tabela, status Pendente, Estudando e Concluído, e tópicos para criar, editar e apagar.
+- Cada tópico tem um símbolo próprio, trocável por emoji ou por uma imagem enviada.

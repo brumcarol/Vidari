@@ -1410,3 +1410,9 @@ O botão mostra só o símbolo e o número; o texto continua no nome acessível 
 
 ## D341. Menus próprios encolhidos (28/12)
 `MenuRail` é o trilho de ícones comum aos menus de Espiritualidade, Bruxaria e Estudos. O botão do cabeçalho só aparece quando o menu geral está no lugar; ele troca o menu sem alargar.
+
+## D342. Roda do Ano em folhas (28/12)
+As cenas são SVG prontos em `public/cenas` e respeitam “movimento reduzido”. O significado mora em `meta.significado` da celebração; o plano, o ritual e o relato moram em `data` do registro do ano, sem tabela nova. `Binder` e `SheetBlocks` são a folha comum, para reutilizar nas cartas e nas propriedades. `spiritFixes` corrige a semente uma vez só, sem tocar no que ela mudou.
+
+## D343. Estudos e símbolos (28/12)
+`StudyBoard` serve aos livros e aos baralhos. O símbolo de fábrica vem do nome (`symbolFor`) e não é gravado; só a escolha dela vai para `icon`. “Precisa revisar” continua aparecendo onde já estava marcado, mas não é mais oferecido.

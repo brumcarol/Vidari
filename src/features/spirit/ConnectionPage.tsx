@@ -118,7 +118,7 @@ export function ConnectionPage() {
               <ul className="sp-celebs">
                 {celebrated.map((c) => (
                   <li key={c.node.id}>
-                    <button type="button" className={cn(c.rec?.done && 'is-done')} onClick={() => (c.rec ? go({ r: c.rec.id }) : void navigate({ ...nodeRoute(c.node), search: { p: c.node.id, ano: Number(year === 'tudo' ? today.slice(0, 4) : year) } } as never))}>
+                    <button type="button" className={cn(c.rec?.done && 'is-done')} onClick={() => void navigate({ ...nodeRoute(c.node), search: { p: c.node.id, ano: Number(year === 'tudo' ? today.slice(0, 4) : year) } } as never)}>
                       <b>{c.node.title}</b>
                       <small>{c.date ? dateWithWeekday(c.date) : 'sem data'}</small>
                       {c.rec?.done && <span>{recordText(c.rec) || 'Celebrado'}</span>}
@@ -133,7 +133,7 @@ export function ConnectionPage() {
               <ol className="sp-time">
                 {list.map((r) => (
                   <li key={r.id} className={cn(!r.done && 'is-plan')}>
-                    <button type="button" disabled={!r.rec} onClick={() => r.rec && (r.rec.kind === 'ano' ? go({ r: r.id }) : void navigate(recordRoute(r.rec, data.byId) as never))}>
+                    <button type="button" disabled={!r.rec} onClick={() => r.rec && void navigate(recordRoute(r.rec, data.byId) as never)}>
                       <small>{[dateWithWeekday(r.date), r.time, r.area ? AREA_NAME[r.area] : null, r.what].filter(Boolean).join(' · ')}</small>
                       <b>{r.title}</b>
                       {r.text && <span>{r.text}</span>}

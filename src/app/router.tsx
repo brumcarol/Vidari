@@ -97,7 +97,7 @@ const BinderPage = lazyRouteComponent(() => import('@/features/studies/Fichario'
 const StudyMaterialsPage = lazyRouteComponent(() => import('@/features/studies/Fichario'), 'MateriaisPage')
 const StudyCalendarPage = lazyRouteComponent(() => import('@/features/studies/pages'), 'StudyCalendarPage')
 
-// Espiritualidade (28/12): os quatro livros, as páginas e a Rota do Ano, cada parte baixada só quando abre
+// Espiritualidade (28/12): os quatro livros, as páginas e a Roda do Ano, cada parte baixada só quando abre
 const SpiritHome = lazyRouteComponent(() => import('@/features/spirit/SpiritHome'), 'SpiritHome')
 const WitchPage = lazyRouteComponent(() => import('@/features/spirit/TraditionPage'), 'WitchPage')
 const PombagiraPage = lazyRouteComponent(() => import('@/features/spirit/TraditionPage'), 'PombagiraPage')

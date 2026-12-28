@@ -1,3 +1,5 @@
+import { symbolFor } from '@/domain/topic-symbols'
+import { IconPicker } from '../studies/StudyIcons'
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, CalendarPlus, Check, CheckCheck, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
@@ -5,7 +7,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
 import { SPIRIT_FIELD_TYPES, SPIRIT_ORIGINS, type NoteBlock, type SpiritField, type SpiritNode, type SpiritRecord } from '@/domain/entities'
-import { AREA_NAME, areaOfBook, bookLabel, celebMeta, celebrationDate, DOUBT_STATUS, isWritten, KIND_LABEL, ORIGIN_LABEL, pathOf, PRACTICE_STATUS, RECORD_LABEL, SPIRIT_COLOR, STUDY_STATE } from '@/domain/spirit'
+import { AREA_NAME, areaOfBook, bookLabel, DOUBT_STATUS, isWritten, KIND_LABEL, ORIGIN_LABEL, pathOf, PRACTICE_STATUS, RECORD_LABEL, SPIRIT_COLOR, STUDY_STATE } from '@/domain/spirit'
 import { WEEKDAY_SHORT } from '@/domain/tasks'
 import { cn } from '@/lib/cn'
 import { dateFriendly, dateShort, todayISO, toISODateInTZ } from '@/lib/format'
@@ -20,7 +22,7 @@ import { RecordDialog, type RecordDraft } from './RecordDialog'
 import { AutoText, CatalogPick, FavHeart, FieldEditor, Glyph, Heading, Materials, NodePick, NodeRow, PHOTOS, recordText, Resources, StatePill } from './ui'
 
 const EMPTY: never[] = []
-export type ViewProps = { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void; recordId?: string; onRecord: (id: string | null) => void; year?: number; onYear?: (y: number) => void }
+export type ViewProps = { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void; recordId?: string; onRecord: (id: string | null) => void }
 
 /** Uma página, ficha, prática, carta, celebração… sempre o mesmo registro, com as partes que cada uma pede. */
 export function NodeView(props: ViewProps) {
@@ -76,7 +78,6 @@ export function NodeView(props: ViewProps) {
         </div>
       </header>
 
-      {n.kind === 'celebracao' && <Celebration {...props} onDraft={setDraft} />}
       {isPractice && <Practice n={n} data={data} actions={actions} onDraft={setDraft} onRecord={onRecord} />}
       {n.kind === 'metodo' && <Method n={n} data={data} actions={actions} onDraft={setDraft} onRecord={onRecord} />}
       {n.kind === 'fonte' && <Source n={n} actions={actions} />}
@@ -515,63 +516,6 @@ function Collected({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpe
 
 /* ---------- Celebração ---------- */
 
-function Celebration({ n, data, actions, year, onYear, onDraft, onRecord, onOpen }: ViewProps & { onDraft: (d: RecordDraft) => void }) {
-  const y = year ?? Number(todayISO().slice(0, 4))
-  const date = celebrationDate(n, y)
-  const m = celebMeta(n)
-  const rec = data.records.find((r) => r.kind === 'ano' && r.nodeId === n.id && r.year === y)
-  const years = [...new Set([y, ...data.records.filter((r) => r.kind === 'ano' && r.nodeId === n.id && r.year).map((r) => r.year!)])].sort((a, b) => b - a)
-  const practices = data.nodes.filter((x) => x.kind === 'pratica' && (rec?.nodeIds.includes(x.id) || (x.meta as PracticeWhen).celebrationIds?.includes(n.id)))
-  const done = data.records.filter((r) => r.kind === 'realizacao' && r.done && ((r.date && r.date === (rec?.date ?? date)) || (r.nodeIds.includes(n.id) && r.date?.startsWith(String(y)))))
-  const setDate = (v: string) => {
-    const dates = { ...(m.dates ?? {}) }
-    if (v) dates[String(y)] = v
-    else delete dates[String(y)]
-    actions.patch(n, { meta: { ...n.meta, dates } })
-  }
-  return (
-    <section aria-label={`Plano de ${y}`} className="sp-year">
-      <Heading title={`${m.group === 'esba' ? 'Esbá' : 'Sabá'} de ${y}`}>
-        <span className="sp-years" role="group" aria-label="Ano">
-          <button type="button" aria-label="Ano anterior" onClick={() => onYear?.(y - 1)}>
-            ‹
-          </button>
-          <b>{y}</b>
-          <button type="button" aria-label="Próximo ano" onClick={() => onYear?.(y + 1)}>
-            ›
-          </button>
-        </span>
-      </Heading>
-      <div className="sp-two">
-        <TextField label="Data neste ano" type="date" value={date ?? ''} onChange={(e) => setDate(e.target.value)} hint={m.dates?.[String(y)] ? <button type="button" className="link-btn" onClick={() => setDate('')}>Voltar para a data calculada</button> : m.month ? 'Lua cheia do mês, calculada (horário de Brasília).' : typeof m.season === 'number' ? 'Equinócio ou solstício, calculado.' : m.md ? 'Data tradicional no Hemisfério Sul.' : 'Escolha a data.'} />
-        <div className="field">
-          <span className="field-label">{rec ? (rec.done ? 'Celebrada' : 'Planejada') : 'Ainda sem plano'}</span>
-          <Button onClick={() => (rec ? onRecord(rec.id) : onDraft({ kind: 'ano', nodeId: n.id, area: 'bruxaria', year: y, date, title: n.title }))}>{rec ? 'Abrir o plano e o relato' : `Planejar ${y}`}</Button>
-        </div>
-      </div>
-      {rec && (typeof rec.data.intencao === 'string' || recordText(rec)) && <p className="sp-quote">{(rec.data.relato as string) || (rec.data.como as string) || (rec.data.intencao as string)}</p>}
-      {practices.length > 0 && (
-        <ul className="sp-list" aria-label="Práticas desta celebração">
-          {practices.map((x) => (
-            <NodeRow key={x.id} n={x} data={data} onOpen={onOpen} />
-          ))}
-        </ul>
-      )}
-      {done.length > 0 && <RecordList recs={done} onOpen={(r) => onRecord(r.id)} photos />}
-      {years.length > 1 && (
-        <p className="sp-dates">
-          Anos com registro:{' '}
-          {years.map((x) => (
-            <button key={x} type="button" className="link-btn" onClick={() => onYear?.(x)}>
-              {x}
-            </button>
-          ))}
-        </p>
-      )}
-    </section>
-  )
-}
-
 /* ---------- Estudo ---------- */
 
 function Study({ n, data, actions }: { n: SpiritNode; data: SpiritData; actions: SpiritActions }) {
@@ -645,11 +589,23 @@ function NodeForm({ n, data, actions, onClose }: { n: SpiritNode; data: SpiritDa
       <TextField label="Nome" value={title} maxLength={300} required onChange={(e) => setTitle(e.target.value)} />
       <TextField label="Subtítulo (opcional)" value={subtitle} maxLength={400} onChange={(e) => setSubtitle(e.target.value)} />
       <TextArea label="Descrição (opcional)" value={summary} maxLength={8000} onChange={(e) => setSummary(e.target.value)} />
-      <TextField label="Símbolo (um emoji, opcional)" value={icon} maxLength={40} onChange={(e) => setIcon(e.target.value)} />
+      <div className="flex items-center gap-3">
+        <IconPicker value={icon} label="Escolher o símbolo" onPick={(v) => setIcon(v ?? '')}>
+          <button type="button" className="sy-pick is-big" aria-label="Trocar o símbolo">
+            <Glyph name={icon || symbolFor(n.title)} />
+          </button>
+        </IconPicker>
+        <span className="text-sm text-muted">Símbolo: um emoji ou uma imagem sua</span>
+      </div>
       <PhotoField label={n.kind === 'capitulo' ? 'Imagem da abertura' : 'Imagem'} value={image} onChange={(v) => setImage(v.slice(-1))} folder={PHOTOS} max={2} />
       {tree && <SelectField label="Onde fica" value={parent} onChange={(e) => setParent(e.target.value)} options={[{ value: '', label: 'Na raiz do livro' }, ...places]} />}
       {n.kind === 'capitulo' && <SelectField label="Modelo das fichas novas" value={tpl} onChange={(e) => setTpl(e.target.value)} options={[{ value: '', label: 'Sem modelo' }, ...data.of('modelo', n.book).map((m) => ({ value: m.id, label: m.title }))]} />}
-      <div className="flex justify-end gap-2">
+      <div className="flex items-center justify-end gap-2">
+        {tree && (
+          <button type="button" className="icon-btn mr-auto" aria-label={`Apagar ${n.title}`} onClick={() => (actions.removeTree(n), onClose())}>
+            <Trash2 aria-hidden />
+          </button>
+        )}
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancelar
         </Button>

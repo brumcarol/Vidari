@@ -1,3 +1,4 @@
+import { GalleryImg, isGalleryIcon } from '@/data/iconGallery'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ExternalLink, Heart, Plus, ShoppingBag, Wallet, X } from 'lucide-react'
 import { Button, TagInput } from '@/design-system/components'
@@ -24,6 +25,7 @@ export const WRAP = 'mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 
 /** O símbolo de uma página: um emoji, um ícone do app ou nada. */
 export function Glyph({ name, className }: { name: string | null | undefined; className?: string }) {
   if (!name) return null
+  if (isGalleryIcon(name)) return <GalleryImg value={name} className={cn('sp-glyph-img', className)} />
   if (hasIcon(name)) return <Icon name={name} className={cn('sp-glyph', className)} />
   return (
     <span className={cn('sp-emoji', className)} aria-hidden>

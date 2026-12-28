@@ -2,14 +2,14 @@ import { Seasons } from 'astronomy-engine'
 import type { RoutineBlock, SpiritBook, SpiritField, SpiritKind, SpiritNode, SpiritRecord, SpiritStudy } from './entities'
 import { brtISO, nextPhaseAt } from '@/lib/moon'
 import { blocksToPlain, stableId } from './studies'
-import { ARCANOS_MAIORES, bookInfo, BOOKS, CAMPOS_CARTA, CAMPOS_CELEBRACAO, CAMPOS_CIGANO, CAMPOS_PROPRIEDADE, CIGANO, ESBAS, GRIMORIO_BRUXARIA, GRIMORIO_POMBAGIRA, makeFields, MODELOS_GRIMORIO, MODELOS_SOMBRAS, NAIPES, PROPRIEDADES, SABAS, SOMBRAS_BRUXARIA, SOMBRAS_POMBAGIRA, TIPOS, VALORES, type SeedChapter } from './spirit-catalog'
+import { ARCANOS_MAIORES, bookInfo, BOOKS, CAMPOS_CARTA, CAMPOS_CELEBRACAO, CAMPOS_CIGANO, CAMPOS_PROPRIEDADE, CIGANO, ESBA_KEYS, ESBAS, GRIMORIO_BRUXARIA, GRIMORIO_POMBAGIRA, makeFields, MODELOS_GRIMORIO, MODELOS_SOMBRAS, NAIPES, PROPRIEDADES, SABAS, SOMBRAS_BRUXARIA, SOMBRAS_POMBAGIRA, TIPOS, VALORES, type SeedChapter } from './spirit-catalog'
 
 export const SPIRIT_COLOR = '#9b3f96'
 export const SPIRIT_ROOT = '/pilares/espiritualidade'
 export const STUDY_STATE: Record<SpiritStudy, { label: string; color: string }> = {
-  nao_estudado: { label: 'Não estudado', color: '#8a8698' },
-  em_andamento: { label: 'Em andamento', color: '#4778d0' },
-  estudado: { label: 'Estudado', color: '#3f8f5a' },
+  nao_estudado: { label: 'Pendente', color: '#8a8698' },
+  em_andamento: { label: 'Estudando', color: '#6b4c9a' },
+  estudado: { label: 'Concluído', color: '#3f8f5a' },
   revisar: { label: 'Precisa revisar', color: '#b4466e' },
 }
 export const PRACTICE_STATUS: Record<string, { label: string; color: string }> = {
@@ -26,7 +26,7 @@ export const RECORD_LABEL: Record<SpiritRecord['kind'], string> = { realizacao: 
 export const AREA_NAME: Record<string, string> = { bruxaria: 'Bruxaria', pombagira: 'Pombagira', taro: 'Tarô', cigano: 'Baralho Cigano' }
 
 export const areaOfBook = (b: SpiritBook): string | null => bookInfo(b)?.area ?? (b === 'taro' || b === 'cigano' ? b : b === 'ano' ? 'bruxaria' : null)
-export const bookLabel = (b: SpiritBook) => bookInfo(b)?.name ?? { taro: 'Tarô', cigano: 'Baralho Cigano', ano: 'Rota do Ano', catalogo: 'Propriedades e práticas' }[b as 'taro']
+export const bookLabel = (b: SpiritBook) => bookInfo(b)?.name ?? { taro: 'Tarô', cigano: 'Baralho Cigano', ano: 'Roda do Ano', catalogo: 'Propriedades e práticas' }[b as 'taro']
 const PATH: Partial<Record<SpiritBook, string>> = { taro: `${SPIRIT_ROOT}/taro`, cigano: `${SPIRIT_ROOT}/baralho-cigano`, ano: `${SPIRIT_ROOT}/rota-do-ano`, catalogo: `${SPIRIT_ROOT}/propriedades` }
 /** O endereço de uma página ou ficha (sempre o registro original). */
 export const nodeRoute = (n: Pick<SpiritNode, 'id' | 'book' | 'kind'>) => ({ to: bookInfo(n.book)?.path ?? PATH[n.book]!, search: n.kind === 'livro' ? {} : { p: n.id } })
@@ -159,7 +159,7 @@ export const celebrationsOn = (nodes: SpiritNode[], iso: string) => nodes.filter
 
 /* ---------- Estrutura inicial ---------- */
 
-export const SPIRIT_SEED = 1
+export const SPIRIT_SEED = 2
 type NodeRow = Omit<SpiritNode, 'createdAt' | 'updatedAt'>
 const blank = { subtitle: null, summary: null, icon: null, color: null, image: null, look: {}, blocks: [], plain: null, fields: [], templateId: null, propertyIds: [], typeId: null, status: null, study: 'nao_estudado' as const, studyBlocks: [], resources: [], materials: [], meta: {}, favorite: false, position: 0 }
 /** Uma página nova, com tudo vazio. */
@@ -211,10 +211,21 @@ export function spiritSeed(owner: string): NodeRow[] {
   })
   const deck = add('cigano:cartas', { book: 'cigano', kind: 'capitulo', title: 'Cartas', position: 0 })
   CIGANO.forEach((t, i) => add(`cigano:${i + 1}`, { book: 'cigano', kind: 'carta', title: t, parentId: deck, position: i, fields: makeFields(CAMPOS_CIGANO), meta: { n: i + 1 } }))
-  // Rota do Ano
+  // Roda do Ano
   SABAS.forEach((s, i) => add(`saba:${s.name}`, { book: 'ano', kind: 'celebracao', title: s.name, position: i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'saba', ...(s.season !== undefined ? { season: s.season } : {}), ...(s.md ? { md: s.md } : {}) } }))
-  ESBAS.forEach((t, i) => add(`esba:${t}`, { book: 'ano', kind: 'celebracao', title: t, position: 100 + i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'esba', month: i + 1 } }))
+  ESBAS.forEach((t, i) => add(`esba:${ESBA_KEYS[i]}`, { book: 'ano', kind: 'celebracao', title: t, position: 100 + i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'esba', month: i + 1 } }))
   return out
+}
+
+/** Versão 2 (28/12): os nomes das Luas e a data de Lughnasadh corrigidos, só onde ela não mudou. */
+export function spiritFixes(nodes: SpiritNode[]): { id: string; patch: Partial<SpiritNode> }[] {
+  return nodes.flatMap((n): { id: string; patch: Partial<SpiritNode> }[] => {
+    if (n.deletedAt) return []
+    const i = ESBA_KEYS.findIndex((k) => n.builtinKey === `esba:${k}`)
+    if (i >= 0 && n.title === ESBA_KEYS[i] && ESBAS[i] !== n.title) return [{ id: n.id, patch: { title: ESBAS[i]! } }]
+    if (n.builtinKey === 'saba:Lughnasadh' && n.meta.md === '02-02') return [{ id: n.id, patch: { meta: { ...n.meta, md: '02-01' } } }]
+    return []
+  })
 }
 
 /* ---------- Rotinas ---------- */

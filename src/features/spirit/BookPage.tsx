@@ -567,7 +567,7 @@ function Mirror({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpen: 
       : shows === 'propriedade'
         ? data.of('propriedade').map((x) => ({ n: x }))
         : (data.kids.get(`raiz:${shows}`) ?? []).filter((x) => x.kind === 'capitulo').map((x) => ({ n: x, sub: `${subtree(x.id, data.kids).filter((k) => k.kind === 'carta').length} cartas` }))
-  const where = shows === 'saba' || shows === 'esba' ? 'Rota do Ano' : shows === 'propriedade' ? 'Propriedades e práticas' : shows === 'taro' ? 'Tarô' : 'Baralho Cigano'
+  const where = shows === 'saba' || shows === 'esba' ? 'Roda do Ano' : shows === 'propriedade' ? 'Propriedades e práticas' : shows === 'taro' ? 'Tarô' : 'Baralho Cigano'
   return (
     <section aria-label={`De ${where}`}>
       <Heading title={where} count={list.length} />

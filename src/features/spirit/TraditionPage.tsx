@@ -1,25 +1,24 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Segmented, TextField } from '@/design-system/components'
 import { useCollection, useRemove, useUpdate } from '@/data/hooks'
-import type { RoutineBlock, SpiritBook, SpiritNode } from '@/domain/entities'
+import type { RoutineBlock, SpiritNode } from '@/domain/entities'
 import { routineAppliesOn, useToggleRoutine } from '@/domain/day'
 import { describeRoutine } from '@/domain/routine'
-import { fullMoonPatch, isWritten, nodeRoute, nodeText, pathOf, PRACTICE_STATUS, recordRoute, STUDY_STATE, subtree, type FullMoonPlan } from '@/domain/spirit'
+import { fullMoonPatch, nodeRoute, PRACTICE_STATUS, recordRoute, type FullMoonPlan } from '@/domain/spirit'
 import { addDaysISO, dateFriendly, dateWithWeekday, todayISO } from '@/lib/format'
-import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { ViewTabs } from '../common/PageViews'
-import { SearchBox } from '../common/SearchBox'
 import { usePreference } from '../prefs/usePreference'
 import { RoutineDialog } from '../routine/RoutineDialog'
-import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
-import { RecordList, usePracticesOf } from './NodeView'
+import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritData } from './data'
+import { RecordList } from './NodeView'
+import { BookStudies } from './StudyBoard'
 import { Shelf } from './SpiritHome'
 import { SpiritLibrary } from './SpiritLibrary'
-import { Glyph, Heading, Loading, NodeRow, StatePill, WRAP } from './ui'
+import { Heading, Loading, NodeRow, WRAP } from './ui'
 
 const EMPTY: never[] = []
 type Area = 'bruxaria' | 'pombagira'
@@ -46,7 +45,7 @@ function TraditionPage({ area }: { area: Area }) {
         {data.loading ? (
           <Loading data={data} />
         ) : part === 'estudos' ? (
-          <Studies book={`${area}-grimorio`} data={data} actions={actions} onOpen={open} />
+          <BookStudies area={area} data={data} actions={actions} onOpen={open} />
         ) : part === 'biblioteca' ? (
           <SpiritLibrary area={area} data={data} />
         ) : part === 'rotina' ? (
@@ -98,82 +97,6 @@ function Start({ area, data, onOpen }: { area: Area; data: SpiritData; onOpen: (
         </section>
       </div>
     </>
-  )
-}
-
-/* ---------- Estudos ---------- */
-
-type StudyItem = { n: SpiritNode; depth: number }
-/** Os mesmos assuntos do Grimório, com o andamento de cada um. */
-function Studies({ book, data, actions, onOpen }: { book: SpiritBook; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void }) {
-  const [q, setQ] = useState('')
-  const [st, setSt] = useState('')
-  const [open, setOpen] = useState<Set<string>>(new Set())
-  const practices = usePracticesOf(data)
-  const roots = (data.kids.get(`raiz:${book}`) ?? []).filter((n) => n.kind === 'capitulo' || n.kind === 'pagina' || n.kind === 'ficha')
-  const filtering = !!(q.trim() || st)
-  const flat = (id: string, depth: number): StudyItem[] => (data.kids.get(id) ?? []).filter((x) => x.kind !== 'modelo').flatMap((x) => [{ n: x, depth }, ...flat(x.id, depth + 1)])
-  const everything = roots.flatMap((r) => [r, ...subtree(r.id, data.kids)])
-  const total = (s: string) => everything.filter((x) => x.study === s).length
-  const row = ({ n, depth }: StudyItem) => (
-    <li key={n.id} className="sp-study-row" style={{ paddingLeft: `${0.5 + depth * 1.1}rem` }}>
-      <button type="button" className="sp-study-name" onClick={() => onOpen(n)}>
-        <Glyph name={n.icon} /> {n.title}
-        {filtering && <small> {pathOf(n, data.byId).map((x) => x.title).join(' › ')}</small>}
-      </button>
-      <span className="sp-study-info">
-        {isWritten(n) && <small className="sp-tag is-on">registrado</small>}
-        {practices(n.id) > 0 && <small className="sp-tag is-on">{practices(n.id)} práticas</small>}
-        {n.resources.length > 0 && <small className="sp-tag">{n.resources.length} recursos</small>}
-        <StatePill label={`Estudo de ${n.title}`} value={n.study} options={STUDY_STATE} onChange={(v) => actions.patch(n, { study: v as SpiritNode['study'] })} />
-      </span>
-    </li>
-  )
-  return (
-    <section aria-label="Estudos">
-      <div className="sp-legend">
-        {Object.entries(STUDY_STATE).map(([k, s]) => (
-          <button key={k} type="button" className="chip" aria-pressed={st === k} onClick={() => setSt(st === k ? '' : k)}>
-            <i style={{ background: s.color }} aria-hidden /> {s.label} · {total(k)}
-          </button>
-        ))}
-        <SearchBox className="tb-search ml-auto" label="Buscar nos estudos" value={q} onChange={setQ} />
-      </div>
-      {filtering ? (
-        <ul className="sp-study-list card">
-          {everything.filter((n) => (!st || n.study === st) && (!q.trim() || matchesQuery(nodeText(n), q))).map((n) => row({ n, depth: 0 }))}
-        </ul>
-      ) : (
-        roots.map((r) => {
-          const items = flat(r.id, 0)
-          const all = [r, ...items.map((i) => i.n)]
-          const done = all.filter((x) => x.study === 'estudado').length
-          const on = open.has(r.id)
-          return (
-            <section key={r.id} className="sp-study-ch card" aria-label={r.title}>
-              <header>
-                <button type="button" className="sp-study-t" aria-expanded={on} onClick={() => setOpen((s) => { const x = new Set(s); if (on) x.delete(r.id); else x.add(r.id); return x })}>
-                  {on ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />} <Glyph name={r.icon} /> <b>{r.title}</b>
-                </button>
-                <span className="sp-bar" role="img" aria-label={`${done} de ${all.length} estudados`}>
-                  <i style={{ width: `${(done / all.length) * 100}%` }} />
-                </span>
-                <small>
-                  {done}/{all.length}
-                </small>
-              </header>
-              {on && (
-                <ul className="sp-study-list">
-                  {row({ n: r, depth: 0 })}
-                  {items.map((i) => row({ ...i, depth: i.depth + 1 }))}
-                </ul>
-              )}
-            </section>
-          )
-        })
-      )}
-      {!roots.length && <p className="text-muted">Os capítulos do Grimório aparecem aqui para estudar.</p>}
-    </section>
   )
 }
 
