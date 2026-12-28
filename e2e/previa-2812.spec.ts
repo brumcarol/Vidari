@@ -8,7 +8,7 @@ const seed = async (page: import('@playwright/test').Page) => {
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())
     const base = () => ({ id: crypto.randomUUID(), createdAt: at, updatedAt: at, deletedAt: null, position: 0 })
     const book = (title: string, x: object) => ({ ...base(), title, status: 'lido', pages: 300, genreIds: [], quotes: [], readingLog: [], shelfPose: 'em_pe', favorite: false, spine: {}, ...x })
-    localStorage.setItem('vidari:dev:books', JSON.stringify([book('Livro lido (teste)', { finishedOn: day }), book('Livro aberto (teste)', { status: 'lendo', startedOn: day, currentPage: 10 })]))
+    localStorage.setItem('vidari:dev:books', JSON.stringify([book('Livro lido (teste)', { finishedOn: day, quotes: [{ id: 'q1', text: 'Uma frase bonita (teste)', page: '12' }] }), book('Livro aberto (teste)', { status: 'lendo', startedOn: day, currentPage: 10 })]))
     const r = (title: string, startTime: string | null) => ({ ...base(), title, startTime, endTime: null, frequency: 'diario', weekdays: [], monthDays: [], target: null, exdates: [], spacedWeeks: null, active: true, steps: [] })
     localStorage.setItem('vidari:dev:routine_blocks', JSON.stringify([r('Café (teste)', '08:00'), r('Regar (teste)', null)]))
   })
@@ -19,6 +19,8 @@ test('Diário de leitura: a estante do mês e a do ano têm os livros em pé e a
   await page.goto('/palavras/diario-de-leitura')
   const mes = page.getByRole('region', { name: 'Estante do mês' })
   await expect(page.getByRole('region', { name: 'Estante do ano' }).getByRole('button', { name: 'Abrir Livro lido (teste)' })).toBeVisible()
+  // as frases dos livros ficam aqui, e não mais na Biblioteca
+  await expect(page.getByRole('region', { name: 'Citações guardadas' })).toContainText('Uma frase bonita (teste)')
   await mes.getByRole('button', { name: 'Abrir Livro lido (teste)' }).click()
   await expect(page).toHaveURL(/livro=/)
   const panel = page.getByRole('tabpanel', { name: 'Avaliação' })

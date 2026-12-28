@@ -9,12 +9,10 @@ import { topGenresOf } from '@/domain/genres'
 import { sagaBooks, sagaStatus } from '@/domain/sagas'
 import { fmtRating } from '@/domain/watch'
 import { dateShort, todayISO } from '@/lib/format'
-import { cn } from '@/lib/cn'
 import { newId } from '@/lib/id'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { Poster, Stars } from '../watch/parts'
-import { dayIndex } from '../watch/WatchPage'
 import { DrawButton } from '../draw/DrawDialog'
 import { PeekPencil } from '../calendar/ItemPencil'
 import { HubPanel, PanelEmpty, PanelNums, WaitRail } from '../common/HubPanel'
@@ -45,10 +43,6 @@ export function LibraryPage() {
   const read = books.filter((b) => b.status === 'lido').sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
   const last = read.filter((b) => b.rating).slice(0, 12)
   const shelf = read.slice(0, 14)
-  const quotes = books
-    .flatMap((b) => b.quotes.filter((q) => q.text.trim()).map((q) => ({ b, q })))
-    .sort((x, y) => y.b.updatedAt.localeCompare(x.b.updatedAt))
-    .slice(0, 12)
   const open = (b: Book) => void navigate({ to: '/biblioteca/livros', search: { b: b.id } })
 
   const info = {
@@ -82,13 +76,6 @@ export function LibraryPage() {
               ),
               body: shelf.length ? <ShelfBit books={shelf} onOpen={open} /> : <PanelEmpty>Os livros lidos aparecem aqui na prateleira.</PanelEmpty>,
             },
-            {
-              id: 'citacoes',
-              title: 'Citações guardadas',
-              w: 1.75,
-              fit: true,
-              body: <Quotes quotes={quotes} today={today} onOpen={open} />,
-            },
             { id: 'meta', title: `Meta de ${year}`, label: 'Meta de leitura do ano', w: 1.25, fit: true, bare: 'hero', body: <ReadingGoal year={year} books={ys.done} done={ys.lidos} pages={ys.paginas} media={ys.media} /> },
             {
               id: 'ultimos',
@@ -114,7 +101,7 @@ export function LibraryPage() {
             {
               id: 'avaliar',
               title: 'Para avaliar',
-              w: 1.25,
+              size: 'g',
               fit: true,
               action: (
                 <Link to={"/biblioteca/diario-de-leitura" as never} search={{ parte: "avaliacoes" } as never} className="text-brand">
@@ -256,33 +243,6 @@ function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen
             ))}
           </ul>
         )}
-      </div>
-    </div>
-  )
-}
-
-/** Uma citação de cada vez, grande; a do dia primeiro, e “outra” passa para a próxima. */
-function Quotes({ quotes, today, onOpen }: { quotes: { b: Book; q: Book['quotes'][number] }[]; today: string; onOpen: (b: Book) => void }) {
-  const [step, setStep] = useState(0)
-  if (!quotes.length)
-    return <PanelEmpty>As frases que você guardar na página de cada livro aparecem aqui.</PanelEmpty>
-  const { b, q } = quotes[(dayIndex(today, quotes.length) + step) % quotes.length]!
-  return (
-    <div className="big-quote">
-      <button type="button" className="bq-cover" onClick={() => onOpen(b)} aria-label={`Abrir ${b.title}`}>
-        <HardBook book={b} />
-      </button>
-      <div>
-        <p>Frase que você guardou de {b.title}</p>
-        <blockquote className={cn(q.text.length > 160 && 'is-long')}>“{q.text}”</blockquote>
-        <p>
-          {q.page ? <span>página {q.page}</span> : null}
-          {quotes.length > 1 && (
-            <button type="button" onClick={() => setStep((n) => n + 1)}>
-              ver outra frase ›
-            </button>
-          )}
-        </p>
       </div>
     </div>
   )

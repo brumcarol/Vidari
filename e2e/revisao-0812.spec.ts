@@ -179,14 +179,20 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), l�
   await expect(fav).toBeVisible()
 
   for (const [path, names] of [
-    ['/biblioteca', ['Lendo agora', 'Meta de leitura do ano', 'Estante', 'Últimos lidos', 'Citações guardadas', 'Para avaliar']],
+    ['/biblioteca', ['Lendo agora', 'Meta de leitura do ano', 'Estante', 'Últimos lidos', 'Para avaliar']],
+    ['/palavras/diario-de-leitura', ['Citações guardadas']],
     ['/ouvir', ['Tocados há pouco', 'Favoritos', 'Ambiente do momento', 'Playlists', 'Frequências por intenção']],
-    ['/explorar', ['Próximas visitas', 'Últimos visitados', 'Para avaliar', 'Quero conhecer']],
+    ['/explorar', ['Próximas visitas', 'Quero conhecer', 'Por onde andei']],
     ['/pilares/espiritualidade', ['Lua de hoje', 'Próximas datas do calendário espiritual', 'Práticas da semana', 'Atalhos']],
   ] as const) {
     await page.goto(path)
     for (const name of names) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
   }
+  // Explorar: em Todos estes dois já aparecem em cima; nos outros filtros são blocos
+  await page.goto('/explorar')
+  await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Visitado/ }).click()
+  for (const name of ['Últimos visitados', 'Para avaliar']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+  await page.goto('/pilares/espiritualidade')
   await page.getByRole('region', { name: 'Atalhos', exact: true }).getByRole('link', { name: 'Pombagira' }).click()
   await expect(page).toHaveURL(/pombagira/)
 })

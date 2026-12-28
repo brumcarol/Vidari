@@ -22,6 +22,7 @@ import { BookDiaryPage, firstPage, LAST_PAGE } from './BookSpread'
 import type { ReadingPart, ReadingSearch } from './search'
 import { Poster, Stars } from '../watch/parts'
 import { Piles } from './Piles'
+import { SavedQuotes } from './SavedQuotes'
 import { activityDates, quotesOf } from './data'
 import { QUOTE_FIELDS } from './BookArea'
 import { EntryDialog as QuoteDialog } from '../watch/EntryDialog'
@@ -182,6 +183,7 @@ function Home({ d, part, onPart }: { d: D; part?: ReadingPart; onPart: (p: Readi
       </button>
       <NowReading d={d} onOpen={toBook} />
       <Piles d={d} onOpen={toBook} />
+      <SavedQuotes d={d} onOpen={toBook} />
       <section className="flex flex-col gap-4" aria-label="Minhas leituras">
         <ToolbarTop tabs={<ViewTabs options={HOME_VIEWS} enabled={enabled} value={cur} onChange={(v) => onPart(PART_BY[v])} label="Jeito de ver as leituras" />}>
           {(cur === 'covers' || cur === 'hardbook') && <SearchBox className="tb-search" label="Buscar nas leituras" value={f.q} onChange={f.setQ} />}

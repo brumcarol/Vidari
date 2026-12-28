@@ -1305,3 +1305,6 @@ A Evolução (`treinos-evolucao`) usa os mesmos `body_checkins` do Progresso, en
 
 ## D306. Personalizar divisórias e cadernos (28/12)
 Tópico: ícone e cor em `info` (sem SQL). Categoria: `icon`/`color` (idioma: `meta.flag`). Áreas e níveis, que não são de tabela nenhuma: preferência `estudos-divisorias`. O menu encolhido fica na preferência `fichario-menu`, só no computador (no tablet e no celular ele já é uma gaveta).
+
+## D307. Respostas dela (28/12)
+Sem cartão “Avisos” nas Configurações. Citações guardadas no Diário de leitura (`reading/SavedQuotes.tsx`). Sem avaliação escrita para sons, ambientes e frequências. Boneca dos exercícios aprovada.

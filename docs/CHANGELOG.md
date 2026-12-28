@@ -1442,3 +1442,4 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Estudos: divisórias menores; os tópicos são cadernos dentro da pasta; o lápis muda nome, ícone e cor de divisórias e cadernos; o menu do Fichário encolhe.
 - Diário de leitura: a pilha virou a Estante do mês e a do ano, com os livros em pé. O caderno cresce enquanto escreve e o lado de escrever ficou mais largo.
 - Músicas: na Biblioteca, cada música é um disquinho com a capa do álbum no meio, que gira.
+- Citações guardadas: saíram da Biblioteca e ficam no Diário de leitura (também as frases dos registros do dia a dia).
