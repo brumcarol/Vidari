@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Play } from 'lucide-react'
+import { dayIndex } from '@/lib/dayIndex'
+import { statusPatch } from '@/domain/watch'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -66,7 +68,7 @@ export function WatchPage() {
           pageLabel="Assistir"
           tools={<DrawButton kind="filme" />}
           blocks={[
-            { id: 'continuar', title: 'Continuar assistindo', size: 'g', fit: true, bare: 'hero', body: <NowPlaying list={[...watching, ...watchingFilms]} today={today} onOpen={open} /> },
+            { id: 'continuar', title: 'Continuar assistindo', size: 'g', fit: true, bare: 'hero', body: <NowPlaying list={[...watching, ...watchingFilms]} suggest={picks[0]} today={today} onOpen={open} /> },
             {
               id: 'ultimos',
               title: 'Últimos que vi',
@@ -173,10 +175,33 @@ export function WatchPage() {
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 
 /** A sala de cinema (23/12): o que ela vê agora na tela grande, com o próximo episódio a um toque; o resto em andamento ao lado. */
-function NowPlaying({ list, today, onOpen }: { list: Title[]; today: string; onOpen: (t: Title) => void }) {
+function NowPlaying({ list, suggest, today, onOpen }: { list: Title[]; /** nada em andamento: um da lista dela, que muda a cada dia */ suggest?: Title; today: string; onOpen: (t: Title) => void }) {
   const update = useUpdate('titles')
   const { stopOf } = useWatchStops()
   const first = list[0]
+  if (!first && suggest)
+    return (
+      <div className="cine">
+        <div className="esh-go is-cine">
+          <span className="esh-go-pic" aria-hidden>
+            <Poster src={suggest.poster} title={suggest.title} />
+          </span>
+          <div>
+            <small>Da sua lista, para começar</small>
+            <h2>{suggest.title}</h2>
+            <p>{[suggest.kind === 'serie' ? 'Série' : 'Filme', suggest.year, suggest.platform].filter(Boolean).join(' · ')}</p>
+            <div className="cine-acts">
+              <button type="button" className="cine-btn" onClick={() => update.mutate({ id: suggest.id, patch: statusPatch(suggest, 'assistindo', today) })}>
+                <Play aria-hidden /> Começar a ver
+              </button>
+              <button type="button" className="cine-btn is-line" onClick={() => onOpen(suggest)} aria-label={`Abrir ${suggest.title}`}>
+                Abrir
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
   if (!first)
     return (
       <div className="cine is-empty">
@@ -355,9 +380,3 @@ function PosterRail({ label, list, onOpen, sub }: { label: string; list: Title[]
   )
 }
 
-/** Um número do dia (sempre o mesmo no mesmo dia): para a sugestão de hoje mudar só de um dia para o outro. */
-export function dayIndex(today: string, n: number) {
-  let h = 0
-  for (const c of today) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return h % n
-}

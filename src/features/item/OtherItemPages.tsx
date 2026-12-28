@@ -22,6 +22,8 @@ import { FavStar } from '../common/FavStar'
 import { useWishCats } from '../wishlist/useWishCats'
 import { useWishes } from '../wishlist/useWishes'
 import { WishBuyDialog } from '../wishlist/WishBuyDialog'
+import { SaveUp } from '../wishlist/SaveUp'
+import { WorthIt } from '../wishlist/WorthIt'
 import { wishTarget } from '../reviews/ReviewsHub'
 import { cn } from '@/lib/cn'
 import { Photo } from '../explore/PhotoField'
@@ -170,6 +172,8 @@ export function WishPage({ id }: { id: string }) {
                 ))}
               </ol>
             </Panel>
+            <SaveUp wish={item} />
+            <WorthIt wish={item} onWrite={() => setWriter(wishTarget(item))} />
             <SpentHere me={{ type: 'desejo', id: item.id }} />
             {(item.status === 'comprado' || review) && (
               <ReviewMini review={review} onAll={review?.status === 'feita' ? () => void navigate({ to: '/ver/$tipo/$id', params: { tipo: 'avaliacao', id: review.id } } as never) : undefined} onWrite={() => setWriter(wishTarget(item))} />

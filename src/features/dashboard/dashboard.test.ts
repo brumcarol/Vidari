@@ -39,15 +39,17 @@ describe('arrumações da página principal', () => {
     expect(describeWhen({ days: [0] })).toBe('aos domingos')
     expect(describeWhen({ days: [3] })).toBe('às quartas')
   })
-  it('até ela mexer, a Principal tem os 12 blocos novos e as outras arrumações continuam na lista', () => {
+  it('até ela mexer, a Principal tem os blocos novos e as outras arrumações continuam na lista', () => {
     const old = [{ id: 'principal', name: 'Principal', blocks: [{ id: 'musica', w: 1, h: 2 }] }, { id: 'n', name: 'Noite', when: { from: 18, to: 5 }, blocks: [] }]
     const list = homeArrangements({ arrangements: old })
     expect(list.map((x) => x.id)).toEqual(['principal', 'n'])
     expect(list[0]!.blocks.map((b) => b.id)).toEqual(DEFAULT_BLOCKS)
-    expect(DEFAULT_BLOCKS).toHaveLength(12)
+    expect(DEFAULT_BLOCKS).toHaveLength(10)
     expect(list[0]!.blocks.every((b) => b.h === 0)).toBe(true)
-    expect(homeArrangements({ arrangements: old, home27: true })).toBe(old)
+    expect(homeArrangements({ arrangements: old, home27: true, home28: true })).toBe(old)
+    const had = homeArrangements({ home27: true, arrangements: [{ id: 'principal', name: 'Principal', blocks: [{ id: 'rotina', w: 1, h: 1 }, { id: 'x:serie', w: 1, h: 0 }, { id: 'x:contas', w: 1, h: 0 }, { id: 'x:lendo', w: 1, h: 0 }] }] })
+    expect(had[0]!.blocks.map((b) => b.id)).toEqual(['rotina', 'x:continuar', 'x:contas', 'x:neste-dia'])
   })
-  it('na lista de blocos só ficam os 12, o Meu ano em livros e os seis de antes', () =>
+  it('na lista de blocos só ficam os da página, o Meu ano em livros e os seis de antes', () =>
     expect(HOME_LIST.map((b) => b.id).filter((id) => !DEFAULT_BLOCKS.includes(id))).toEqual(['x:ano-leitura', 'rotina', 'habitos', 'pendencias', 'casa', 'refeicoes', 'minicalendario']))
 })

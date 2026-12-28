@@ -1,3 +1,4 @@
+import { ToStudyButton } from '../links/ToStudy'
 import { useMemo, useRef, useState } from 'react'
 import { Heart, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
@@ -134,6 +135,7 @@ export function ReadingDiary({ book, patch, openNew, onOpenedNew }: { book: Book
 }
 
 export function EntryView({ e, pct, onEdit, onRemove }: { e: ReadingEntry; pct: number | null; onEdit: () => void; onRemove: () => void }) {
+  const book = useCollection('books').data?.find((b) => b.id === e.bookId)
   return (
     <li className="rd-item">
       <div className="rd-when">
@@ -191,6 +193,7 @@ export function EntryView({ e, pct, onEdit, onRemove }: { e: ReadingEntry; pct: 
       )}
       {!e.body && !e.feelings.length && !e.liked && !e.disliked && !e.reflections && !e.quotes.length && !e.photos.length && <p className="rd-body text-muted">Entrada curtinha, só com a página.</p>}
       <div className="rd-actions">
+        <ToStudyButton compact quote={!e.body && e.quotes.length > 0} text={e.body?.trim() || e.reflections?.trim() || e.quotes.map((q) => q.text).join('\n')} source={[book?.title, longDate(e.date)].filter(Boolean).join(', ')} from={{ type: 'livro', id: e.bookId }} />
         <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar a entrada de ${longDate(e.date)}`} onClick={onEdit}>
           <Pencil aria-hidden />
         </button>

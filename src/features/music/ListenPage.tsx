@@ -15,6 +15,8 @@ import { Stars } from '../watch/parts'
 import { AMBIENT_SOUNDS, colorOfName, SOUND_GROUP_COLORS } from './ambient'
 import { Disc } from './Disc'
 import { FREQ_CATEGORIES, FREQ_COLORS } from './frequencies'
+import { useWeather } from '../weather/useWeather'
+import { skyKind, type Weather } from '@/domain/weather'
 import { MIX_MOODS, mixMood, type Mix, type MixMood } from './mixes'
 import { useSoundCounts } from './SoundsPage'
 import { useMusic, type PlayRef } from './store'
@@ -36,9 +38,12 @@ export function ListenPage() {
   const favLinks = links.filter((l) => l.favorite)
   const favTracks = tracks.filter((t) => t.favorite).slice(0, 8)
   const moment = momentMood(hourInBrasilia())
-  const forNow = [...mixes.filter((m) => mixMood(m) === moment.mood)].sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite)).slice(0, 4)
-  const recentItems = recent
-    .map((r): RecentItem | null => {
+  // o céu de agora escolhe junto com a hora (28/12): chovendo, os de chuva; frio, os de fogo e cabana
+  const { weather } = useWeather()
+  const sky = skySound(weather)
+  const fits = (m: Mix) => !!sky && sky.re.test(`${m.id} ${m.name}`)
+  const forNow = mixes.filter((m) => fits(m) || mixMood(m) === moment.mood).sort((a, b) => Number(fits(b)) - Number(fits(a)) || Number(!!b.favorite) - Number(!!a.favorite)).slice(0, 4)
+  const toItem = (r: string): RecentItem | null => {
       const [kind, id] = r.split(':')
       if (kind === 'mix') {
         const m = mixes.find((x) => x.id === id)
@@ -57,8 +62,10 @@ export function ListenPage() {
       }
       const l = links.find((x) => x.id === id)
       return l ? { key: r, glyph: <ListMusic />, label: l.name, sub: 'Playlist', on, act, cover: l.cover, see: { tipo: 'playlist', id: l.id }, color: colorOfName(l.name) } : null
-    })
-    .filter((x) => x !== null)
+    }
+  const recentItems = recent.map(toItem).filter((x) => x !== null)
+  // nada tocou ainda: um favorito dela ou o ambiente que combina com agora
+  const start = [favLinks[0] && `link:${favLinks[0].id}`, favTracks[0] && `track:${favTracks[0].id}`, links[0] && `link:${links[0].id}`, forNow[0] && `mix:${forNow[0].id}`].filter((x): x is string => !!x).map(toItem).filter((x) => x !== null)
   return (
     <>
       <PageHeader page={page} />
@@ -89,7 +96,7 @@ export function ListenPage() {
             pageLabel="Ouvir"
             tools={<DrawButton kind="musica" />}
             blocks={[
-              { id: 'denovo', title: 'Tocar de novo', label: 'Tocados há pouco', size: 'g', fit: true, bare: 'hero', body: <Turntable items={recentItems} /> },
+              { id: 'denovo', title: 'Tocar de novo', label: 'Tocados há pouco', size: 'g', fit: true, bare: 'hero', body: <Turntable items={recentItems.length ? recentItems : start} fresh={!recentItems.length} /> },
               {
                 id: 'momento',
                 title: 'Para agora',
@@ -99,7 +106,7 @@ export function ListenPage() {
                 bare: true,
                 action: (
                   <span className="text-sm text-muted">
-                    {moment.when}: {MIX_MOODS.find((x) => x.key === moment.mood)!.label.toLowerCase()}
+                    {moment.when}{sky ? `, ${sky.label}` : ''}: {MIX_MOODS.find((x) => x.key === moment.mood)!.label.toLowerCase()}
                   </span>
                 ),
                 body: (
@@ -204,7 +211,7 @@ function mixColor(m: Pick<Mix, 'sounds' | 'name'>) {
 }
 
 /** A vitrola (23/12): o último que tocou, pronto para tocar de novo; os outros de há pouco embaixo. */
-function Turntable({ items }: { items: RecentItem[] }) {
+function Turntable({ items, fresh }: { items: RecentItem[]; fresh?: boolean }) {
   const peek = usePeek((x) => x.open)
   const first = items[0]
   const fromCover = useCoverColor(first?.cover)
@@ -212,7 +219,7 @@ function Turntable({ items }: { items: RecentItem[] }) {
     <div className="vinyl" style={{ '--vc': fromCover ?? first?.color ?? '#24687a' } as React.CSSProperties}>
       <Disc cover={first?.cover} color={first?.color ?? '#24687a'} glyph={first?.glyph ?? <Music />} spin={first?.on} />
       <div className="vinyl-tx">
-        <small>Tocar de novo</small>
+        <small>{fresh && items.length ? 'Para começar' : 'Tocar de novo'}</small>
         <h3>{first?.label ?? 'Nada tocou ainda'}</h3>
         {first ? <p>{first.sub}</p> : <p>O que você tocar (ambientes, músicas, álbuns e playlists) aparece aqui para tocar de novo com um toque.</p>}
         {first?.rating ? <Stars value={first.rating} /> : null}
@@ -292,6 +299,16 @@ function Tile({ glyph, label, sub, on, onClick, disabled }: { glyph: React.React
       </button>
     </li>
   )
+}
+
+/** Chuva, temporal, neblina ou frio pedem ambientes próprios; com tempo aberto, vale só a hora. */
+export function skySound(w: Weather | null | undefined): { label: string; re: RegExp } | null {
+  if (!w) return null
+  const kind = skyKind(w.code)
+  if (kind === 'chuva' || kind === 'temporal') return { label: 'chovendo', re: /chuva|tempestade|trov/i }
+  if (kind === 'neblina') return { label: 'com neblina', re: /floresta|cabana|mist/i }
+  if (w.temp <= 15) return { label: 'frio', re: /cabana|fogo|lareira|caldeir|acampamento|inverno|neve/i }
+  return null
 }
 
 /** O clima que combina com a hora: madrugada e noite dormir, manhã e tarde estudar, almoço cozinhar, começo da noite relaxar. */

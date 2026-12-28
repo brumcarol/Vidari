@@ -1,3 +1,4 @@
+import { usualExpenses } from '@/domain/usual'
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -369,7 +370,11 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
     setReceipt([])
     setError(null)
   }
-  const cats = catTree(catsOf(settings, 'variavel')).filter((t) => !t.depth)
+  // “o de sempre” (28/12): as categorias mais usadas primeiro e os gastos que se repetem num toque
+  const past = useCollection('fin_expenses').data
+  const [usual] = useState(() => usualExpenses(past ?? []))
+  const rank = (id: string) => usual.cats.get(id) ?? 0
+  const cats = catTree(catsOf(settings, 'variavel')).filter((t) => !t.depth).sort((a, b) => rank(b.cat.id) - rank(a.cat.id))
   return (
     <form
       onSubmit={(e) => {
@@ -382,6 +387,16 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
         <p className="m-0 text-sm font-semibold text-[color:var(--v-pillar-financas)]" role="status">
           {saved === 1 ? '1 gasto registrado.' : `${saved} gastos registrados.`} Pode registrar o próximo.
         </p>
+      )}
+      {!expense && !description && usual.top.length > 0 && (
+        <div className="fin-quick-cats" role="group" aria-label="O de sempre">
+          <small className="text-muted">O de sempre:</small>
+          {usual.top.map((u) => (
+            <button key={u.description} type="button" className="chip chip-sm" onClick={() => (setDescription(u.description), setCategory(u.category ?? ''), setMethod(u.paymentMethod ?? ''))}>
+              {u.description}
+            </button>
+          ))}
+        </div>
       )}
       <div className="grid gap-3 tablet:grid-cols-[minmax(0,1fr)_10rem]">
         <TextField label="Descrição" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} autoFocus required />

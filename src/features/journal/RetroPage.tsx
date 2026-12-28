@@ -1,3 +1,4 @@
+import { MonthPhotos } from './MonthPhotos'
 import { useState, type CSSProperties } from 'react'
 import { MoodWeatherList } from '../weather/JournalWeather'
 import { inPeriod, isAllTime, MONTHS_LONG, MONTHS_SHORT, periodLabel, periodYears, type PeriodSel } from '@/domain/journal'
@@ -116,6 +117,7 @@ export function RetroPage() {
             </section>
           </div>
           <Words j={j} days={s.days} />
+          {tab === 'mes' && <MonthPhotos ym={month} />}
         </>
       ) : (
         <Compare j={j} years={years} a={a} b={b} setA={setA} setB={setB} />

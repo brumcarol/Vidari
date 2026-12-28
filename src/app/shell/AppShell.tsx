@@ -18,6 +18,11 @@ import { ThemeApplier } from './ThemeApplier'
 import { DevModeBanner } from './DevModeBanner'
 import { SaveStatus } from './SaveStatus'
 import { Toaster } from '@/design-system/components/Toaster'
+import { QuickWrite } from '@/features/inbox/QuickWrite'
+import { HabitAuto } from '@/features/habits/HabitAuto'
+import { SaveUpNotice } from '@/features/wishlist/SaveUp'
+import { PlayedLog } from '@/features/music/played'
+import { OpenFromIcon } from './OpenFromIcon'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
 import { PlanReturn } from '@/features/planning/PlanReturn'
@@ -167,7 +172,12 @@ export function AppShell() {
       {!isTablet && <MobileNav />}
       {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima, os das páginas por cima (ou do lado esquerdo) */}
       <QuickCapture />
+      <QuickWrite />
       <QuickExpense />
+      <HabitAuto />
+      <SaveUpNotice />
+      <PlayedLog />
+      <OpenFromIcon />
       <MusicDock />
       <PeekDialog />
       <PlanReturn />

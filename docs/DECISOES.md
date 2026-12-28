@@ -1359,3 +1359,24 @@ Nada é gravado por dia: `planDueOn` calcula. A do mês aparece da antecedência
 
 ## D324. Diários no planejamento só contam (28/12)
 A etapa Diários mostra quantos capítulos, páginas e leituras estão em andamento, nunca título nem texto. Podcasts não têm cadastro e medicamentos só existem dentro das ocorrências de Saúde, então não têm linhas próprias.
+
+## D325. A Lua tem 8 fases, com as gibosas (28/12)
+Nova, crescente, quarto crescente, gibosa crescente, cheia, gibosa minguante, quarto minguante e minguante. O desenho segue a iluminação real do dia.
+
+## D326. Clima: previsão pelas horas, céu pela estação (28/12)
+A previsão do dia soma as horas de quatro modelos em vez de usar o código diário, que marca chuva por uma garoa curta. O céu de agora vem do METAR do aeroporto mais perto, pela função `api/ceu.ts`; sem resposta, valem os modelos.
+
+## D327. Continuar e Neste dia no lugar de quatro blocos (28/12)
+`home28` em `dashboard/prefs.ts`: `join28` só junta Lendo, Série, Filme e Poema quando os quatro estão na página. Quem mudou a página não perde nada.
+
+## D328. O que nasce sozinho pode ser desfeito e usa o que já existe (28/12)
+Hábito automático grava `habit_logs.source`; “Juntar para comprar” e “Quero fazer em casa” usam `entity_links`; o que tocou no dia usa `preferences` (`tocou:AAAA-MM`). Nenhuma migração.
+
+## D329. Fechar o dia só pergunta o que falta (28/12)
+`useMissing` olha o dia inteiro (como está, hábitos, refeições do cardápio, páginas, gastos e compras de 21 dias). Pular vale até o dia seguinte.
+
+## D330. Fotos do mês não mostram corpo nem saúde (28/12)
+A parede da retrospectiva junta visitas, o que ela provou, leituras, hobbies e espiritualidade. Fotos do corpo e de saúde nunca entram.
+
+## D331. Desenho no cabeçalho só em Espiritualidade (28/12)
+Pedido dela. As outras páginas ficam com o ornamento de antes.

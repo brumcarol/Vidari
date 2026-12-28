@@ -5,6 +5,7 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { useRouter } from '@tanstack/react-router'
 import { cn } from '@/lib/cn'
 import { CustomPropsPanel } from '../common/customProps'
+import { SeenHere } from '../common/SeenHere'
 import { useInPeek, useInSide } from './peek'
 
 /**
@@ -207,12 +208,14 @@ export function ItemTabs<T extends string>({ tabs, value, onChange, label }: { t
 }
 
 export function ItemBody({ main, side }: { main: ReactNode; side?: ReactNode }) {
+  const peek = useInPeek()
   // o painel “Suas propriedades” (colunas que ela criou nas tabelas) entra sozinho em toda página de coisa
   return (
     <div className={cn('item-body', !side && 'no-side')}>
       <div className="item-main">
         {main}
         {!side && <CustomPropsPanel />}
+        {!peek && <SeenHere />}
       </div>
       {side && (
         <aside className="item-side">

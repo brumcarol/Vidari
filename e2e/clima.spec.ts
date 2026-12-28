@@ -13,10 +13,11 @@ test('Clima: escolher a cidade no início, ver os próximos dias e o tempo no Ca
       json: {
         current: { temperature_2m: 24, weather_code: 2, is_day: 1 },
         daily: { time: days, weather_code: days.map(() => 61), temperature_2m_max: days.map(() => 29), temperature_2m_min: days.map(() => 19), precipitation_probability_max: days.map(() => 80), uv_index_max: days.map(() => 5) },
-        hourly: { time: hours, temperature_2m: hours.map(() => 24), precipitation_probability: hours.map(() => 10), weather_code: hours.map(() => 2) },
+        hourly: { time: hours, temperature_2m: hours.map(() => 24), precipitation_probability: hours.map(() => 10), weather_code: hours.map(() => 61), precipitation: hours.map(() => 1), cloud_cover: hours.map(() => 90) },
       },
     }),
   )
+  await page.route('**/api/ceu**', (r) => r.fulfill({ json: {} }))
   await page.goto('/')
   await page.getByRole('button', { name: 'Escolher a cidade do clima' }).click()
   const dlg = page.getByRole('dialog')

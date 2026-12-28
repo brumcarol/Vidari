@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, type CSSProperties, type ReactNode } from 're
 import { Link } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react'
 import { childrenOf, groupByKey, pageByKey, PAGES, type PageDef } from '@/config/navigation'
+import { littleOf, LittleArt } from '@/design-system/components/LittleArt'
 import { Icon } from '@/design-system/icons/Icon'
 import { chosenPageColor, iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { hexToHsl } from '@/design-system/theme/engine'
@@ -42,13 +43,13 @@ const isYellow = (color: string) => {
 }
 
 /** A moldura do topo. O jeito (faixa, símbolo ou centro) vem da Aparência › Blocos e cartões, só por CSS (`data-topo`). */
-export function HeaderFrame({ level, color, icon, crumbs, children, className }: { level: 1 | 2 | 3; color: string; icon: string; crumbs: ReactNode; children: ReactNode; className?: string }) {
+export function HeaderFrame({ level, color, icon, art, crumbs, children, className }: { /** desenho da cabana no lugar do símbolo (só nas páginas de Espiritualidade) */ art?: Parameters<typeof LittleArt>[0]['name'] | null; level: 1 | 2 | 3; color: string; icon: string; crumbs: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <header className={cn('topo', `is-l${level}`, isYellow(color) && 'is-yellow', className)} style={{ '--c': color } as CSSProperties}>
+    <header className={cn('topo', `is-l${level}`, art && 'has-art', isYellow(color) && 'is-yellow', className)} style={{ '--c': color } as CSSProperties}>
       <span className="topo-band" aria-hidden />
       <div className="topo-in mx-auto max-w-[1240px]">
         <span className="topo-ico" aria-hidden>
-          <Icon name={icon} />
+          {art ? <LittleArt name={art} width={level === 1 ? 230 : 160} /> : <Icon name={icon} />}
         </span>
         <div className="topo-tx">
           {crumbs}
@@ -85,7 +86,7 @@ export function PageHeader({ page, children, bare }: { page: PageDef; children?:
     </nav>
   )
   return (
-    <HeaderFrame level={bare ? 3 : level} color={color} icon={iconOf(page, tokens)} crumbs={crumbs} className={bare ? 'is-bare' : undefined}>
+    <HeaderFrame level={bare ? 3 : level} color={color} icon={iconOf(page, tokens)} art={!bare && page.group === 'espiritualidade' ? littleOf(page.key, true) : null} crumbs={crumbs} className={bare ? 'is-bare' : undefined}>
       <div className="topo-row">
         <h1>{page.label}</h1>
         {inStudies && !bare && <StudyMenuButton />}

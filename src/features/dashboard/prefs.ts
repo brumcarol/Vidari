@@ -1,6 +1,6 @@
 import { usePreference } from '@/features/prefs/usePreference'
 import { newId } from '@/lib/id'
-import { extraById, HOME_BLOCKS } from './extra'
+import { extraById, HOME_BLOCKS, MERGED } from './extra'
 
 /**
  * Página principal: a grade, as arrumações salvas, os números do topo e os botões redondos.
@@ -65,6 +65,8 @@ export interface DashPrefs extends Record<string, unknown> {
   skyPhoto?: string | null
   /** já está com os blocos de 27/12 (os 12 novos ligados na Principal) */
   home27?: boolean
+  /** “Continuar” no lugar de Lendo, Série, Filme e Poema, e o “Neste dia” (28/12) */
+  home28?: boolean
 }
 
 export const DASH_PREFS: DashPrefs = { arrangements: [], active: 'principal', auto: true, phoneOwn: false, counters: null, fabs: [], fabSide: 'direita', fabSize: 'm', doneMode: 'riscadas', showGreeting: true, showMoon: true }
@@ -86,12 +88,23 @@ export const sizeFor = (id: string): [BlockW, BlockH] => DEFAULT_SIZES[id] ?? ex
 export const DEFAULT_BLOCKS = HOME_BLOCKS
 const homePlaces = (): BlockPlace[] => HOME_BLOCKS.map((id) => ({ id, w: sizeFor(id)[0], h: sizeFor(id)[1] }))
 
+/** Na arrumação que ela já tinha, o “Continuar” entra no lugar do primeiro dos quatro que ele juntou; o “Neste dia” entra no fim da Principal. */
+export function join28(a: Arrangement): Arrangement {
+  const swap = (list: BlockPlace[]): BlockPlace[] => {
+    const first = list.findIndex((b) => MERGED.includes(b.id))
+    const next = first < 0 || list.some((b) => b.id === 'x:continuar') ? list : list.map((b, i) => (i === first ? { id: 'x:continuar', w: 3, h: 0 } : b))
+    const out = next.filter((b) => !MERGED.includes(b.id))
+    return a.id === 'principal' && first >= 0 && !out.some((b) => b.id === 'x:neste-dia') ? [...out, { id: 'x:neste-dia', w: 1, h: 0 }] : out
+  }
+  return { ...a, blocks: swap(a.blocks), ...(a.phone ? { phone: swap(a.phone) } : {}) }
+}
+
 /**
  * As arrumações que valem. Até ela mexer na página nova, a "Principal" tem os 12 blocos aprovados em 27/12;
  * as outras arrumações que ela tinha salvo continuam na lista, para escolher à mão.
  */
-export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27'>): Arrangement[] {
-  if (prefs.home27 && prefs.arrangements.length) return prefs.arrangements
+export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27' | 'home28'>): Arrangement[] {
+  if (prefs.home27 && prefs.arrangements.length) return prefs.home28 ? prefs.arrangements : prefs.arrangements.map(join28)
   const main: Arrangement = { id: 'principal', name: 'Principal', blocks: homePlaces() }
   return [main, ...prefs.arrangements.filter((a) => a.id !== 'principal')]
 }

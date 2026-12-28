@@ -18,7 +18,7 @@ const money = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', curr
 /** Gasto rápido (27/12): o botão entre o de música e o da Caixa de entrada. Ela escreve do jeito dela e o app separa. */
 export function QuickExpense() {
   const [open, setOpen] = useState(false)
-  useOneDock('gasto', open, () => setOpen(false))
+  useOneDock('gasto', open, () => setOpen(false), () => setOpen(true))
   return (
     <DockPanel
       open={open}

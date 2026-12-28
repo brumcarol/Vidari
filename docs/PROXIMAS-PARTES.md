@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+28/12 (13): melhorias gerais feitas (D325–D331), sem SQL. Planejamento também já está no ar. Próximo: as melhorias específicas de Espiritualidade, Favoritos do Mês e Planejamento, que ela vai mandar. Futuro, ainda sem data: avisos no celular (precisa de um passo no Supabase).
 28/12 (12): Favoritos do Mês feito (D318–D320), com o SQL `20270111000000_favoritos_do_mes.sql`. Falta a segunda página nova (ela manda o texto) e, depois, as melhorias das três.
 28/12 (11): Espiritualidade feita (D314–D317), com o SQL `20270110000000_espiritualidade.sql`. Faltam Favoritos e Organização, que esperam os textos dela.
 22/12 (5): 1ª leva de 14 melhorias em todas as páginas feita (D259–D263). Depois: as próximas partes da lista dela e, no fim, Espiritualidade, Favoritos e Organização (cada uma com prompt e prévia próprios).

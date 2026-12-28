@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { agreeNow, fixedCode, parseNow, parseWeather, type City, type DayWeather, type SkyFix, type SkyKind, type Weather } from '@/domain/weather'
+import { agreeNow, fixedCode, parseReadings, parseStation, parseWeather, settleHours, type City, type DayWeather, type SkyFix, type SkyKind, type Weather } from '@/domain/weather'
 import { usePreference } from '../prefs/usePreference'
 
 export const NO_CITY: City = { name: null, region: null, lat: null, lon: null }
 /** A cidade do clima, escolhida por ela (preferência `clima`). */
 export const useCity = () => usePreference<City>('clima', NO_CITY)
 
-/** Os serviços ouvidos para o céu de agora (europeu, americano e alemão), além do principal. */
-const MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless']
+/** Os serviços ouvidos em cada hora: o que já junta os melhores, o europeu, o americano e o alemão. */
+const MODELS = ['best_match', 'ecmwf_ifs025', 'gfs_seamless', 'icon_seamless']
 const NO_FIX: SkyFix = { kind: null, at: 0 }
 
-const KEEP = 'vidari-clima'
+const KEEP = 'vidari-clima-2'
 /** O último clima fica no aparelho: sem internet, ou ao abrir, o céu já aparece (vale por 3 h). */
 function kept(key: string): { data: Weather; at: number } | undefined {
   try {
@@ -43,20 +43,30 @@ export function useWeather() {
         forecast_days: '16',
         current: 'temperature_2m,weather_code,is_day,cloud_cover,precipitation',
         hourly: 'temperature_2m,precipitation_probability,weather_code',
-        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max',
+        daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset',
       })
       const ask = async (q: URLSearchParams): Promise<unknown> => {
         const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' })
         if (!r.ok) throw new Error(`clima ${r.status}`)
         return r.json()
       }
-      const others = MODELS.map((m) => ask(new URLSearchParams({ latitude: p.get('latitude')!, longitude: p.get('longitude')!, timezone: 'America/Sao_Paulo', current: 'weather_code,cloud_cover,precipitation', forecast_days: '1', models: m })).then(parseNow, () => null))
-      const raw = await ask(p)
-      const w = parseWeather(raw)
-      if (!w) throw new Error('clima vazio')
-      const main = parseNow(raw)
-      const seen = (await Promise.all(others)).flatMap((x) => x ?? [])
-      w.code = agreeNow(seen.length ? seen : main ? [main] : []) ?? w.code
+      // cada hora é decidida pela maioria dos serviços, e o dia é contado pelas horas dele
+      const many = ask(
+        new URLSearchParams({ latitude: p.get('latitude')!, longitude: p.get('longitude')!, timezone: 'America/Sao_Paulo', past_days: '14', forecast_days: '10', models: MODELS.join(','), hourly: 'weather_code,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation' }),
+      ).then((x) => parseReadings(x, MODELS), () => new Map<string, never>())
+      // o céu de agora é o que a estação do aeroporto está vendo; sem estação perto, valem os serviços
+      const station = fetch(`/api/ceu?lat=${p.get('latitude')}&lon=${p.get('longitude')}`, { signal, credentials: 'omit' }).then((r) => (r.ok ? r.json() : null), () => null).catch(() => null) as Promise<unknown>
+      const first = parseWeather(await ask(p))
+      if (!first) throw new Error('clima vazio')
+      const seen = await many
+      const w = settleHours(first, seen)
+      const nowCode = first.at ? agreeNow(seen.get(`${first.at.slice(0, 13)}:00`) ?? []) : null
+      if (nowCode != null) w.code = nowCode
+      const eye = parseStation(await station, city.lat!, city.lon!, Date.now(), nowCode)
+      if (eye) {
+        w.code = eye.code
+        w.seen = { km: eye.km, at: eye.at }
+      }
       try {
         localStorage.setItem(KEEP, JSON.stringify({ key, at: Date.now(), data: w }))
       } catch {

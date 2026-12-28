@@ -160,3 +160,10 @@ export function marksOn(index: Map<string, DayMark[]>, events: CalendarEvent[], 
   }
   return MARK_ORDER.filter((k) => by.has(k)).map((kind) => ({ kind, items: by.get(kind)! }))
 }
+
+/** Os dias em que uma coisa (livro, série, hobby, lugar, receita…) apareceu, do mais novo para o mais antigo. */
+export function seenDays(index: Map<string, DayMark[]>, tipo: string, id: string): string[] {
+  const out: string[] = []
+  for (const [day, marks] of index) if (marks.some((m) => m.items.some((x) => x.open?.tipo === tipo && x.open.id === id))) out.push(day)
+  return out.sort().reverse()
+}

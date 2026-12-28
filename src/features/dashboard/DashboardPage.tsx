@@ -3,6 +3,7 @@ import { Pencil, Settings, Undo2 } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { moonInfo } from '@/lib/moon'
 import { MoonDialog } from '@/features/moon/MoonDialog'
+import { CloseDayStrip } from './CloseDayStrip'
 import { SkyTop } from './SkyTop'
 import { StatStrip } from '@/features/common/StatStrip'
 import { DrawButton } from '../draw/DrawDialog'
@@ -58,6 +59,7 @@ export function DashboardPage() {
           />
         </header>
 
+        <CloseDayStrip now={now} />
         {counterIds.length > 0 && (
           <div className="dash-under">
             <StatStrip label="Resumo do dia" items={counterIds.map((id) => byId.get(id)!)} onOrder={editing ? (ids) => dash.change({ counters: ids }) : undefined} onHold={(ids) => dash.change({ counters: ids })} />

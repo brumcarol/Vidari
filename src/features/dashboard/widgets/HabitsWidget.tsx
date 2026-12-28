@@ -6,11 +6,14 @@ import { useToggleHabit } from '@/domain/hooks'
 import { useCollection } from '@/data/hooks'
 import { doneDates, habitDueOn, isFlexible, periodOf, targetOf } from '@/domain/habits'
 import type { Habit, HabitLog } from '@/domain/entities'
-import { todayISO } from '@/lib/format'
+import { addDaysISO, inWeekOrder, startOfWeekISO, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { pillarStyle } from '@/features/calendar/shared'
 
-/** Hábitos de hoje (28/12, pedido dela): um por linha, com o quadradinho. A semana toda fica na página Hábitos. */
+const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+
+/** Hábitos de hoje (28/12, pedido dela): um por linha, com o quadradinho e as bolinhas da semana, que marcam direto. */
 export function HabitsWidget() {
   const today = todayISO()
   const habitsQ = useCollection('habits')
@@ -33,6 +36,8 @@ export function HabitsWidget() {
         }),
     [habitsQ.data, logs, today],
   )
+  const first = startOfWeekISO(today)
+  const days = inWeekOrder(LETTERS).map((l, i) => ({ l, name: inWeekOrder(NAMES)[i]!, iso: addDaysISO(first, i) }))
   const reorder = useDragReorder('habits', rows.map((r) => r.h))
   const done = rows.filter((r) => r.log?.done).length
   return (
@@ -44,7 +49,7 @@ export function HabitsWidget() {
       ) : (
         <div className="flex flex-col gap-1.5" role="group" aria-label="Hábitos de hoje" {...reorder.listProps}>
           {rows.map(({ h, log, note }) => (
-            <div key={h.id} {...reorder.rowProps(h.id)} className={cn('week-item house-item rt-item', log?.done && 'is-done', reorder.rowProps(h.id).className)} style={pillarStyle(h.pillar)}>
+            <div key={h.id} {...reorder.rowProps(h.id)} className={cn('week-item house-item rt-item has-week', log?.done && 'is-done', reorder.rowProps(h.id).className)} style={pillarStyle(h.pillar)}>
               <DragHandle {...reorder.handleProps(h.id, h.name)} />
               <Checkbox checked={!!log?.done} onChange={(v) => toggle(h.id, today, log?.id ?? null, v)} label={`Concluir: ${h.name}`} />
               <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
@@ -53,6 +58,16 @@ export function HabitsWidget() {
                 </button>
                 {note && <span className="house-item-meta">{note}</span>}
               </div>
+              <span className="hw7" role="group" aria-label={`Semana de ${h.name}`}>
+                {days.map((d) => {
+                  const l = logs.find((x) => x.habitId === h.id && x.date === d.iso)
+                  return (
+                    <button key={d.iso} type="button" aria-pressed={!!l?.done} disabled={d.iso > today} aria-label={`${h.name}, ${d.name}`} title={d.name} className={cn(d.iso === today && 'is-today', !isFlexible(h) && !habitDueOn(h, d.iso) && 'is-off')} onClick={() => toggle(h.id, d.iso, l?.id ?? null, !l?.done)}>
+                      {d.l}
+                    </button>
+                  )
+                })}
+              </span>
             </div>
           ))}
         </div>

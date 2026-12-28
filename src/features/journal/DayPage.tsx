@@ -17,6 +17,7 @@ import { useDeleteEntry } from '../diary/ui'
 import { useDayWriter, useJournal } from './data'
 import { ExtraPageEditor, ExtraPagesGrid } from './ExtraPages'
 import { Answer, DayTitle, FreeWriting } from './Leaf'
+import { DayMore } from './DayMore'
 import { QuestionsEditor } from './QuestionsEditor'
 import { WrittenDayWeather } from '../weather/JournalWeather'
 import { dayMonthLong, EmotionChips, JournalFrame, longDay } from './ui'
@@ -143,6 +144,7 @@ function MyDay({ day, rec, j, toEmotion, onPrev, onNext }: { day: string; rec: J
         <DayTitle day={day} rec={rec} />
         <WrittenDayWeather day={day} j={j} />
         <DaySummary day={day} />
+        <DayMore day={day} />
         <section id="jd-emo" aria-label="Meu emocional">
           <h3>Como me senti</h3>
           <MyEmotions day={day} entries={emos} start={toEmotion} />

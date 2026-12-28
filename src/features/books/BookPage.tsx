@@ -1,3 +1,4 @@
+import { ToStudyButton } from '../links/ToStudy'
 import { SpinePalette } from './SpinePalette'
 import { Capsule } from '../common/Capsule'
 import { useState } from 'react'
@@ -377,11 +378,12 @@ function QuotesTab({ book, patch, diary, onDiary }: { book: Book; patch: (p: Par
       {book.quotes.length === 0 && !diary.length && <p className="m-0 text-sm text-muted">Os trechos que você quer guardar, com a página.</p>}
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0" aria-label="Citações">
         {book.quotes.map((q) => (
-          <li key={q.id}>
+          <li key={q.id} className="quote-li">
             <button type="button" className="writer-q book-quote w-full border-0 text-left" onClick={() => (setCreating(false), setEditing(q))}>
               <span className="whitespace-pre-line text-sm text-ink">“{q.text}”</span>
               <span className="text-xs text-muted">{[q.page ? `pág. ${q.page}` : null, q.who ? `disse: ${q.who}` : null, q.note].filter(Boolean).join(' · ')}</span>
             </button>
+            <ToStudyButton compact text={q.text} source={[book.title, q.page ? `pág. ${q.page}` : null].filter(Boolean).join(', ')} from={{ type: 'livro', id: book.id }} />
           </li>
         ))}
         {diary.map(({ entry, q }) => (

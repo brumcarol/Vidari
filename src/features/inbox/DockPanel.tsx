@@ -59,3 +59,14 @@ export const NotebookArt = () => (
     <path d="M47 40Q54 23 66 10" stroke="#a8335f" strokeWidth="1.6" fill="none" />
   </svg>
 )
+export const QuillArt = () => (
+  <svg viewBox="0 0 84 66" preserveAspectRatio="xMidYMid slice">
+    <rect width="84" height="66" fill="#33506e" />
+    <circle cx="66" cy="12" r="16" fill="#456a8f" />
+    <path d="M14 20h38v36H14z" fill="#efe8f7" transform="rotate(-5 33 38)" />
+    <path d="M20 29q12-3 24-2M20 36q10-2 20-2M21 43q7-2 13-1" stroke="#9db0cc" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    <path d="M42 45Q46 22 70 9Q71 32 48 41Z" fill="#c9aef0" />
+    <path d="M38 53Q50 30 67 13" stroke="#6b4ea0" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+    <path d="M66 40l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6zM22 9l1.1 2.6 2.6 1.1-2.6 1.1L22 16.4l-1.1-2.6-2.6-1.1 2.6-1.1z" fill="#fff" />
+  </svg>
+)

@@ -7,7 +7,7 @@ import { mix, moonPlace, sceneColors, sunPlace, type Season } from './sky-colors
  * As partes paradas (morros, árvores, cabana, margem) são pintadas uma vez por mudança de hora, tempo ou estação;
  * a cada quadro só se mexem nuvens, água, folhas, chuva, neve e estrelas.
  */
-export interface SkyState { hour: number; kind: SkyKind | null; phase: number; season: Season; narrow: boolean }
+export interface SkyState { hour: number; kind: SkyKind | null; phase: number; season: Season; narrow: boolean; /** práticas espirituais feitas hoje: cada uma acende uma vela do altar */ practices?: number }
 
 type Ctx = CanvasRenderingContext2D
 const make = (w: number, h: number) => {
@@ -87,16 +87,46 @@ const LEAF: Record<Season, string[]> = {
 }
 const TINT: Record<Season, [string, number]> = { primavera: ['#6fa36f', 0.16], verao: ['#2f7a4a', 0.2], outono: ['#a7683f', 0.4], inverno: ['#8496a8', 0.46] }
 
-/** as velas do altar: [lugar, altura] */
-const CANDLES = [[-47.6, 4.2], [-45, 6], [-42.8, 3.2], [-35.6, 4.8]] as const
+/** as velas do altar: [lugar, altura, meia largura] */
+const CANDLES = [[-13.6, 9.4, 1.3], [12.6, 10.6, 1.3], [-10.2, 5.4, 1.15], [9.4, 6.2, 1.15], [-7.4, 3.4, 1]] as const
+/** as velinhas do chão */
+const FLOOR = [[-15.6, 2.4], [15.6, 2.2]] as const
+/** as duas velas altas ficam sempre acesas; as outras cinco acendem com as práticas do dia */
+const ALWAYS = 2
 
-/** o altar é maior que o resto, para as velas, o cálice e os cristais aparecerem */
-const altarScale = (x: Ctx, cx: number, base: number, k: number) => { x.translate(cx - 31 * k, base + 1.4 * k); x.scale(1.55, 1.55); x.translate(-(cx - 31 * k), -(base + 1.4 * k)) }
+/** Os pincéis da casa e do altar: tudo recebe um pouco da cor do ar e escurece à noite. */
+export function kit(x: Ctx, cx: number, base: number, k: number, night: number, air: string, seed: number) {
+  const r = seeded(seed), n = (c: string) => mix(mix(c, air, 0.13), '#1d1936', night * 0.42), X = (v: number) => cx + v * k, Y = (v: number) => base + v * k
+  const path = (pts: number[][]) => { x.beginPath(); pts.forEach((q, i) => (!i ? x.moveTo(X(q[0]!), Y(q[1]!)) : q.length === 2 ? x.lineTo(X(q[0]!), Y(q[1]!)) : x.quadraticCurveTo(X(q[0]!), Y(q[1]!), X(q[2]!), Y(q[3]!)))); x.closePath() }
+  const shape = (fill: string | CanvasGradient, pts: number[][]) => { x.fillStyle = fill; path(pts); x.fill() }
+  const inside = (pts: number[][], draw: () => void) => { x.save(); path(pts); x.clip(); draw(); x.restore(); x.globalAlpha = 1 }
+  const dot = (a: number, b: number, w: number, h: number, c: string, o = 1, rot = 0) => { x.globalAlpha = o; x.fillStyle = c; x.beginPath(); x.ellipse(X(a), Y(b), w * k, h * k, rot, 0, 7); x.fill(); x.globalAlpha = 1 }
+  const line = (c: string, w: number, ...p: number[]) => { x.strokeStyle = c; x.lineWidth = w * k; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath(); x.moveTo(X(p[0]!), Y(p[1]!)); for (let i = 2; i < p.length; i += 2) x.lineTo(X(p[i]!), Y(p[i + 1]!)); x.stroke() }
+  const glow = (a: number, b: number, R: number, v: number, c = '255,186,96') => { const g = x.createRadialGradient(X(a), Y(b), 0, X(a), Y(b), R * k); g.addColorStop(0, `rgba(${c},${v})`); g.addColorStop(0.45, `rgba(${c},${v * 0.3})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(X(a - R), Y(b - R), 2 * R * k, 2 * R * k) }
+  /** galho torto, grosso na base, com a casca marcada e a luz de um lado */
+  const limb = (pts: number[], w0: number, w1: number, c: string, hi: string) => {
+    const m = pts.length / 2 - 1, at = (t: number) => { const s = Math.min(m - 1e-6, t * m), i = Math.floor(s), f = s - i, p = (j: number, d: number) => pts[clamp(j, 0, m) * 2 + d]!, cr = (d: number) => { const [a, b, c1, d1] = [p(i - 1, d), p(i, d), p(i + 1, d), p(i + 2, d)]; return 0.5 * (2 * b + (c1 - a) * f + (2 * a - 5 * b + 4 * c1 - d1) * f * f + (3 * b - a - 3 * c1 + d1) * f ** 3) }; return [cr(0), cr(1)] as const }
+    const N = 40; for (const [o, wide, col] of [[0, 1, mix(c, '#120d16', 0.45)], [-0.1, 0.8, c], [-0.24, 0.3, hi]] as const) for (let i = 0; i < N; i++) { const a = at(i / N), b = at((i + 1) / N), w = w0 + (w1 - w0) * (i / N); line(col, w * wide, a[0] + o * w, a[1], b[0] + o * w, b[1]) }
+    for (let i = 0; i < N * 1.6; i++) { const t = r() * 0.96, a = at(t), b = at(t + 0.04), w = w0 + (w1 - w0) * t, o = (r() - 0.5) * w * 0.8; x.globalAlpha = 0.5; line(r() > 0.5 ? hi : mix(c, '#120d16', 0.6), 0.16, a[0] + o, a[1], b[0] + o, b[1]) }
+    x.globalAlpha = 1
+    return at
+  }
+  /** tufo de musgo: muitas bolinhas, claras em cima */
+  const moss = (a: number, b: number, w: number, h: number, cols: string[]) => { const m = Math.round(w * h * 5 + 6); for (let i = 0; i < m; i++) { const q = r() * 6.28, d = Math.sqrt(r()), px = Math.cos(q) * d, py = Math.sin(q) * d; dot(a + px * w, b + py * h, 0.35 + r() * 0.55, 0.28 + r() * 0.35, cols[clamp(Math.floor((1 - py) * 1.1 + r() * 0.9), 0, 2)]!, 0.9) } }
+  const mushroom = (a: number, b: number, z: number, cap: string) => { shape(n('#e2d6c2'), [[a - 0.32 * z, b], [a - 0.2 * z, b - 1.6 * z], [a + 0.2 * z, b - 1.6 * z], [a + 0.36 * z, b]]); shape(n(cap), [[a - 1.25 * z, b - 1.4 * z], [a - 1 * z, b - 2.9 * z, a, b - 2.95 * z], [a + 1 * z, b - 2.9 * z, a + 1.25 * z, b - 1.4 * z], [a, b - 1.1 * z, a - 1.25 * z, b - 1.4 * z]]); for (const [p, q] of [[-0.5, 2.1], [0.2, 2.5], [0.6, 1.8]] as const) dot(a + p * z, b - q * z, 0.16 * z, 0.13 * z, n('#f6ecdc'), 0.9) }
+  /** flor pequena de cinco pétalas */
+  const bloom = (a: number, b: number, z: number, c: string) => { for (let i = 0; i < 5; i++) dot(a + Math.cos(i * 1.257) * z * 0.55, b + Math.sin(i * 1.257) * z * 0.5, z * 0.42, z * 0.34, c, 1, i * 1.257); dot(a, b, z * 0.24, z * 0.22, n('#e9c98a')) }
+  /** ramo de ervas secando, de cabeça para baixo */
+  const herbs = (a: number, b: number, c: string, L = 5) => { line(n('#8a7455'), 0.22, a, b, a, b + 1.6); for (let i = 0; i < 16; i++) { const o = (r() - 0.5) * 2.6, y = b + 1.4 + L * (0.7 + r() * 0.35); line(n(mix(c, '#4c5a3c', r() * 0.5)), 0.24, a, b + 1.4, a + o, y); dot(a + o, y, 0.3, 0.42, n(mix(c, '#ffffff', r() * 0.25))) } line(n('#a4553f'), 0.4, a - 0.45, b + 1.7, a + 0.45, b + 1.7) }
+  const crystal = (a: number, b: number, w: number, h: number, lean: number, c: string) => { shape(n(mix(c, '#2a1c4a', 0.25)), [[a - w, b], [a - w * 0.9 + lean * 0.7, b - h * 0.72], [a + lean, b - h], [a + w * 0.9 + lean * 0.7, b - h * 0.7], [a + w, b]]); shape(n(mix(c, '#ffffff', 0.35)), [[a - w * 0.25, b], [a - w * 0.1 + lean * 0.7, b - h * 0.66], [a + lean, b - h], [a - w * 0.9 + lean * 0.7, b - h * 0.72], [a - w, b]]); line(n('#ffffff'), 0.14, a - w * 0.2, b - 0.2, a - w * 0.1 + lean * 0.7, b - h * 0.66, a + lean, b - h) }
+  const pent = (a: number, b: number, R: number, c: string, hi: string, w: number) => { const p = (i: number) => [a + Math.sin(i * 1.2566) * R, b - Math.cos(i * 1.2566) * R]; for (const [col, z] of [[c, w], [hi, w * 0.34]] as const) for (const [i, j] of [[0, 2], [2, 4], [4, 1], [1, 3], [3, 0]] as const) line(col, z, ...p(i), ...p(j)) }
+  return { r, n, X, Y, path, shape, inside, dot, line, glow, limb, moss, mushroom, bloom, herbs, crystal, pent }
+}
 
 export function createSky(canvas: HTMLCanvasElement) {
   const out = canvas.getContext('2d')!
   let W = 0, H = 0, D = 1, S: SkyState | null = null
-  let sky: HTMLCanvasElement, land: HTMLCanvasElement, near: HTMLCanvasElement, fore: HTMLCanvasElement, tree: HTMLCanvasElement, up: HTMLCanvasElement, u2: Ctx
+  let sky: HTMLCanvasElement, land: HTMLCanvasElement, near: HTMLCanvasElement, fore: HTMLCanvasElement, ground2: HTMLCanvasElement, tree: HTMLCanvasElement, up: HTMLCanvasElement, u2: Ctx
   let clouds: HTMLCanvasElement[] = [], moonImg: HTMLCanvasElement | null = null, moonKey = -1
   let stars: { x: number; y: number; r: number; p: number }[] = []
   const U = () => H / 300
@@ -140,71 +170,142 @@ export function createSky(canvas: HTMLCanvasElement) {
     }
   }
 
-  /** O chalé da bruxa: pedra antiga, telhado de palha com musgo, pentagrama na janela redonda, ervas secando e o altar com velas. A base é a beira do lago. */
+  const mossOf = (season: Season, snow: boolean) => (snow ? ['#b9c6d6', '#dfe7f0', '#f7fafd'] : { primavera: ['#38592f', '#5b8543', '#8cb25c'], verao: ['#2f5230', '#4f7a3f', '#7fa552'], outono: ['#58512c', '#84743a', '#b08a48'], inverno: ['#3f5347', '#5e7362', '#879a86'] }[season])
+  const petalsOf = (season: Season) => ({ primavera: ['#f0b3cf', '#ffffff', '#c9aef0', '#f7d5e4'], verao: ['#ffffff', '#c9aef0', '#f3b0a0', '#e9e4ff'], outono: ['#c4603a', '#d98a5a', '#8c3f4c'], inverno: ['#b3344a', '#e8ecf2', '#b3344a'] })[season]
+
+  /** A cabana da bruxa: madeira torta e pedra, telhado vivo de musgo, varanda de galhos com ervas, o pentagrama na janela, o caldeirão e a vassoura. */
   function cabin(x: Ctx, cx: number, base: number, k: number, lit: boolean, night: number, snow: boolean, season: Season, light: string, air: string) {
-    // tudo recebe um pouco da cor do ar, para a casa pertencer à paisagem
-    const r = seeded(29), n = (c: string) => mix(mix(c, air, 0.2), '#1d1936', night * 0.44), X = (v: number) => cx + v * k, Y = (v: number) => base + v * k
-    const path = (pts: number[][]) => { x.beginPath(); pts.forEach((q, i) => (!i ? x.moveTo(X(q[0]!), Y(q[1]!)) : q.length === 2 ? x.lineTo(X(q[0]!), Y(q[1]!)) : x.quadraticCurveTo(X(q[0]!), Y(q[1]!), X(q[2]!), Y(q[3]!)))); x.closePath() }
-    const shape = (fill: string | CanvasGradient, pts: number[][]) => { x.fillStyle = fill; path(pts); x.fill() }
-    const inside = (pts: number[][], draw: () => void) => { x.save(); path(pts); x.clip(); draw(); x.restore(); x.globalAlpha = 1 }
-    const dot = (px: number, py: number, w: number, h: number, c: string, a = 1, rot = 0) => { x.globalAlpha = a; x.fillStyle = c; x.beginPath(); x.ellipse(X(px), Y(py), w * k, h * k, rot, 0, 7); x.fill(); x.globalAlpha = 1 }
-    const line = (c: string, w: number, ...p: number[]) => { x.strokeStyle = c; x.lineWidth = w * k; x.lineCap = 'round'; x.beginPath(); x.moveTo(X(p[0]!), Y(p[1]!)); for (let i = 2; i < p.length; i += 2) x.lineTo(X(p[i]!), Y(p[i + 1]!)); x.stroke() }
-    const glow = (px: number, py: number, R: number, a: number) => { const g = x.createRadialGradient(X(px), Y(py), 0, X(px), Y(py), R * k); g.addColorStop(0, `rgba(255,186,96,${a})`); g.addColorStop(0.45, `rgba(255,186,96,${a * 0.3})`); g.addColorStop(1, 'rgba(255,186,96,0)'); x.fillStyle = g; x.fillRect(X(px - R), Y(py - R), 2 * R * k, 2 * R * k) }
-    /** parede de pedra: pedras irregulares, cada uma num tom, com a luz por cima */
-    const masonry = (x0: number, x1: number, y0: number, y1: number, shade: number) => { for (let y = y1; y > y0; y -= 2.3) for (let a = x0 + r() * 2; a < x1; a += 3 + r() * 1.6) { const c = mix(['#8d857b', '#9f968a', '#787068', '#a89c8c', '#6f6a66'][Math.floor(r() * 5)]!, '#1c1a2c', shade); dot(a, y, 1.75 + r() * 0.45, 1.05, n(mix(c, '#1c1a2c', 0.4))); dot(a - 0.1, y - 0.14, 1.6 + r() * 0.35, 0.86, n(c)); dot(a - 0.4, y - 0.42, 0.8, 0.26, n(mix(c, light, 0.5)), 0.6) } }
-    const dark = n('#33261f'), beam = n('#5b4334'), glass = lit ? '#ffc876' : n('#7f949c'), leaf = snow ? ['#dfe7f0', '#f4f7fb', '#c5d0dd'] : (season === 'outono' ? ['#8c4a2c', '#a9662f', '#6f3b2a'] : season === 'inverno' ? ['#5e6a58', '#707b69', '#4c5749'] : ['#3f6438', '#5a8348', '#2f5033']).map(n)
-    if (lit) glow(2, -14, 64, 0.3)
-    dot(8, 1.2, 60, 3.4, '#0d1420', 0.28)
-    // chaminé
-    shape(n('#5d5854'), [[34, -36], [34, -57], [42, -57], [42, -34]]); inside([[34, -36], [34, -57], [42, -57], [42, -34]], () => masonry(33, 43, -58, -34, 0.12)); shape(n('#6f6964'), [[33, -56.5], [43, -56.5], [43, -58.6], [33, -58.6]])
-    // parede de lado (na sombra) e de frente
-    const wallS = [[17, 0], [55, 0], [55, -19], [17, -20]], wallF = [[-20, 0], [-20, -20], [-1.5, -45], [17, -20], [17, 0]]
-    shape(n('#4b4541'), wallS); inside(wallS, () => masonry(16, 56, -20, 0, 0.26))
-    shape(n('#6d645c'), wallF); inside(wallF, () => masonry(-21, 18, -21, 0, 0))
-    const gable = [[-20, -20], [-1.5, -45], [17, -20]]
-    shape(n('#6a4f3d'), gable); inside(gable, () => { for (let i = -20; i < 18; i += 2.4) { shape(n(mix('#6a4f3d', r() > 0.5 ? '#87694f' : '#4b382c', 0.35 + r() * 0.3)), [[i, -19], [i, -48], [i + 2.1, -48], [i + 2.1, -19]]); for (let j = 0; j < 5; j++) line(n('#3b2b22'), 0.16, i + 0.4 + r() * 1.4, -19 - r() * 22, i + 0.4 + r() * 1.4, -22 - r() * 24) } })
-    line(beam, 1.5, -20, -20, 17, -20); line(n('#7c5f4a'), 0.4, -20, -20.6, 17, -20.6)
-    // telhado de palha: centenas de fios no sentido da água, mais claros onde bate a luz
-    const roof = [[-2.5, -49.5], [18, -46.6, 40, -49], [50, -33, 61, -15.5], [40, -13.6, 20.5, -15], [11, -32, -2.5, -49.5]], straw = snow ? ['#e7edf4', '#f7f9fc', '#ccd6e2', '#dbe3ec'] : ['#6f5f4c', '#8a765c', '#55483e', '#a08a6a'].map((c) => n(c))
-    shape(snow ? n('#d3dce7') : n('#5b4d41'), roof)
+    const { r, n, shape, inside, dot, line, glow, limb, moss, mushroom, bloom, herbs, pent } = kit(x, cx, base, k, night, air, 29)
+    const mo = mossOf(season, snow).map(n), pe = petalsOf(season), bark = n('#4a382d'), barkHi = n(mix('#8b6d53', light, 0.2)), dark = n('#241a19'), glass = lit ? '#ffc672' : n('#73888c')
+    if (lit) glow(4, -14, 66, 0.3)
+    dot(12, 1.4, 62, 3.6, '#0d1420', 0.32)
+    // chaminé torta, de pedra e barro
+    const ch = [[33, -34], [31.5, -49], [33.5, -64], [41.5, -64.5], [42.5, -50], [44, -34]]
+    shape(n('#4e4844'), ch); inside(ch, () => { for (let y = -33; y > -66; y -= 2.7) for (let a = 30 + r() * 2; a < 45; a += 3.4 + r()) { const c = ['#8a8178', '#6f6862', '#9c9184', '#7c6f62'][Math.floor(r() * 4)]!; dot(a, y, 1.9, 1.2, n(mix(c, '#1c1a2c', 0.4))); dot(a - 0.15, y - 0.2, 1.65, 0.95, n(c)) } })
+    shape(n('#7d5a48'), [[34.4, -64], [35, -69.4], [40.4, -69.6], [41, -64.2]]); line(n('#a77b62'), 0.6, 34.8, -69.4, 40.6, -69.6); moss(33, -52, 1.6, 4, mo); moss(43, -39, 1.6, 3, mo)
+    // paredes: de lado troncos deitados, de frente tábuas tortas, e pedra embaixo
+    const side = [[14, 0], [56, 0], [57.5, -20], [15, -23]], front = [[-22, 0], [-26, -19], [-4.6, -58], [20.4, -19], [16, 0]]
+    shape(n('#33261f'), side); inside(side, () => { for (let y = -1.5; y > -26; y -= 3.6) { const j = r() * 0.8; line(n(mix('#4a372b', '#1c1420', 0.35)), 3.6, 14, y - 0.3, 58, y + 0.8 - j); line(n(mix('#6b5040', '#3a2a22', r() * 0.5)), 2.5, 14, y - 0.7, 58, y + 0.4 - j); line(n('#94735a'), 0.4, 14, y - 1.7, 58, y - 0.6 - j); for (let i = 0; i < 16; i++) { const a = 15 + r() * 40, b = y - 1.6 + r() * 2.2; line(n('#33251f'), 0.16, a, b, a + 1.5 + r() * 4, b + 0.1) } } })
+    shape(n('#3a2b23'), front); inside(front, () => { for (let a = -26; a < 20;) { const w = 2.2 + r() * 1.6, t = r(); shape(n(mix('#5a4334', t > 0.55 ? '#8a6a50' : '#3c2c25', 0.25 + r() * 0.45)), [[a, 2], [a + (r() - 0.5) * 1.6, -56], [a + w - 0.3, -56], [a + w - 0.35, 2]]); for (let j = 0; j < 9; j++) { const b = -r() * 52, o = r() * w; line(n(j % 3 ? '#33251e' : '#a08064'), 0.15, a + o, b, a + o + (r() - 0.5) * 0.7, b - 2 - r() * 6) } if (r() > 0.6) dot(a + w / 2, -8 - r() * 34, 0.45, 0.75, n('#2a1d19')); a += w } })
+    const stone = (x0: number, x1: number, top: number) => { for (let row = 0; row < 3; row++) for (let a = x0 + r() * 2; a < x1; a += 3.6 + r() * 1.8) { const y = -1 - row * 2.7 - r() * 0.5; if (y < top + r() * 2) continue; const c = ['#8d857b', '#a0978b', '#756d66', '#8b8070'][Math.floor(r() * 4)]!; dot(a, y, 2.3 + r() * 0.5, 1.6, n(mix(c, '#1c1a2c', 0.45))); dot(a - 0.15, y - 0.25, 2 + r() * 0.4, 1.25, n(c)); dot(a - 0.7, y - 0.7, 0.8, 0.35, n(mix(c, light, 0.45)), 0.7) } }
+    stone(-21, 17, -8); stone(17, 57, -6)
+    // esteios de tronco nas quinas
+    limb([-22.5, 1, -23.6, -10, -23, -22], 2.6, 2, bark, barkHi); limb([16.6, 1, 17.4, -9, 16.2, -22], 2.8, 2.2, bark, barkHi); limb([56.4, 1, 57.6, -10, 56.6, -20], 2.6, 2, bark, barkHi)
+    // telhado vivo: uma colcha de musgo, capim e flores, afundada pelo tempo
+    const roof = [[-6, -61], [4, -53, 18, -52], [32, -52.5, 43, -55.5], [52, -38, 65, -17], [63, -13.6, 59, -14.6], [40, -20, 21, -16.6], [12, -36, -6, -61]]
+    shape(n(snow ? '#c3cfdd' : mix(mossOf(season, false)[0]!, '#2a221c', 0.45)), roof)
     inside(roof, () => {
-      for (let i = 0; i < 1500; i++) { const a = r(), b = r(), x0 = -3 + a * 43 + b * 21, y0 = -49.5 + b * 35, L = 1.6 + r() * 2.8; x.globalAlpha = 0.5; line(mix(straw[Math.floor(r() * 4)]!, light, (1 - b) * 0.2 * (1 - night)), 0.28 + r() * 0.2, x0, y0, x0 + L * 0.56 + (r() - 0.5) * 0.3, y0 + L) }
-      if (!snow) for (let i = 0; i < 260; i++) { const b = Math.sqrt(r()), a = r() ** 1.5, m = fbm(a * 7 + 3, b * 5, 3); if (m < 0.46) continue; dot(-3 + a * 43 + b * 21, -49.5 + b * 35, 0.7 + r() * 1.3, 0.45 + r() * 0.5, mix(leaf[i % 3]!, straw[1]!, r() * 0.3), 0.6, 0.9) }
+      const at = (a: number, b: number) => [-6 + a * 48 + b * 24, -61 + Math.sin(a * 3.14) * 6.5 * (1 - b) + b * 45 - a * 0 + a * (1 - b) * 5] as const
+      if (!snow) for (let i = 0; i < 260; i++) { const [a, b] = at(r(), r()); shape(n(mix('#5a4636', '#8b7158', r() * 0.6)), [[a, b], [a + 2.2, b - 0.2], [a + 3.6, b + 3], [a + 1.4, b + 3.4]]) }
+      for (let i = 0; i < 2100; i++) { const q = r(), b = r(), m = fbm(q * 7 + 2, b * 5 + 9, 3); if (!snow && m < 0.4) continue; const [a, y] = at(q, b), hi = clamp((m - 0.4) * 3 + (r() - 0.5) * 0.8 + (1 - b) * 0.35); dot(a, y, 0.6 + r() * 0.9, 0.4 + r() * 0.5, mix(mo[clamp(Math.floor(hi * 3), 0, 2)]!, light, 0.08 * (1 - night)), 0.82, 0.9) }
+      for (let i = 0; i < 420; i++) { const [a, y] = at(r(), r()), L = 1 + r() * 1.8; line(mo[Math.floor(r() * 3)]!, 0.2, a, y, a + (r() - 0.35) * 1.4, y - L) }
+      if (!snow) for (let i = 0; i < 34; i++) { const [a, y] = at(r(), 0.08 + r() * 0.8); bloom(a, y, 0.75 + r() * 0.5, n(pe[i % pe.length]!)) }
     })
-    for (let i = 0; i < 120; i++) { const a = r() * 40; line(straw[Math.floor(r() * 3)]!, 0.35, 20.5 + a, -15.2 - (a * 0.4) / 40, 20.9 + a + r() * 0.5, -13.4 - r() * 0.8) }
-    x.globalAlpha = 0.4; shape('#12101f', [[20, -14], [60, -14.2], [55, -11.4], [18, -11.6]]); x.globalAlpha = 1
-    // beiral da frente, grosso, de palha
-    const eave = [[-2.5, -50.5], [-14, -33, -25.5, -16.4], [-22.4, -14.9, -21, -15.2], [-11, -31, -1.6, -43.4], [9, -31, 18.6, -14.8], [20.4, -14.4, 22.4, -15.4], [12, -34, -2.5, -50.5]]
-    shape(snow ? n('#e3eaf2') : n('#7a6750'), eave); inside(eave, () => { for (let i = 0; i < 420; i++) { const d = r() > 0.5 ? 1 : -1, b = r(); x.globalAlpha = 0.6; const a = -2.2 + d * (b * 22 + r() * 2.6 - 1), y0 = -49 + b * 34; line(straw[Math.floor(r() * 4)]!, 0.3, a, y0, a + d * 1.4, y0 + 2.3) } })
-    // janela redonda com o pentagrama
-    dot(-1.5, -30.4, 5.6, 5.6, dark); dot(-1.5, -30.4, 5.1, 5.1, n('#77593f')); dot(-1.5, -30.4, 4.3, 4.3, glass)
-    const star = [0, 2, 4, 1, 3, 0].flatMap((i) => [-1.5 + Math.sin(i * 1.2566) * 4.2, -30.4 - Math.cos(i * 1.2566) * 4.2]); line(dark, 0.46, ...star)
-    // porta de madeira em arco, com ferragens; janelas de lado, em arco, com caixilho
-    const arch = (a: number, w: number, h: number, by: number) => [[a - w, by], [a - w, by - h * 0.62], [a - w, by - h, a, by - h], [a + w, by - h, a + w, by - h * 0.62], [a + w, by]]
-    shape(n('#5a534d'), arch(-3, 6.7, 19, 0)); shape(dark, arch(-3, 5.5, 17.4, 0)); const door = arch(-3, 5, 16.8, 0); shape(n('#59402f'), door)
-    inside(door, () => { for (let i = -8; i < 3; i += 2) { shape(n(mix('#59402f', '#7a5a42', r() * 0.7)), [[i, 0], [i, -18], [i + 1.75, -18], [i + 1.75, 0]]) } line(n('#2a2220'), 0.6, -8, -4, 1, -4); line(n('#2a2220'), 0.6, -8, -12, 1, -12) })
-    dot(0.6, -7.6, 0.55, 0.55, n('#b59a6a'))
-    for (const a of [29, 44]) { shape(dark, arch(a, 4.4, 9.6, -3.6)); shape(glass, arch(a, 3.7, 8.6, -4.1)); line(dark, 0.45, a, -12.7, a, -4.1); line(dark, 0.45, a - 3.7, -8.2, a + 3.7, -8.2); if (lit) dot(a + 1.6, -5.4, 1.2, 1, '#fff0c8', 0.8); shape(n('#4d392c'), [[a - 5, -3.8], [a + 5, -3.8], [a + 4.6, -2.2], [a - 4.6, -2.2]]); for (let i = 0; i < 16; i++) dot(a - 4.6 + r() * 9.2, -4.2 - r() * 1.6, 0.6, 0.5, i % 4 || snow || season === 'inverno' ? leaf[i % 3]! : n('#b79acb'), 0.95) }
-    // hera subindo na quina e em volta da porta
-    for (let i = 0; i < 260; i++) { const t = r() ** 1.3; dot(16.6 + (r() + r() - 1) * (5.4 - t * 3), -t * 21, 0.55 + r() * 0.65, 0.5 + r() * 0.3, leaf[Math.floor(r() * 3)]!, 0.92, r() * 3) }
-    for (let i = 0; i < 90; i++) { const t = r(); dot(-19.4 + (r() + r() - 1) * 2.4, -t * 15, 0.55 + r() * 0.5, 0.45, leaf[Math.floor(r() * 3)]!, 0.9, r() * 3) }
-    // ervas secando em ramos, de cabeça para baixo
-    line(dark, 0.3, -17.5, -18.4, -9.8, -18.4)
-    for (const [h, c] of [[-16.4, '#8a9a6c'], [-13.6, '#8e7ba6'], [-10.8, '#a28a5e'], [6.6, '#8a9a6c'], [9.4, '#8e7ba6'], [12.2, '#8a9a6c']] as const) { line(n('#7a6a52'), 0.25, h, -18.8, h, -16.6); for (let i = 0; i < 12; i++) { const a = (r() - 0.5) * 2.2; line(n(mix(c, '#4c5a3c', r() * 0.5)), 0.3, h, -16.8, h + a, -12.4 - r() * 1.8) } }
-    // lanterna da porta e pedras do caminho
-    line(dark, 0.4, 5.6, -14.6, 5.6, -12.8); shape(dark, [[4.4, -12.9], [6.8, -12.9], [6.6, -8.8], [4.6, -8.8]]); dot(5.6, -10.8, 0.75, 1.4, lit ? '#ffe2a4' : n('#b9b8aa')); if (lit) glow(5.6, -10.8, 14, 0.5)
-    for (let i = 0; i < 7; i++) dot(-3 - i * 0.5 + (r() - 0.5), 1.2 + i * 0.75, 3.1 + i * 0.22, 0.55, n(['#8d857b', '#787068'][i % 2]!), 0.95)
-    // altar: uma laje sobre pedras, velas, cálice, incenso e cristais
-    x.save(); altarScale(x, cx, base, k); dot(-40, 1.4, 14, 1.5, '#0d1420', 0.3); for (const a of [-46, -34.6]) { shape(n('#6f6a66'), [[a - 2.2, 1], [a - 1.8, -5.6], [a + 1.8, -5.6], [a + 2.3, 1]]); dot(a - 0.5, -3, 0.9, 1.4, n('#938a80'), 0.7) }
-    shape(n('#8b837a'), [[-51, -5.4], [-50, -8, -40, -8], [-31, -8.2, -29.6, -5.6], [-34, -4.6, -40, -4.8], [-48, -4.6, -51, -5.4]]); for (let i = 0; i < 36; i++) dot(-49 + r() * 18, -7.2 + r() * 1.8, 0.8, 0.25, i % 3 ? n(mix('#a79c90', light, 0.2)) : leaf[i % 3]!, 0.6)
-    for (const [a, h] of CANDLES) { shape(n('#efe6d4'), [[a - 0.75, -7], [a - 0.7, -7 - h], [a + 0.7, -7 - h], [a + 0.75, -7]]); shape(n('#c9bda8'), [[a + 0.2, -7], [a + 0.2, -7 - h], [a + 0.7, -7 - h], [a + 0.75, -7]]) }
-    shape(n('#8f8a94'), [[-41.4, -11.4], [-41, -9.2, -39.8, -8.8], [-39.8, -7.5, -41, -7], [-37.8, -7], [-39, -7.5, -39, -8.8], [-37.7, -9.2, -37.4, -11.4]])
-    for (const [a, h] of [[-33.6, 3.4], [-32.4, 2.2]] as const) { shape(n('#b8a6d6'), [[a - 0.7, -6.6], [a - 0.5, -6.6 - h * 0.75], [a, -6.6 - h], [a + 0.6, -6.6 - h * 0.7], [a + 0.7, -6.6]]); line(n('#e4dbf4'), 0.2, a, -6.7, a, -6.4 - h) }
-    x.restore()
-    // mato em volta, para a casa nascer do chão
-    for (let i = 0; i < 420; i++) { const a = -56 + r() * 122; if (a > -9 && a < 2) continue; const h = 1.2 + r() * 3; x.globalAlpha = 0.85; line(leaf[Math.floor(r() * 3)]!, 0.32, a, 1.6, a + (r() - 0.5) * 1.6, 1.6 - h) }
+    if (!snow) { mushroom(24, -38, 1.25, '#a5452f'); mushroom(26.8, -36.4, 0.85, '#a5452f'); mushroom(47, -31, 1.05, '#b98a5c'); mushroom(33, -27, 0.8, '#b98a5c') }
+    // o beiral de lado: musgo e raízes que escorrem
+    for (let i = 0; i < 300; i++) { const t = r(), a = 21 + t * 42, y = -16.4 - Math.sin(t * 3.14) * 2.6 + t * 1.6; dot(a, y + r() * 1.4, 0.7 + r() * 0.5, 0.55, mo[Math.floor(r() * 3)]!, 0.9); if (r() > 0.82) line(mo[Math.floor(r() * 2)]!, 0.22, a, y + 1, a + (r() - 0.5), y + 2.4 + r() * 3.4) }
+    x.globalAlpha = 0.34; shape('#120e1c', [[18, -15.6], [58, -13], [56, -9.6], [18, -12]]); x.globalAlpha = 1
+    // a cumeeira da frente: dois galhos grossos que se cruzam na ponta, cobertos de musgo
+    limb([-29.5, -14.5, -24, -24, -14, -41, -5, -57, -1, -67], 4.4, 1.5, bark, barkHi); limb([22.6, -14.6, 17.5, -26, 8, -41, -3.4, -57.4, -9, -65.5], 4.4, 1.5, bark, barkHi)
+    for (let i = 0; i < 430; i++) { const t = r(), d = r() > 0.5, a = d ? -28.6 + t * 23 : 21.6 - t * 24, y = d ? -17 - t * 41.6 : -17.6 - t * 41, m = fbm(t * 9 + (d ? 0 : 5), 3, 2); if (m > 0.42) dot(a + (r() - 0.5) * 2.6, y - 1.2 + (r() - 0.5) * 1.6, 0.6 + r() * 0.6, 0.45 + r() * 0.3, mo[Math.floor(r() * 3)]!, 0.92) }
+    // janela redonda com moldura de galhos trançados e o pentagrama
+    dot(-3.4, -33, 7.4, 7.4, dark); dot(-3.4, -33, 5.8, 5.8, glass); if (lit) dot(-3.4, -33, 3.2, 3.2, '#ffe3ad', 0.7)
+    pent(-3.4, -33, 5.8, dark, n('#6d523d'), 0.75)
+    for (let j = 0; j < 3; j++) { const R = 6 + j * 0.62; for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.283, q = (v: number) => R + Math.sin(v * 7 + j * 2.1) * 0.42; line(j === 1 ? barkHi : bark, 0.62, -3.4 + Math.cos(a) * q(a), -33 + Math.sin(a) * q(a), -3.4 + Math.cos(a + 0.15) * q(a + 0.15), -33 + Math.sin(a + 0.15) * q(a + 0.15)) } }
+    moss(-9.4, -36.6, 1.6, 1.2, mo); moss(2.6, -28.4, 1.5, 1.1, mo); if (!snow) for (const [a, b] of [[-9.8, -37.4], [-8.4, -38.4], [3, -28.6]] as const) bloom(a, b, 1, n(pe[0]!))
+    // porta torta, de tábuas, com guirlanda de ervas e ferragem
+    const arch = (a: number, w: number, h: number, by: number, l = 0) => [[a - w, by], [a - w + l, by - h * 0.6], [a - w + l, by - h, a + l, by - h], [a + w + l, by - h, a + w, by - h * 0.55], [a + w, by]]
+    shape(dark, arch(-4.4, 6.9, 19.6, 0, 0.5)); const door = arch(-4.4, 6, 18.4, 0, 0.5); shape(n('#5a3f2e'), door)
+    inside(door, () => { for (let i = -11; i < 3; i += 2.4) { shape(n(mix('#5a3f2e', '#84614a', r() * 0.8)), [[i, 0], [i + 0.4, -20], [i + 2.4, -20], [i + 2.1, 0]]); for (let j = 0; j < 5; j++) { const b = -r() * 18; line(n('#38271e'), 0.14, i + r() * 2, b, i + r() * 2, b - 3) } } for (const y of [-4, -13.2]) { line(n('#241f22'), 0.8, -11, y, 0, y - 0.3); dot(0.2, y - 0.3, 0.8, 0.8, n('#241f22')) } })
+    limb([-12.4, 0.6, -12.6, -9, -10.6, -16.6, -4, -20.6], 1.9, 1.5, bark, barkHi); limb([3.4, 0.6, 3.8, -9, 2.6, -16.4, -4, -20.4], 1.9, 1.5, bark, barkHi)
+    dot(0.3, -8.2, 0.65, 0.65, n('#c3a36c'))
+    for (let i = 0; i < 90; i++) { const a = r() * 6.28; dot(-4.3 + Math.cos(a) * (2.5 + r() * 0.7), -11 + Math.sin(a) * (2.5 + r() * 0.7), 0.42, 0.3, mo[Math.floor(r() * 3)]!, 0.95, a) } for (const a of [0.6, 1.4, 2.3]) bloom(-4.3 + Math.cos(a) * 2.7, -11 + Math.sin(a) * 2.7, 0.9, n(pe[1 % pe.length]!))
+    // varal de ervas entre os esteios
+    line(n('#8a7455'), 0.24, -22, -22.4, -12, -20.8, -4, -21.6, 6, -20.8, 16, -22.8)
+    for (const [a, b, c, L] of [[-19.6, -22, '#8a9a6c', 5.2], [-16.4, -21.5, '#9a86b8', 6], [-13.4, -21, '#b98a6a', 4.4], [6.6, -21, '#9a86b8', 5.6], [9.8, -21.6, '#8a9a6c', 6.4], [13, -22.2, '#b0606a', 4.8]] as const) herbs(a, b, c, L)
+    // janela de lado: grande, com venezianas, potes de poção e velas
+    const win = arch(36, 9.4, 10.4, -5.4, -0.4); shape(dark, arch(36, 10.4, 11.8, -4.6, -0.4)); shape(glass, win)
+    inside(win, () => { if (lit) glow(34, -8, 9, 0.7, '255,238,196'); for (const [a, w, h, c] of [[28.6, 1.1, 3.4, '#4f8a6e'], [31.4, 0.9, 2.6, '#8a5aa0'], [34, 1.2, 2.2, '#b5634c'], [39.6, 0.9, 3.8, '#5a78b0'], [42.4, 1.1, 2.8, '#4f8a6e']] as const) { shape(n(c), [[a - w, -5.4], [a - w, -5.4 - h * 0.7], [a - 0.35, -5.4 - h * 0.8], [a - 0.35, -5.4 - h], [a + 0.35, -5.4 - h], [a + 0.35, -5.4 - h * 0.8], [a + w, -5.4 - h * 0.7], [a + w, -5.4]]); line(n(mix(c, '#ffffff', 0.55)), 0.18, a - w * 0.55, -5.8, a - w * 0.55, -5.6 - h * 0.6); dot(a, -5.6 - h, 0.45, 0.35, n('#a07a56')) } shape(n('#efe6d4'), [[36.2, -5.4], [36.3, -8.6], [37.5, -8.6], [37.6, -5.4]]) })
+    line(bark, 0.7, 35.8, -15.6, 36, -5.4); line(bark, 0.6, 26.8, -10.6, 45.2, -10.4)
+    for (const [a, d] of [[24.4, -1], [47.6, 1]] as const) { const s = [[a - 2.4, -4.8], [a - 2.3 + d * 0.3, -14.6], [a + 2.2 + d * 0.3, -14.9], [a + 2.4, -4.8]]; shape(n('#4b5a4c'), s); inside(s, () => { for (let i = -2; i < 3; i += 1.5) line(n('#33403a'), 0.2, a + i, -4.8, a + i, -15) }); line(n('#6d7d69'), 0.6, a - 2.2, -7, a + 2.2, -7); line(n('#6d7d69'), 0.6, a - 2.2, -12.6, a + 2.2, -12.8); dot(a, -9.8, 0.8, 0.8, n('#2a3230')); dot(a + 0.4, -10, 0.7, 0.7, n('#4b5a4c')) }
+    shape(bark, [[24.6, -4.8], [47.6, -4.6], [47.2, -2.8], [25, -3]]); for (let i = 0; i < 70; i++) dot(25.4 + r() * 21, -4.4 + (r() - 0.7) * 1.6, 0.6, 0.45, mo[Math.floor(r() * 3)]!, 0.92); if (!snow) for (let i = 0; i < 9; i++) bloom(26 + i * 2.4 + r(), -5.2 - r() * 0.8, 0.95, n(pe[i % pe.length]!))
+    // hera
+    for (let i = 0; i < 340; i++) { const t = r() ** 1.2; dot(17 + (r() + r() - 1) * (5 - t * 2.6), -t * 24, 0.55 + r() * 0.6, 0.45 + r() * 0.3, mo[Math.floor(r() * 3)]!, 0.92, r() * 3) }
+    for (let i = 0; i < 150; i++) { const t = r(); dot(56.4 + (r() + r() - 1) * 3, -t * 17, 0.6 + r() * 0.5, 0.45, mo[Math.floor(r() * 3)]!, 0.9, r() * 3) }
+    // lampião
+    line(dark, 0.45, 6.2, -17.4, 9, -17.8, 9.2, -15.8); shape(dark, [[7.8, -15.8], [10.6, -15.8], [10.3, -11], [8.1, -11]]); dot(9.2, -13.4, 0.95, 1.7, lit ? '#ffe2a4' : n('#c9c4b0')); if (lit) glow(9.2, -13.4, 15, 0.5)
+    // vassoura encostada
+    line(n('#7a5b41'), 0.7, -15.2, -1, -17.4, -18.6); for (let i = 0; i < 34; i++) { const a = r() - 0.5; line(n(mix('#a5825a', '#6b4e36', r())), 0.26, -15.8, -6, -15 + a * 4.8, 0.4 - r() * 0.8) } line(n('#a4553f'), 0.6, -16.8, -5.8, -14.9, -5.9)
+    // caldeirão no tripé, com brasa
+    for (const [a, b] of [[63, 78], [77.6, 62.4], [70, 71.4]] as const) line(bark, 0.7, a, 1, (a + b) / 2 + 0.4, -14, b * 0.12 + 62.2, -16)
+    line(dark, 0.25, 70.4, -14.6, 70.4, -8.6); if (lit) glow(70, -1, 16, 0.6)
+    for (let i = 0; i < 7; i++) line(bark, 0.9, 66 + i * 1.2, 0.9 - (i % 2) * 0.7, 68.6 + i * 0.7, 0.4 - (i % 3) * 0.5); for (const [a, h] of [[68, 2.4], [69.8, 3.4], [71.8, 2.6]] as const) { shape('#e88a4a', [[a - 1, 0.2], [a - 0.9, -h * 0.6, a, -h], [a + 0.9, -h * 0.6, a + 1, 0.2]]); shape('#ffd58a', [[a - 0.5, 0.2], [a - 0.4, -h * 0.4, a, -h * 0.6], [a + 0.4, -h * 0.4, a + 0.5, 0.2]]) }
+    const pot = [[64.9, -8.4], [63.4, -2.6, 70.2, -1.8], [77, -2.6, 75.5, -8.4]]; shape(n('#1f1c24'), pot); dot(70.2, -8.5, 5.5, 1.1, n('#36323c')); dot(70.2, -8.4, 4.6, 0.75, n('#4a6a52')); dot(67.4, -5.8, 0.6, 1.6, n('#5b5662'), 0.7, 0.3)
+    // lenha e raízes no pé da casa
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 4 - j; i++) { const a = 48 + i * 2.7 + j * 1.35, b = -0.6 - j * 2.2; dot(a, b, 1.35, 1.25, n('#3b2b23')); dot(a, b, 1.08, 1, n('#b08a64')); dot(a, b, 0.55, 0.5, n('#93704f')) }
+    if (!snow) { mushroom(-25.6, 1.6, 1.5, '#a5452f'); mushroom(-28, 2, 1, '#a5452f'); mushroom(60, 2, 1.2, '#b98a5c') }
+    // pedras do caminho
+    for (let i = 0; i < 8; i++) { dot(-4.4 - i * 0.7 + (r() - 0.5) * 1.6, 1.4 + i * 0.9, 3.4 + i * 0.28, 0.72, n('#4f4a48')); dot(-4.6 - i * 0.7, 1.2 + i * 0.9, 3 + i * 0.26, 0.55, n(['#9a9186', '#837a72'][i % 2]!)) }
+    // capim alto, para a casa nascer do chão
+    for (let i = 0; i < 560; i++) { const a = -30 + r() * 112; if (a > -11 && a < 2) continue; const h = 1.2 + r() * 3.6; x.globalAlpha = 0.88; line(mo[Math.floor(r() * 3)]!, 0.28, a, 1.8, a + (r() - 0.5) * 2, 1.8 - h) }
     x.globalAlpha = 1
-    if (season === 'outono' && !snow) for (const [a, z] of [[21, 1.1], [24.4, 0.8]] as const) { for (const d of [-1.2, 1.2, 0]) dot(a + d * z, -0.6 * z, 1.4 * z, 1.7 * z, n(d ? '#9c5228' : '#b5652f')); line(n('#5b6b3a'), 0.5, a, -2.2 * z, a + 0.4, -3.1 * z) }
+    if (season === 'outono' && !snow) for (const [a, z] of [[25.4, 1.35], [29.6, 1], [32.6, 0.75]] as const) { for (const d of [-1.3, 1.3, -0.6, 0.6, 0]) dot(a + d * z, -0.8 * z, 1.35 * z, 1.8 * z, n(Math.abs(d) > 1 ? '#8f4a26' : d ? '#ab5b2b' : '#c46d35')); line(n('#5b6b3a'), 0.6 * z, a, -2.4 * z, a + 0.5, -3.6 * z) }
+  }
+
+  /** O altar: um toco antigo com raízes, a laje de pedra, o pentagrama de galhos em pé e os quatro elementos: incenso (ar), velas (fogo), cristais e ervas (terra), taça de água e conchas (água). A decoração acompanha a estação. */
+  function altar(x: Ctx, ax: number, base: number, k: number, lit: boolean, night: number, snow: boolean, wet: boolean, season: Season, light: string, air: string, full: number) {
+    const { r, n, X, Y, path, shape, inside, dot, line, glow, limb, moss, mushroom, bloom, crystal, pent } = kit(x, ax, base, k, night, air, 83)
+    const mo = mossOf(season, snow).map(n), pe = petalsOf(season), bark = n('#4d3b30'), hi = n(mix('#957658', light, 0.25)), wax = n('#f1e8d6')
+    dot(0, 1.2, 30, 2.8, '#0d1420', 0.34)
+    if (lit) glow(0, -18, 46, 0.36)
+    // o pentagrama de galhos, em pé no fundo do altar, apoiado em dois galhos
+    glow(0, -26, 19, 0.12 + full * 0.3, '232,226,255')
+    limb([-7.4, -13, -5.6, -22, -3.4, -36.4], 1.3, 0.7, bark, hi); limb([7.4, -13, 5.6, -22, 3.4, -36.4], 1.3, 0.7, bark, hi)
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 52; i++) { const a = (i / 52) * 6.283, q = (v: number) => 9.6 + j * 0.7 + Math.sin(v * 8 + j * 3) * 0.36; line(j ? hi : bark, 1.05, Math.cos(a) * q(a), -26 + Math.sin(a) * q(a), Math.cos(a + 0.14) * q(a + 0.14), -26 + Math.sin(a + 0.14) * q(a + 0.14)) }
+    pent(0, -26, 9.4, bark, n('#c7a27c'), 1.1)
+    // o toco: tronco grosso com raízes
+    for (const [a, w] of [[-19, 2.4], [-11, 2.8], [11, 2.8], [20, 2.2]] as const) limb([a * 0.55, -5, a * 0.8, -1.6, a, 0.6, a * 1.25, 1.8], w * 1.5, 0.7, bark, hi)
+    const trunk = [[-12.5, 1.4], [-9.6, -4, -10.4, -10.8], [10.4, -10.8], [9.6, -4, 12.6, 1.4]]; shape(bark, trunk); inside(trunk, () => { for (let i = 0; i < 150; i++) { const a = -13 + r() * 26, b = 1 - r() * 12; line(r() > 0.55 ? hi : n('#2c201d'), 0.24, a, b, a * 0.97 + (r() - 0.5), b - 1.5 - r() * 3.4) } })
+    // laje, com musgo que escorre
+    const slab = [[-28, -10.6], [-28.6, -14, -22, -14.2], [0, -15, 22.5, -14.2], [29, -13.8, 28.2, -10.8], [13, -9.8, 0, -10.2], [-15, -9.8, -28, -10.6]]
+    shape(n('#59524f'), slab.map(([a, b, c, d]) => (c == null ? [a!, b! + 0.8] : [a!, b! + 0.8, c, d! + 0.8]))); shape(n('#8f877d'), slab); inside(slab, () => { for (let i = 0; i < 220; i++) dot(-28 + r() * 56, -14.6 + r() * 4.6, 0.5 + r() * 1.5, 0.2 + r() * 0.35, n(mix(r() > 0.5 ? '#b0a698' : '#6d655f', light, r() * 0.2)), 0.55); x.globalAlpha = 0.5; shape(n(mix('#cfc5b4', light, 0.3)), [[-26, -13.2], [0, -15, 26, -13.2], [24, -15.4], [-24, -15.4]]) })
+    // pano ameixa com a Lua bordada
+    const cloth = [[-6.4, -13.6], [6.4, -13.6], [6.9, -4.6], [0, -1.4], [-6.9, -4.6]]; shape(n('#5d2c4c'), cloth); inside(cloth, () => { for (const a of [-4.6, -1.4, 2.6, 5]) line(n('#7c4267'), 0.7, a, -13.4, a * 1.1, -2); for (const a of [-3, 0.8, 4]) line(n('#411c36'), 0.6, a, -13.4, a * 1.1, -2) }); line(n('#d9bf96'), 0.34, -6.7, -5.4, 0, -2.4, 6.7, -5.4); for (let i = -6; i <= 6; i++) line(n('#d9bf96'), 0.2, i * 1.1, -4.8 + (6 - Math.abs(i)) * 0.53, i * 1.1, -3.4 + (6 - Math.abs(i)) * 0.53)
+    dot(0, -7.8, 1.7, 1.7, n('#ead9c0')); dot(0.8, -8, 1.45, 1.45, n('#5d2c4c')); for (const [a, b] of [[-3.6, -8.6], [3.8, -7], [-2.6, -5.4], [2.6, -10.4]] as const) dot(a, b, 0.24, 0.24, n('#ead9c0'))
+    for (const [a, w] of [[-24, 3.6], [-12.6, 1.8], [14, 2.4], [25, 2.6]] as const) { moss(a, -11.2, w, 1, mo); for (let i = 0; i < 9; i++) line(mo[i % 3]!, 0.3, a + (r() - 0.5) * w * 1.8, -10.4, a + (r() - 0.5) * w * 1.9, -8.4 + r() * 2.6) }
+    // livro aberto
+    shape(n('#4a2f28'), [[-5.8, -14.4], [-5.4, -16.6], [5.6, -16.6], [6, -14.4]]); shape(n('#efe3cb'), [[0, -15], [-2.4, -17.4, -5.4, -16.2], [-5.7, -17.6], [-2.4, -19, 0, -17.2]]); shape(n('#f8efdc'), [[0, -15], [2.4, -17.4, 5.5, -16.2], [5.8, -17.6], [2.4, -19, 0, -17.2]]); for (let i = 0; i < 3; i++) { line(n('#9c8a74'), 0.14, -4.8, -17.3 + i * 0.4, -1, -17.4 + i * 0.6); line(n('#9c8a74'), 0.14, 1, -17.4 + i * 0.6, 4.8, -17.3 + i * 0.4) }
+    // TERRA: cristais e um maço de ervas
+    for (const [a, w, h, l, c] of [[-27, 0.9, 3.6, -0.9, '#9d86d0'], [-25.2, 1.25, 6.6, -0.3, '#b39ce0'], [-23.3, 1, 4.6, 0.5, '#9d86d0'], [-21.9, 0.75, 2.8, 0.9, '#f0c3d2']] as const) crystal(a, -13.4, w, h, l, c)
+    for (let i = 0; i < 46; i++) { const o = (r() - 0.5), h = 4.4 + r() * 4.6, a = -19.6 + o * 7, c = snow ? mo[i % 3]! : n(['#6f9156', '#92ab6f', '#a48fca'][i % 3]!); line(c, 0.26, -19.6 + o * 1.4, -15.6, a, -15.6 - h); dot(a, -15.6 - h, 0.42, 0.62, c); dot((a - 18.4) / 2, -15.6 - h * 0.6, 0.5, 0.26, c, 0.95, o * 4) }
+    shape(n('#9a6b54'), [[-21.8, -13.6], [-22.6, -16.4, -21.6, -17.4], [-17.6, -17.4], [-16.6, -16.4, -17.4, -13.6]]); line(n('#c08e74'), 0.4, -21.4, -17, -17.8, -17)
+    // AR: o incenso no incensário
+    shape(n('#5c4a3e'), [[13.9, -13.7], [14.4, -15.6, 16.6, -15.6], [18.8, -15.6, 19.2, -13.7]]); for (const [a, l] of [[16.2, -0.7], [17, 0.9]] as const) { line(n('#a5674f'), 0.46, a, -15.4, a + l, -27.4); dot(a + l, -27.7, 0.42, 0.62, '#ff9a5a') }
+    // ÁGUA: a taça de vidro com água e as conchas
+    const cup = [[19.5, -24.2], [18.7, -19.2, 21.9, -18.1], [22.7, -18.1], [25.9, -19.2, 25.1, -24.2]]
+    shape('rgba(228,240,252,.3)', cup); shape(n('#7fbad6'), [[19.25, -22], [19.1, -19, 21.9, -18.4], [22.7, -18.4], [25.5, -19, 25.35, -22]]); shape(n('#a9d8ea'), [[19.25, -22], [19.4, -20, 20.8, -19], [20.6, -20.6, 20.9, -22]]); dot(22.3, -22, 3.05, 0.62, n('#cdebf5')); dot(21.6, -22.05, 1.5, 0.22, '#ffffff', 0.7)
+    x.strokeStyle = 'rgba(255,255,255,.62)'; x.lineWidth = 0.22 * k; path(cup); x.stroke(); x.beginPath(); x.ellipse(X(22.3), Y(-24.2), 2.8 * k, 0.55 * k, 0, 0, 7); x.stroke()
+    shape('rgba(226,238,250,.62)', [[21.9, -18.2], [22.1, -16.6, 22, -14.9], [20.4, -14.4, 19.9, -13.8], [24.7, -13.8], [24.2, -14.4, 22.6, -14.9], [22.5, -16.6, 22.7, -18.2]]); dot(22.3, -17.1, 0.62, 0.52, 'rgba(240,247,255,.85)'); dot(22.3, -13.85, 2.5, 0.42, 'rgba(236,245,253,.7)')
+    line('rgba(255,255,255,.95)', 0.34, 20.1, -23.5, 19.9, -21.2, 20.6, -19.5); line('rgba(255,255,255,.75)', 0.2, 24.7, -23.4, 24.7, -21.6); line('#ffffff', 0.18, 24.5, -25.4, 24.5, -23.8); line('#ffffff', 0.18, 23.7, -24.6, 25.3, -24.6)
+    const shell = (a: number, b: number, z: number, c: string) => { const e = (q: number, R: number) => [a + Math.cos(q) * 2.7 * z * R, b - 0.3 * z + Math.sin(q) * 2.5 * z * R], pts: number[][] = [[a - 0.5 * z, b]]; for (let i = 0; i <= 6; i++) { const q = -2.95 + i * 0.46; pts.push(i ? [...e(q - 0.23, 1.13), ...e(q, 0.98)] : e(q, 0.98)) } pts.push([a + 0.5 * z, b]); shape(n(c), pts); for (let i = 1; i < 6; i++) line(n(mix(c, '#ffffff', 0.6)), 0.24 * z, a, b - 0.2 * z, ...e(-2.95 + i * 0.46, 0.9)); dot(a, b - 0.1 * z, 0.8 * z, 0.4 * z, n(mix(c, '#8a4f4a', 0.3))) }
+    shell(26.9, -13.2, 0.95, '#eeb9a6')
+    // velas de cera derretida (na chuva, em potes de vidro)
+    for (const [a, h, w] of CANDLES) {
+      shape(wax, [[a - w, -14], [a - w * 0.92, -14.2 - h], [a, -13.8 - h, a + w * 0.92, -14.2 - h], [a + w, -14]]); shape(n('#cdbfa6'), [[a + w * 0.3, -14], [a + w * 0.3, -14 - h], [a + w * 0.92, -14.2 - h], [a + w, -14]])
+      for (let i = 0; i < 5; i++) { const o = (i / 4 - 0.5) * 1.9 * w, L = h * (0.18 + r() * 0.5); line(wax, 0.42, a + o, -14 - h, a + o * 1.06, -14 - h + L); dot(a + o * 1.06, -14 - h + L, 0.32, 0.42, wax) } dot(a, -13.9, w * 1.7, 0.5, wax); if (lit) { const g = x.createLinearGradient(0, base - (14 + h) * k, 0, base - 14 * k); g.addColorStop(0, 'rgba(255,190,110,.6)'); g.addColorStop(1, 'rgba(255,190,110,0)'); shape(g, [[a - w, -14], [a - w, -14.2 - h], [a + w, -14.2 - h], [a + w, -14]]) }
+      line(n('#3a2d28'), 0.22, a, -14.2 - h, a, -15 - h)
+      if (wet || snow) { x.globalAlpha = 0.28; shape('#dfeaf4', [[a - w - 1, -13.6], [a - w - 1, -19.6 - h], [a + w + 1, -19.6 - h], [a + w + 1, -13.6]]); x.globalAlpha = 0.8; line('#f3f8fd', 0.2, a - w - 1, -13.6, a - w - 1, -19.6 - h); line('#f3f8fd', 0.24, a - w - 1, -19.6 - h, a + w + 1, -19.6 - h); x.globalAlpha = 1 }
+    }
+    // no chão: oferendas da estação, cristais e velinhas
+    const gift = snow || season === 'inverno' ? 'pinha' : season === 'outono' ? 'abobora' : 'flor'
+    if (gift === 'abobora') for (const [a, z] of [[-17, 1.6], [-21.4, 1.1], [16.6, 1.25]] as const) { for (const d of [-1.3, 1.3, -0.6, 0.6, 0]) dot(a + d * z, 0.6 - 0.9 * z, 1.35 * z, 1.8 * z, n(Math.abs(d) > 1 ? '#8f4a26' : d ? '#ab5b2b' : '#c46d35')); line(n('#5b6b3a'), 0.6 * z, a, 0.4 - 2.5 * z, a + 0.6, 0.4 - 3.7 * z) }
+    else if (gift === 'pinha') for (const [a, z] of [[-18, 1.3], [-21, 1], [17, 1.2]] as const) { for (let i = 0; i < 26; i++) { const t = r(); dot(a + (r() - 0.5) * 2.6 * z * (1 - t * 0.7), 1 - t * 4 * z, 0.5 * z, 0.32 * z, n(mix('#6b4a38', '#a5795a', r()))) } for (let i = 0; i < 3; i++) dot(a + 1.6 + i * 0.7, 0.6 - (i % 2) * 0.7, 0.45, 0.45, n('#b3344a')) }
+    else for (const [a, z] of [[-21, 1], [21, 0.95]] as const) { const v = [[a - 2 * z, 1.4], [a - 2.8 * z, -2.2, a - 1.7 * z, -3.4], [a + 1.7 * z, -3.4], [a + 2.8 * z, -2.2, a + 2 * z, 1.4]]; shape(n('#8c6a58'), v); line(n('#b48f78'), 0.4, a - 1.2, -2.4, a - 1.5, 0); for (let i = 0; i < 16; i++) { const o = (r() - 0.5) * 7, h = 3 + r() * 5; line(mo[1]!, 0.25, a, -3, a + o, -3 - h); bloom(a + o, -3 - h, 1.5, n(pe[i % pe.length]!)) } }
+    shell(25.6, 2, 1.5, '#f0c4b0'); shell(29.4, 2.6, 0.95, '#f4e2d2'); crystal(-26.6, 2, 1.2, 4.2, -0.4, '#d9e6ee'); crystal(-24.6, 2.2, 0.85, 2.8, 0.5, '#b39ce0')
+    for (const [a, h] of FLOOR) { shape(wax, [[a - 0.9, 1.6], [a - 0.85, 1.4 - h], [a + 0.85, 1.4 - h], [a + 0.9, 1.6]]) }
+    if (!snow) { mushroom(-30, 2.4, 1.2, '#a5452f') }
+    for (let i = 0; i < 240; i++) { const a = -30 + r() * 60, h = 0.8 + r() * 2.6; if (Math.abs(a) < 8 && h > 2) continue; x.globalAlpha = 0.88; line(mo[Math.floor(r() * 3)]!, 0.28, a, 3, a + (r() - 0.5) * 1.8, 3 - h) }
+    x.globalAlpha = 1
   }
 
   function paint() {
@@ -273,10 +374,12 @@ export function createSky(canvas: HTMLCanvasElement) {
     x.beginPath(); x.moveTo(mid - rx, H); for (let px = mid - rx; px <= mid + rx; px += 3) x.lineTo(px, top(px)); x.lineTo(mid + rx, H); x.fill()
     for (let j = 0; j < 2200; j++) { const px = mid + (nr() * 2 - 1) * rx * 0.99, y0 = top(px) + nr() * 17 * k + 1.2 * k, h = (1 + nr() * 2.2) * k; x.strokeStyle = tuft[Math.floor(nr() * 3)]!; x.lineWidth = 0.28 * k; x.globalAlpha = 0.75; x.beginPath(); x.moveTo(px, y0); x.lineTo(px + (nr() - 0.4) * 1.4 * k, y0 - h); x.stroke() }
     x.globalAlpha = 1
-    if (!s.narrow) stones(x, cx - 98 * k, by + 4.2 * k, 0.9 * k, light, n, snow, mix(c.low, c.near, 0.5))
+    ground2 = near; [near, x] = make(W, H)
+    if (!s.narrow) stones(x, cx - 134 * k, by + 3.4 * k, 0.86 * k, light, n, snow, mix(c.low, c.near, 0.5))
     cabin(x, cx, by, k, c.lit, n, snow, s.season, light, mix(c.low, c.near, 0.5))
+    const al = altarPos(); altar(x, al.x, al.y, al.k, c.lit, n, snow, wet, s.season, light, mix(c.low, c.near, 0.5), (1 - Math.cos(2 * Math.PI * s.phase)) / 2)
     // à noite, a luz das velas e das janelas alcança a pedra, a grama e o altar
-    if (c.lit) { x.globalCompositeOperation = 'soft-light'; for (const [dx, dy, R, a] of [[-47, -12, 44, 0.75], [4, -10, 46, 0.7], [37, -8, 40, 0.65]] as const) { g = x.createRadialGradient(cx + dx * k, by + dy * k, 0, cx + dx * k, by + dy * k, R * k); g.addColorStop(0, `rgba(255,206,140,${a})`); g.addColorStop(1, 'rgba(255,206,140,0)'); x.fillStyle = g; x.fillRect(cx + (dx - R) * k, by + (dy - R) * k, 2 * R * k, 2 * R * k) } x.globalCompositeOperation = 'source-over' }
+    if (c.lit) { x.globalCompositeOperation = 'soft-light'; for (const [dx, dy, R, a] of [[-65, -14, 50, 0.75], [4, -10, 46, 0.7], [37, -8, 40, 0.65]] as const) { g = x.createRadialGradient(cx + dx * k, by + dy * k, 0, cx + dx * k, by + dy * k, R * k); g.addColorStop(0, `rgba(255,206,140,${a})`); g.addColorStop(1, 'rgba(255,206,140,0)'); x.fillStyle = g; x.fillRect(cx + (dx - R) * k, by + (dy - R) * k, 2 * R * k, 2 * R * k) } x.globalCompositeOperation = 'source-over' }
     // margem de cá: capim, flores e a árvore da estação
     ;[fore, x] = make(W, H); const q = seeded(23), bank = (px: number) => shore() + H * 0.035 - smooth(W * 0.55, W, px) * H * 0.075 - smooth(W * 0.3, 0, px) * H * 0.045 + Math.sin(px / (60 * u)) * H * 0.006
     const soil = ground(mix(c.near, '#1c4a30', 0.25 * day)), blade = [mix(soil, '#0d1b1c', 0.35), mix(soil, light, 0.14), mix(soil, light, 0.32)]
@@ -310,14 +413,14 @@ export function createSky(canvas: HTMLCanvasElement) {
       x.beginPath(); x.moveTo(a - 4 * m1, b - 5 * m1); x.quadraticCurveTo(a - 2.6 * m1, b - 8.6 * m1, a, b - 8.7 * m1); x.quadraticCurveTo(a + 2.6 * m1, b - 8.6 * m1, a + 4 * m1, b - 5 * m1); x.quadraticCurveTo(a, b - 4.2 * m1, a - 4 * m1, b - 5 * m1); x.fill()
     }
     // a árvore: galhos que se dividem e centenas de folhas, mais claras do lado da luz
-    ;[tree, x] = make(W, H); const z = seeded(12), tx = W * (s.narrow ? 0.95 : 0.93), ty = bank(tx) + 4 * u, tips: [number, number][] = [], bark = mix('#4e3a35', '#110f26', n * 0.75)
+    ;[tree, x] = make(W, H); const z = seeded(12), tx = cx + 50 * k, ty = by + 1 * k, tips: [number, number][] = [], bark = mix('#4e3a35', '#110f26', n * 0.75)
     const branch = (a: number, b: number, ang: number, len: number, w: number, d: number) => {
       const ex = a + Math.cos(ang) * len, ey = b + Math.sin(ang) * len
       x.strokeStyle = bark; x.lineCap = 'round'; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.quadraticCurveTo((a + ex) / 2 + (z() - 0.5) * len * 0.3, (b + ey) / 2, ex, ey); x.stroke()
       if (d < 4) tips.push([ex, ey]); if (!d) return
       for (let j = 0, m = z() > 0.55 ? 3 : 2; j < m; j++) branch(ex, ey, ang + (j - (m - 1) / 2) * (0.5 + z() * 0.26) + (z() - 0.5) * 0.2 + Math.sign(-Math.PI / 2 - ang) * 0.09, len * (0.7 + z() * 0.14), w * 0.66, d - 1)
     }
-    branch(tx, ty, -Math.PI / 2 - 0.12, 42 * u, 7.5 * u, 6)
+    branch(tx, ty, -Math.PI / 2 + 0.1, 44 * k / 3 * 1.2, 7.4 * k, 6)
     const bare = s.season === 'inverno', per = bare ? 0.35 : s.season === 'outono' ? 6 : 9
     const leaf = LEAF[s.season].map((v) => mix(snow ? mix(v, '#e8eef6', 0.5) : v, c.near, n * 0.72 + (wet ? 0.34 : dull ? 0.16 : 0)))
     for (let pass = 0; pass < 4; pass++) for (const [a, b] of tips) for (let j = 0; j < per / 2; j++) {
@@ -339,7 +442,9 @@ export function createSky(canvas: HTMLCanvasElement) {
   /** o tamanho do chalé (cada unidade dele, em pontos da tela) e onde ele pisa */
   const cabK = () => (S!.narrow ? Math.min(1.9 * U(), W / 132) : 3 * U())
   const homeY = () => H * (S!.narrow ? 0.76 : 0.85)
-  const cabinAt = () => (S!.narrow ? 0.52 : 0.62)
+  const cabinAt = () => (S!.narrow ? 0.56 : 0.645)
+  /** o altar: mais perto que a casa, por isso maior */
+  const altarPos = () => { const k = cabK(), cx = W * cabinAt(); return S!.narrow ? { x: cx - 45 * k, y: homeY() + 7 * k, k: k * 1.02 } : { x: cx - 65 * k, y: homeY() + 6 * k, k: k * 1.28 } }
 
   function frame(ms: number) {
     const s = S; if (!s || !W) return
@@ -404,12 +509,13 @@ export function createSky(canvas: HTMLCanvasElement) {
     o.globalAlpha = 1
     if (wet) { const rr = seeded(31); for (let i = 0; i < 46; i++) { const px = rr() * W, k = rr(), life = (t * 0.9 + rr()) % 1, R = (1 + life * 7) * u * (0.5 + k * 0.8); o.strokeStyle = `rgba(228,236,250,${(1 - life) * 0.34})`; o.lineWidth = 0.6 * u; o.beginPath(); o.ellipse(px, hy + (0.06 + k * 0.7) * lh, R, R * 0.28, 0, 0, 7); o.stroke() } }
     // o chalé, a fumaça da chaminé e o que se mexe nele
-    const cabX = W * cabinAt(), cabY = homeY(), ck = cabK(), chx = cabX + 38 * ck, chy = cabY - 59 * ck
+    const cabX = W * cabinAt(), cabY = homeY(), ck = cabK(), chx = cabX + 37.8 * ck, chy = cabY - 70 * ck
     for (let i = 0; i < 12; i++) { const k = (t / 9 + i / 12) % 1, a = chx + k * k * 30 * u + Math.sin(k * 6 + i) * 3 * u, b = chy - k * 52 * u, R = (4 + k * 15) * u, f = o.createRadialGradient(a, b, 0, a, b, R); f.addColorStop(0, `rgba(235,235,245,${Math.sin(k * Math.PI) * 0.2})`); f.addColorStop(1, 'rgba(235,235,245,0)'); o.fillStyle = f; o.fillRect(a - R, b - R, R * 2, R * 2) }
+    o.drawImage(ground2, 0, 0)
+    { const w0 = storm ? 0.02 : wet ? 0.009 : 0.004, q = Math.sin(t * (storm ? 2 : 0.8)) * w0 + Math.sin(t * 1.7) * w0 * 0.4; o.save(); o.transform(1, 0, -q, 1, q * cabY, 0); o.drawImage(tree, 0, 0); o.restore() }
     o.drawImage(near, 0, 0); witchLife(o, t, cabX, cabY, c)
     o.drawImage(fore, 0, 0)
-    const wind = storm ? 0.024 : wet ? 0.011 : 0.005, sk = Math.sin(t * (storm ? 2 : 0.8)) * wind + Math.sin(t * 1.7) * wind * 0.4, ty = H * 0.86
-    o.save(); o.transform(1, 0, -sk, 1, sk * ty, 0); o.drawImage(tree, 0, 0); o.restore()
+        
     // folhas, pétalas ou vaga-lumes da estação
     const fr = seeded(61)
     if (!snow && (s.season === 'outono' || s.season === 'primavera')) {
@@ -436,13 +542,18 @@ export function createSky(canvas: HTMLCanvasElement) {
   function witchLife(x: Ctx, t: number, cx: number, cy: number, c: ReturnType<typeof sceneColors>) {
     const k = cabK(), px = (v: number) => cx + v * k, py = (v: number) => cy + v * k
     const glow = (a: number, b: number, R: number, v: number) => { const g = x.createRadialGradient(px(a), py(b), 0, px(a), py(b), R * k); g.addColorStop(0, `rgba(255,200,110,${v})`); g.addColorStop(1, 'rgba(255,190,100,0)'); x.fillStyle = g; x.fillRect(px(a - R), py(b - R), R * 2 * k, R * 2 * k) }
-    if (c.lit) for (const [a, b, R] of [[-1.5, -30.4, 13], [29, -8, 11], [44, -8, 11], [5.6, -10.8, 9]] as const) glow(a, b, R, 0.26 + 0.06 * Math.sin(t * 1.7 + a) + 0.03 * Math.sin(t * 5.3 + b))
-    x.save(); altarScale(x, cx, cy, k)
-    CANDLES.forEach(([a, h], i) => { const f = 1 + 0.12 * Math.sin(t * 6.1 + i * 2) + 0.08 * Math.sin(t * 11.3 + i), y = -7.3 - h, dx = Math.sin(t * 2.7 + i) * 0.16; glow(a, y - 1, c.lit ? 9 : 4, (c.lit ? 0.42 : 0.3) * f); x.fillStyle = '#ffd27c'; x.beginPath(); x.moveTo(px(a - 0.5), py(y)); x.quadraticCurveTo(px(a - 0.6 + dx), py(y - 1.2 * f), px(a + dx), py(y - 2.5 * f)); x.quadraticCurveTo(px(a + 0.6 + dx), py(y - 1.2 * f), px(a + 0.5), py(y)); x.fill(); x.fillStyle = '#fff6dc'; x.beginPath(); x.ellipse(px(a), py(y - 0.6), 0.26 * k, 0.6 * k, 0, 0, 7); x.fill() })
-    x.lineCap = 'round'; for (let j = 0; j < 2; j++) for (let i = 0; i < 26; i++) { const q = i / 26, at = (v: number) => px(-37 + j * 0.5 + Math.sin(v * 7 - t * 0.9 + j) * v * 4.4 + v * 3); x.strokeStyle = `rgba(232,232,244,${(1 - q) * 0.2})`; x.lineWidth = (0.3 + q * 1.5) * k; x.beginPath(); x.moveTo(at(q), py(-8 - q * 26)); x.lineTo(at(q + 0.04), py(-9.04 - q * 26)); x.stroke() }
-    x.restore()
+    if (c.lit) for (const [a, b, R] of [[-3.4, -33, 14], [36, -10, 16], [9.2, -13.4, 10], [70, -1, 13]] as const) glow(a, b, R, 0.26 + 0.06 * Math.sin(t * 1.7 + a) + 0.03 * Math.sin(t * 5.3 + b))
+    const al = altarPos(), ak = al.k, ax = (v: number) => al.x + v * ak, ay = (v: number) => al.y + v * ak
+    const flame = (a: number, top: number, z: number, i: number) => {
+      const f = 1 + 0.12 * Math.sin(t * 6.1 + i * 2) + 0.08 * Math.sin(t * 11.3 + i), dx = Math.sin(t * 2.7 + i) * 0.2, R = (c.lit ? 11 : 4.5) * z * ak, v = (c.lit ? 0.4 : 0.26) * f, g = x.createRadialGradient(ax(a), ay(top - 1), 0, ax(a), ay(top - 1), R)
+      g.addColorStop(0, `rgba(255,200,110,${v})`); g.addColorStop(1, 'rgba(255,190,100,0)'); x.fillStyle = g; x.fillRect(ax(a) - R, ay(top - 1) - R, R * 2, R * 2)
+      for (const [w, h, col] of [[0.72, 3.3, '#ffb95e'], [0.42, 2.1, '#fff0c2']] as const) { x.fillStyle = col; x.beginPath(); x.moveTo(ax(a), ay(top)); x.bezierCurveTo(ax(a - w * 1.5 * z), ay(top - 0.8 * z), ax(a - w * 0.5 * z + dx), ay(top - h * 0.7 * f * z), ax(a + dx * 1.6), ay(top - h * f * z)); x.bezierCurveTo(ax(a + w * 0.5 * z + dx), ay(top - h * 0.7 * f * z), ax(a + w * 1.5 * z), ay(top - 0.8 * z), ax(a), ay(top)); x.fill() }
+    }
+    CANDLES.forEach(([a, h], i) => { if (i < ALWAYS + (S!.practices ?? 0)) flame(a, -14.7 - h, 1, i) }); FLOOR.forEach(([a, h], i) => { if (i + CANDLES.length < ALWAYS + (S!.practices ?? 0)) flame(a, 1.1 - h, 0.8, i + 9) })
+    // a fumaça do incenso sobe em fios; a do caldeirão grande, mais larga
+    x.lineCap = 'round'; for (const [p, q0, z, alpha, K, ox, oy] of [[15.5, -28, 1, 0.3, ak, al.x, al.y], [17.9, -28, 1, 0.26, ak, al.x, al.y], [69.4, -9, 1.7, 0.13, k, cx, cy], [71.4, -9, 1.9, 0.11, k, cx, cy]] as const) for (let i = 0; i < 26; i++) { const q = i / 26, at = (v: number) => ox + (p + Math.sin(v * 7 - t * 0.9 + p) * v * 3.4 * z + v * 2) * K; x.strokeStyle = `rgba(236,234,246,${(1 - q) * alpha})`; x.lineWidth = (0.35 + q * 1.8) * z * K; x.beginPath(); x.moveTo(at(q), oy + (q0 - q * 24) * K); x.lineTo(at(q + 0.04), oy + (q0 - 0.96 - q * 24) * K); x.stroke() }
     // o gato, sentado no degrau, olhando o lago
-    const f = mix('#1b1922', '#0c0a16', c.stars), g = 9.6, y = 1
+    const f = mix('#1b1922', '#0c0a16', c.stars), g = 11.4, y = 1.6
     x.fillStyle = f; x.strokeStyle = f; x.lineWidth = 0.7 * k
     x.beginPath(); x.moveTo(px(g - 1.5), py(y)); x.quadraticCurveTo(px(g - 1.7), py(y - 3.4), px(g - 0.7), py(y - 4.6)); x.quadraticCurveTo(px(g + 1.8), py(y - 3.6), px(g + 1.9), py(y)); x.fill()
     x.beginPath(); x.ellipse(px(g - 0.7), py(y - 5.4), 1.2 * k, 1.1 * k, 0, 0, 7); x.fill()
@@ -462,6 +573,8 @@ export function createSky(canvas: HTMLCanvasElement) {
   return {
     resize(w: number, h: number, dpr: number) { D = Math.min(dpr, 1.5); W = Math.round(w * D); H = Math.round(h * D); canvas.width = W; canvas.height = H; repaint() },
     set(s: SkyState) { S = s; repaint() },
+    /** onde está o altar (em % da faixa), para ela poder tocar nele */
+    altar() { if (!S || !W) return null; const a = altarPos(); return { left: ((a.x - 29 * a.k) / W) * 100, width: ((58 * a.k) / W) * 100, top: ((a.y - 37 * a.k) / H) * 100, height: ((41 * a.k) / H) * 100 } },
     frame,
   }
 }

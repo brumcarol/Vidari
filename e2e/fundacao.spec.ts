@@ -6,7 +6,7 @@ test('abre o Dashboard sem erros e sem rolagem lateral', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.locator('.dash-cell')).toHaveCount(12)
+  await expect(page.locator('.dash-cell')).toHaveCount(10)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(errors).toEqual([])
 })

@@ -10,6 +10,7 @@ import { ReadingPeek } from '../reading/ReadingDiaryPage'
 import { HobbyPage } from '../hobbies/HobbyPage'
 import { ItemView } from './ItemRoute'
 import { CustomPropsPanel, WithItemProps } from '../common/customProps'
+import { SeenHere } from '../common/SeenHere'
 import { PeekContext, SideContext, usePeek, type PeekTarget } from './peek'
 import { shelfRoute } from './shelf-route'
 import { useOpenModes } from './openMode'
@@ -118,6 +119,7 @@ export function PeekDialog() {
                   {!side && (
                     <div className="peek-props">
                       <CustomPropsPanel />
+                      <SeenHere />
                     </div>
                   )}
                 </WithItemProps>

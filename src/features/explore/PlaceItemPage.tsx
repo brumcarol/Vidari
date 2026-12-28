@@ -14,6 +14,7 @@ import { noteLabel, ReviewDiary, type DiaryData } from '../reviews/ReviewDiary'
 import { Stars } from '../watch/parts'
 import { Photo } from './PhotoField'
 import { PlaceItemDialog } from './PlaceItemDialog'
+import { HomeRecipeButton } from './HomeRecipe'
 import { ItemFav } from './PlaceSections'
 import { VisitWindow } from './VisitWindow'
 import { shortDate } from './visit'
@@ -184,6 +185,7 @@ export function PlaceItemPage({ id, tab: initial }: { id: string; tab?: string }
                 {tried ? ' de novo' : ''}
               </Button>
             )}
+            {tried && (kind === 'comida' || kind === 'bebida') && <HomeRecipeButton item={i} place={place} />}
             <Button size="sm" variant="ghost" onClick={() => setEditing('editar')} data-edit>
               <Pencil /> Editar
             </Button>

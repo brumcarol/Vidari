@@ -2,8 +2,8 @@ import { cn } from '@/lib/cn'
 import { useState, type FormEvent } from 'react'
 import { MapPin, Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Moon, Snowflake, Sun, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, PillGroup } from '@/design-system/components'
-import { SKY_LABELS, skyKind, type SkyKind } from '@/domain/weather'
-import { hourInBrasilia, todayISO } from '@/lib/format'
+import { KIND_CODE, SKY_LABELS, skyKind, skyLabel, type SkyKind } from '@/domain/weather'
+import { formatTime, hourInBrasilia, todayISO } from '@/lib/format'
 import { findCities, NO_CITY, useCity, useWeather, type CityHit } from './useWeather'
 
 const ICONS: Record<SkyKind, LucideIcon> = { sol: Sun, nuvens: CloudSun, nublado: Cloud, neblina: CloudFog, chuva: CloudRain, temporal: CloudLightning, neve: Snowflake }
@@ -21,7 +21,7 @@ export function DayWeatherMark({ date, full, big }: { date: string; full?: boole
   const d = useWeather().day(date)
   if (!d) return null
   const past = date < todayISO()
-  const label = `${SKY_LABELS[skyKind(d.code)]}, máxima ${d.max}°, mínima ${d.min}°`
+  const label = `${SKY_LABELS[skyKind(d.code)]}${d.note ? ` com ${d.note}` : ''}, máxima ${d.max}°, mínima ${d.min}°`
   return (
     <span className={cn('wx-mark', past && 'is-past', big && 'is-big')} role="img" aria-label={label} title={label}>
       <SkyIcon code={d.code} className={big ? 'h-5 w-5' : 'h-4 w-4'} />
@@ -55,7 +55,7 @@ export function ForecastStrip({ days = 7, className }: { days?: number; classNam
   return (
     <ul className={`wx-strip ${className ?? ''}`} aria-label="Previsão dos próximos dias">
       {list.map((d) => (
-        <li key={d.date} title={`${SKY_LABELS[skyKind(d.code)]} · chance de chuva ${Math.round(d.rain)}%`}>
+        <li key={d.date} title={`${SKY_LABELS[skyKind(d.code)]}${d.note ? `, ${d.note}` : ''} · chance de chuva ${Math.round(d.rain)}%`}>
           <span>{wd(d.date, today)}</span>
           <SkyIcon code={d.code} className="h-5 w-5" />
           <b>{d.max}°</b>
@@ -130,7 +130,7 @@ export function CityPicker({ onPicked }: { onPicked?: () => void }) {
           ))}
         </ul>
       )}
-      <p className="m-0 text-xs text-muted">O clima vem do Open-Meteo, grátis e sem conta. Só a cidade é enviada; o app não usa a localização do aparelho.</p>
+      <p className="m-0 text-xs text-muted">A previsão vem do Open-Meteo e o céu de agora, da estação do aeroporto mais perto, grátis e sem conta. Só a cidade é enviada; o app não usa a localização do aparelho.</p>
     </div>
   )
 }
@@ -165,11 +165,12 @@ export function WeatherDialog({ open, onOpenChange }: { open: boolean; onOpenCha
             <PillGroup active={skyKind(weather.code)} className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Como está o céu agora">
               {(['sol', 'nuvens', 'nublado', 'chuva', 'temporal', 'neblina'] as const).map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={skyKind(weather.code) === k} className="chip" onClick={() => correct(k)}>
-                  {SKY_LABELS[k]}
+                  {skyLabel(KIND_CODE[k], !weather.isDay)}
                 </button>
               ))}
             </PillGroup>
             <small className="text-muted">
+              {!corrected && weather.seen && `Visto às ${formatTime(new Date(weather.seen.at))} pela estação do aeroporto, a ${weather.seen.km} km. `}
               {corrected ? 'Você corrigiu. Vale por 3 horas e muda a paisagem também. ' : 'Se não for isso que você vê na janela, toque no certo.'}
               {corrected && (
                 <button type="button" className="link-btn text-xs" onClick={() => correct(null)}>
@@ -197,6 +198,7 @@ export function WeatherDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                 <SkyIcon code={d.code} className="h-5 w-5" />
                 <span className="wx-days-l">
                   {SKY_LABELS[skyKind(d.code)]}
+                  {d.note && <small>, {d.note}</small>}
                   {d.rain >= 20 && <small> · {Math.round(d.rain)}% de chuva</small>}
                 </span>
                 <small>{d.min}°</small>

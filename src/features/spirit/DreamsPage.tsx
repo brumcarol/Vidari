@@ -6,6 +6,7 @@ import { Button } from '@/design-system/components'
 import type { SpiritRecord } from '@/domain/entities'
 import { nodeRoute } from '@/domain/spirit'
 import { dateWithWeekday } from '@/lib/format'
+import { moonDay } from '@/lib/moon'
 import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { SearchBox } from '../common/SearchBox'
@@ -89,7 +90,7 @@ export function DreamsPage() {
                 <li key={r.id}>
                   <button type="button" onClick={() => go({ r: r.id })}>
                     {r.photos[0] && <Photo src={r.photos[0]} alt="" />}
-                    <small>{[r.date ? dateWithWeekday(r.date) : null, r.time, r.data.recorrente === true ? 'recorrente' : null].filter(Boolean).join(' · ')}</small>
+                    <small>{[r.date ? dateWithWeekday(r.date) : null, r.time, r.date ? moonDay(r.date).name : null, r.data.recorrente === true ? 'recorrente' : null].filter(Boolean).join(' · ')}</small>
                     <b>{r.title || 'Sonho'}</b>
                     {typeof r.data.descricao === 'string' && <span>{r.data.descricao}</span>}
                     <span className="sp-pills">

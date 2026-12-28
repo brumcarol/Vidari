@@ -27,6 +27,14 @@ export default defineConfig({
         orientation: 'any',
         background_color: '#efedf5',
         theme_color: '#efedf5',
+        // atalhos ao segurar o ícone e “Compartilhar para o Vidari” (28/12): quem trata é o OpenFromIcon
+        shortcuts: [
+          { name: 'Anotar um gasto', short_name: 'Gasto', url: '/?abrir=gasto', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Como estou', url: '/?abrir=humor', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Hábitos', url: '/habitos', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+          { name: 'Escrever do meu jeito', short_name: 'Anotar', url: '/?abrir=anotar', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+        ],
+        share_target: { action: '/', method: 'GET', enctype: 'application/x-www-form-urlencoded', params: { title: 'titulo', text: 'texto', url: 'link' } },
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -37,6 +45,7 @@ export default defineConfig({
         // Fontes ficam fora do pré-cache (são muitas opções) e entram no cache quando usadas.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         // o arquivo principal passou de 2 MB (14/12, Beleza): o limite do pré-cache sobe para 3 MB (ver DECISOES D156)
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // Dados nunca são cacheados pelo service worker: o VIDARI é online-first.

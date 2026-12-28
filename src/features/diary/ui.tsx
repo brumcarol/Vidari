@@ -1,8 +1,9 @@
+import { usedEmotions } from '@/domain/usual'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { pageByKey } from '@/config/navigation'
 import type { TherapyEntry } from '@/domain/entities'
 import { useAutosave } from '@/data/useAutosave'
-import { useRemove } from '@/data/hooks'
+import { useCollection, useRemove } from '@/data/hooks'
 import { Button, Dialog, TagInput } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { PageHeader } from '../common/PageHeader'
@@ -63,7 +64,10 @@ export function EmotionPicker({ value, onChange, base = BASE_EMOTIONS, allowNew 
   const prefs = useDiaryPrefs()
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
-  const all = [...base, ...prefs.value.emotions.filter((e) => !base.includes(e)), ...value.filter((e) => !base.includes(e) && !prefs.value.emotions.includes(e))]
+  // as que ela mais registra vêm primeiro; a ordem não muda com a janela aberta
+  const entries = useCollection('therapy_entries').data
+  const [used] = useState(() => usedEmotions(entries ?? []))
+  const all = [...base, ...prefs.value.emotions.filter((e) => !base.includes(e)), ...value.filter((e) => !base.includes(e) && !prefs.value.emotions.includes(e))].sort((a, b) => (used.get(b) ?? 0) - (used.get(a) ?? 0))
   const toggle = (e: string) => onChange(value.includes(e) ? value.filter((x) => x !== e) : [...value, e])
   const add = () => {
     const n = name.trim().slice(0, 40)

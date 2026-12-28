@@ -4,37 +4,30 @@ import { Card, Checkbox } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import type { Book, ShopItem, Title } from '@/domain/entities'
+import type { ShopItem } from '@/domain/entities'
 import { eventsOn } from '@/domain/day'
 import { useToggleEvent } from '@/domain/calendar-hooks'
 import { fmtBRL } from '@/domain/finance'
 import { avgUnitPrice, foodPath, fmtMoney, fmtQty, restockQty, stockState } from '@/domain/food'
-import { readingPct } from '@/domain/books'
-import { nextEpisode } from '@/domain/watch'
-import { addDaysISO, formatHM, relativeDay, todayISO, toISODateInTZ, dateShort } from '@/lib/format'
+import { addDaysISO, formatHM, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { useOpenItem } from '@/features/item/useOpenItem'
 import { usePeek } from '@/features/item/peek'
 import { useStudySessions } from '@/features/studies/StudyCalendar'
 import { useFinData } from '@/features/finance/useFinance'
 import { useFood } from '@/features/food/useFood'
-import { Poster } from '@/features/watch/parts'
-import { minutesLabel, useWatchStops } from '@/features/watch/stops'
-import { HardBook } from '@/features/books/HardBook'
 import { SpineFace, useSpineFonts } from '@/features/books/Spine'
-import { usePoemsData } from '@/features/poems/data'
-import { poemHref } from '@/features/poems/cards'
 import { chapterHref, lastJourney, useDiaryData } from '@/features/diary/data'
 import { useJournal } from '@/features/journal/data'
 import { XEmpty } from './shared'
 
 /**
- * Os 12 blocos da página inicial (27/12, prévia aprovada). Todos do mesmo jeito: o quadradinho marca, o nome abre.
+ * Os blocos da página inicial (27/12, prévia aprovada). Todos do mesmo jeito: o quadradinho marca, o nome abre.
  * Cada bloco tem a altura do que mostra; tudo vem do que já está registrado nas páginas.
  */
 const BuyDialog = lazy(() => import('@/features/food/Market').then((m) => ({ default: m.BuyDialog })))
 
-function HomeCard({ page, title, count, to, children, icon }: { page: string; title: string; count?: ReactNode; to?: string; icon?: string; children: ReactNode }) {
+export function HomeCard({ page, title, count, to, children, icon }: { page: string; title: string; count?: ReactNode; to?: string; icon?: string; children: ReactNode }) {
   const tokens = useGlobalTokens()
   const p = pageByKey(page)!
   const color = pageIconColor(p, tokens)
@@ -163,67 +156,6 @@ export function ProximasContas() {
   )
 }
 
-function Watching({ kind, page, title, empty }: { kind: Title['kind']; page: string; title: string; empty: string }) {
-  const list = (useCollection('titles').data ?? []).filter((t) => t.status === 'assistindo' && t.kind === kind && !t.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  const peek = usePeek((s) => s.open)
-  const { stopOf } = useWatchStops()
-  return (
-    <HomeCard page={page} title={title} count={list.length || null}>
-      {list.map((t) => {
-        const next = kind === 'serie' ? nextEpisode(t.seasons) : null
-        const min = stopOf(t.id, next?.episode.id)
-        const where = min ? `parei em ${minutesLabel(min)}` : kind === 'serie' ? 'desde o começo' : 'começando'
-        return (
-          <Li
-            key={t.id}
-            name={t.title}
-            sub={next ? `T${next.season.number}, episódio ${next.episode.number}, ${where}` : where}
-            pic={
-              <span className="hbk-pic">
-                <Poster src={t.poster} title={t.title} className="poster-fill" plain />
-              </span>
-            }
-            onOpen={() => peek({ tipo: 'titulo', id: t.id })}
-          />
-        )
-      })}
-      {!list.length && <XEmpty>{empty}</XEmpty>}
-    </HomeCard>
-  )
-}
-export const ContinueSerie = () => <Watching kind="serie" page="assistir-series" title="Continue a série" empty="Nenhuma série sendo assistida agora." />
-export const ContinueFilme = () => <Watching kind="filme" page="assistir-filmes" title="Continue o filme" empty="Nenhum filme pela metade." />
-
-const pageOf = (b: Book) => (b.pages ? `página ${b.currentPage ?? 0} de ${b.pages}` : b.currentPage ? `página ${b.currentPage}` : 'começando')
-
-export function Lendo() {
-  const books = (useCollection('books').data ?? []).filter((b) => b.status === 'lendo' && !b.deletedAt).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-  const peek = usePeek((s) => s.open)
-  return (
-    <HomeCard page="biblioteca" title="Lendo agora" icon="book-open" count={books.length || null}>
-      {books.map((b) => (
-        <Li
-          key={b.id}
-          name={b.title}
-          sub={
-            <>
-              {pageOf(b)}
-              {b.pages ? <i className="hbk-bar" style={{ '--v': `${readingPct(b) ?? 0}%` } as CSSProperties} aria-hidden /> : null}
-            </>
-          }
-          pic={
-            <span className="hbk-pic is-book" aria-hidden>
-              <HardBook book={b} />
-            </span>
-          }
-          onOpen={() => peek({ tipo: 'livro', id: b.id })}
-        />
-      ))}
-      {!books.length && <XEmpty>Nenhum livro sendo lido agora.</XEmpty>}
-    </HomeCard>
-  )
-}
-
 export function EstanteDoMes() {
   useSpineFonts()
   const today = todayISO()
@@ -246,35 +178,6 @@ export function EstanteDoMes() {
         </div>
       ) : (
         <XEmpty>Os livros que você terminar em {month} aparecem aqui.</XEmpty>
-      )}
-    </HomeCard>
-  )
-}
-
-const ago = (iso: string, today: string) => {
-  const d = toISODateInTZ(new Date(iso))
-  return relativeDay(d, today) ?? dateShort(d)
-}
-
-const firstLines = (body: string, n: number) => body.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, n)
-
-export function ContinuarPoema() {
-  const { poems } = usePoemsData()
-  const today = todayISO()
-  const p = poems.filter((x) => !x.archived && x.status === 'rascunho').sort((a, b) => b.editedAt.localeCompare(a.editedAt))[0]
-  const lines = p ? p.body.split('\n').filter((l) => l.trim()).length : 0
-  return (
-    <HomeCard page="poemas" title="Continuar escrevendo" icon="feather" count="poema">
-      {p ? (
-        <Link to={poemHref(p.id) as never} search={{ modo: 'escrever' } as never} className="hb-poem">
-          <span>{firstLines(p.body, 3).join('\n') || 'Ainda em branco.'}</span>
-          <b>{p.title || 'Sem título'}</b>
-          <small>
-            mexi {ago(p.editedAt, today)}, {lines} {lines === 1 ? 'verso' : 'versos'}
-          </small>
-        </Link>
-      ) : (
-        <XEmpty>Nenhum poema em rascunho.</XEmpty>
       )}
     </HomeCard>
   )

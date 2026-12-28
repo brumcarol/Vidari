@@ -1,3 +1,4 @@
+import { GoodDays } from './GoodDays'
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { addDaysISO, localDayOf, todayISO } from '@/lib/format'
@@ -101,6 +102,7 @@ export function EvolutionPage() {
           <ThenAndNow data={data} />
           <Milestones data={data} />
           <Timeline data={data} />
+          <GoodDays />
           <HabitsAndMood entries={data.entries} />
         </>
       ) : (

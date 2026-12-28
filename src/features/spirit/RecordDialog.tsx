@@ -1,3 +1,5 @@
+import { moonDay } from '@/lib/moon'
+import { ToPoemButton } from '../links/ToPoem'
 import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TagInput, TextArea, TextField, Toggle } from '@/design-system/components'
@@ -124,6 +126,7 @@ function Form({ rec, base, node, data, actions, onClose, onOpenNode }: { rec: Sp
       ))}
       {kind === 'sonho' && (
         <>
+          {date && <p className="m-0 text-sm text-muted">Lua desta noite: {moonDay(date).name}.</p>}
           {TAGS.map(([k, l]) => (
             <TagInput key={k} label={l} values={list(d[k])} onChange={(v) => setD({ ...d, [k]: v })} suggestions={[...new Set(data.records.filter((r) => r.kind === 'sonho').flatMap((r) => list(r.data[k])))]} />
           ))}
@@ -158,6 +161,7 @@ function Form({ rec, base, node, data, actions, onClose, onOpenNode }: { rec: Sp
             <Trash2 aria-hidden /> Excluir
           </Button>
         )}
+        {rec && (kind === 'sonho' || kind === 'realizacao') && <ToPoemButton variant="ghost" text={[title, ...TEXTS[kind].map(([k]) => text(k))].filter((x): x is string => typeof x === 'string' && !!x.trim()).join('\n\n')} tags={[kind === 'sonho' ? 'sonho' : 'espiritualidade']} from={{ type: 'espirito_registro', id: rec.id }} />}
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancelar
         </Button>

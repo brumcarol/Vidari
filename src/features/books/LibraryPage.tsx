@@ -1,3 +1,4 @@
+import { dayIndex } from '@/lib/dayIndex'
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { pageByKey } from '@/config/navigation'
@@ -43,6 +44,7 @@ export function LibraryPage() {
   const read = books.filter((b) => b.status === 'lido').sort((a, b) => (b.finishedOn ?? '').localeCompare(a.finishedOn ?? ''))
   const last = read.filter((b) => b.rating).slice(0, 12)
   const shelf = read.slice(0, 14)
+  const wanted = books.filter((b) => b.status === 'quero' && !b.deletedAt)
   const open = (b: Book) => void navigate({ to: '/biblioteca/livros', search: { b: b.id } })
 
   const info = {
@@ -62,7 +64,7 @@ export function LibraryPage() {
           pageLabel="Biblioteca"
           tools={<DrawButton kind="livro" />}
           blocks={[
-            { id: 'lendo', title: 'Lendo agora', size: 'g', fit: true, bare: 'hero', body: <OpenBook list={reading} today={today} onOpen={open} /> },
+            { id: 'lendo', title: 'Lendo agora', size: 'g', fit: true, bare: 'hero', body: <OpenBook list={reading} suggest={wanted[wanted.length ? dayIndex(today, wanted.length) : 0]} today={today} onOpen={open} /> },
             {
               id: 'estante',
               title: 'Últimos lidos',
@@ -156,13 +158,33 @@ export function LibraryPage() {
 }
 
 /** O livro da vez aberto (23/12): numa página, o livro de capa dura de verdade; na outra, onde ela está, para anotar. */
-function OpenBook({ list, today, onOpen }: { list: Book[]; today: string; onOpen: (b: Book) => void }) {
+function OpenBook({ list, suggest, today, onOpen }: { list: Book[]; /** nenhum aberto: um da lista de leitura, que muda a cada dia */ suggest?: Book; today: string; onOpen: (b: Book) => void }) {
   const update = useUpdate('books')
   const [picked, setPicked] = useState<string | null>(null)
   const [page, setPage] = useState('')
   const [note, setNote] = useState('')
   const insertEntry = useInsert('reading_entries')
   const b = list.find((x) => x.id === picked) ?? list[0]
+  if (!b && suggest)
+    return (
+      <div className="obook">
+        <div className="obook-l">
+          <button type="button" className="obook-cover" onClick={() => onOpen(suggest)} aria-label={`Abrir ${suggest.title}`}>
+            <HardBook book={suggest} />
+          </button>
+        </div>
+        <div className="obook-r">
+          <small>Da sua lista, para começar</small>
+          <h3>{suggest.title}</h3>
+          {suggest.author && <p>{suggest.author}</p>}
+          <div className="obook-up">
+            <Button size="sm" onClick={() => update.mutate({ id: suggest.id, patch: bookStatusPatch(suggest, 'lendo', today) })}>
+              Começar a ler
+            </Button>
+          </div>
+        </div>
+      </div>
+    )
   if (!b)
     return (
       <div className="obook is-empty">

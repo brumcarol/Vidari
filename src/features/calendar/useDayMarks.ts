@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useCollection } from '@/data/hooks'
 import type { CollectionMap, CollectionName } from '@/data/collections'
-import { buildDayMarks, marksOn, type DayMark, type MarkEntry } from '@/domain/day-marks'
+import { buildDayMarks, marksOn, seenDays, type DayMark, type MarkEntry } from '@/domain/day-marks'
 import { usePeek, type PeekKind } from '../item/peek'
 
 const EMPTY: never[] = []
@@ -11,6 +11,16 @@ const useList = <K extends CollectionName>(k: K) => (useCollection(k).data ?? EM
 /** Tudo o que cada dia teve ou tem, lido das outras páginas. */
 export function useDayMarks(): (iso: string) => DayMark[] {
   const events = useList('events')
+  const index = useMarkIndex()
+  return useCallback((iso: string) => marksOn(index, events, iso), [index, events])
+}
+/** “Última vez” (28/12): os dias em que uma coisa apareceu, do mais novo para o mais antigo. */
+export function useSeenDays(tipo: string, id: string): string[] {
+  const index = useMarkIndex()
+  return useMemo(() => seenDays(index, tipo, id), [index, tipo, id])
+}
+
+function useMarkIndex() {
   const looks = useList('wardrobe_looks')
   const plans = useList('wardrobe_plans')
   const journalDays = useList('journal_days')
@@ -39,11 +49,10 @@ export function useDayMarks(): (iso: string) => DayMark[] {
   const body = useList('body_checkins')
   const wishes = useList('wishlist_items')
   const spiritual = useList('spiritual_connections')
-  const index = useMemo(
+  return useMemo(
     () => buildDayMarks({ looks, plans, journalDays, journalPages, therapy, sessions, titles, books, readings, hobbies, fitLogs, places, placeItems, shopLists, health, episodes, situations, bills, incomes, expenses, poems, uses, products, meals, foodItems, body, wishes, spiritual }),
     [looks, plans, journalDays, journalPages, therapy, sessions, titles, books, readings, hobbies, fitLogs, places, placeItems, shopLists, health, episodes, situations, bills, incomes, expenses, poems, uses, products, meals, foodItems, body, wishes, spiritual],
   )
-  return useCallback((iso: string) => marksOn(index, events, iso), [index, events])
 }
 
 /** Tocar numa coisa do dia: a paginazinha dela, ou a página onde ela mora. */

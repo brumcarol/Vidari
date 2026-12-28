@@ -1487,3 +1487,13 @@ Casa: atrasadas, grandes e este mês em três blocos iguais; Estoque também na 
 - Duas tarefas calculadas no Calendário: Planejar o próximo mês (nos últimos dias do mês) e Revisar a próxima semana (sábado, 18h). Dá para concluir, reabrir, adiar, ligar e desligar.
 - Etapas em outra ordem, só no mês ou só na semana, desligadas ou criadas por ela. Página nova no menu vira etapa sozinha.
 - Migração `20270112000000_planejamento.sql` (tabela `plan_cycles`).
+
+## 28/12 (13): melhorias gerais, integrações e a cabana ✔
+- Topo: cabana de bruxa natural, altar com os quatro elementos (cristais, incenso, velas e taça), céu com nascer e pôr do sol reais, Lua em 8 fases e clima do momento. Tocar no altar abre o “Altar de hoje”; cada prática feita acende uma vela.
+- Clima: previsão pela soma das horas em quatro modelos e o céu de agora pela estação do aeroporto mais perto (`api/ceu.ts`).
+- Quarto botão do canto: “Escreva do seu jeito”, que reconhece leitura, gasto, compromisso, hábito e compra e mostra antes de guardar.
+- “Fechar o dia”: uma pergunta por vez, só do que ficou sem registro hoje.
+- Integrações: hábitos que se marcam sozinhos, o que combina com os dias bons, juntar para comprar, “Quero fazer em casa”, livro/filme vira estudo, sonho/prática vira poema, som pelo clima, última vez, sonho com a Lua da noite, o que tocou no dia, fotos do mês e “Valeu a pena?”.
+- Blocos “Continuar” e “Neste dia”, bolinhas da semana nos hábitos, hoje em contorno, desenhos nas páginas vazias e, em Espiritualidade, nos cabeçalhos.
+- Assistir, Biblioteca e Ouvir sugerem algo da própria lista quando nada está em andamento. “O de sempre” em gastos, compromissos e emoções.
+- Atalhos ao segurar o ícone e “Compartilhar” do celular para o Vidari. Sem SQL.

@@ -1,6 +1,7 @@
+import { usualEvents } from '@/domain/usual'
 import { useState } from 'react'
 import { Button, ColorField, Dialog, SelectField, TextArea, TextField, Toggle, PillGroup } from '@/design-system/components'
-import { useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { CALENDAR_VIEWS, type CalendarEvent, type CalendarView, type EventKind, type EventStep } from '@/domain/entities'
 import { newId } from '@/lib/id'
 import { Plus, Settings2, Trash2, X } from 'lucide-react'
@@ -66,6 +67,8 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
   const [editKinds, setEditKinds] = useState(false)
   const types = useEventKinds()
   const [error, setError] = useState<string | null>(null)
+  const past = useCollection('events').data
+  const [usual] = useState(() => (event ? [] : usualEvents(past ?? [])))
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -120,6 +123,16 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
         </button>
       </PillGroup>
       {editKinds && <KindsEditor types={types} current={kind} onPick={setKind} />}
+      {!event && !title && usual.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="O de sempre">
+          <small className="text-muted">O de sempre:</small>
+          {usual.map((u) => (
+            <button key={u.id} type="button" className="chip chip-sm" onClick={() => (setTitle(u.title), setKind(u.kind ?? 'compromisso'), setPillar(u.pillar ?? ''), setLocation(u.location ?? ''))}>
+              {u.title}
+            </button>
+          ))}
+        </div>
+      )}
       <TextField label="Título" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!event} required />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} />

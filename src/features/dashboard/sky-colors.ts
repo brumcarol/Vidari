@@ -64,5 +64,21 @@ export function seasonOf(iso: string, south = true): Season {
   return (south ? ['verao', 'outono', 'inverno', 'primavera'] : ['inverno', 'primavera', 'verao', 'outono'])[i] as Season
 }
 
-/** A Lua que aparece na paisagem: sem as duas fininhas (pedido dela, 28/12). Nos dias delas, mostra o quarto do mesmo lado. */
-export const scenePhase = (phase: number) => (phase < 1 / 16 || phase >= 15 / 16 ? 0 : phase < 3 / 16 ? 0.25 : phase >= 13 / 16 ? 0.75 : phase)
+/**
+ * A Lua que aparece na paisagem: sempre uma das 8 fases, a mesma do nome ao lado (28/12, pedido dela):
+ * nova, crescente, quarto crescente, crescente gibosa, cheia, minguante gibosa, quarto minguante e minguante.
+ * A crescente e a minguante são desenhadas um pouco mais cheias, para não virarem um fio.
+ */
+const SCENE_PHASES = [0, 0.16, 0.25, 0.365, 0.5, 0.635, 0.75, 0.84]
+export const scenePhase = (phase: number) => SCENE_PHASES[Math.round(phase * 8) % 8]!
+
+/** A hora da paisagem: o amanhecer e o pôr do sol dela acontecem na hora do sol de verdade na cidade ("AAAA-MM-DDTHH:MM"). */
+export function sceneHour(hour: number, sunrise?: string | null, sunset?: string | null): number {
+  const h = (t?: string | null) => (t && /T\d\d:\d\d/.test(t) ? Number(t.slice(11, 13)) + Number(t.slice(14, 16)) / 60 : null)
+  const up = h(sunrise), down = h(sunset)
+  if (up == null || down == null || up < 3 || up > 9 || down < 15 || down > 22) return hour
+  const pts = [[0, 0], [up, 5.6], [(up + down) / 2, 12], [down, 18.4], [24, 24]] as const
+  const i = pts.findIndex((_, n) => hour <= (pts[n + 1]?.[0] ?? 24))
+  const [a, b] = [pts[i]!, pts[i + 1]!]
+  return a[1] + ((hour - a[0]) / (b[0] - a[0])) * (b[1] - a[1])
+}

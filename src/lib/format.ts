@@ -99,6 +99,13 @@ export function addDaysISO(iso: string, days: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
+/** O mesmo dia, meses antes ou depois (31 vira o último dia do mês mais curto). */
+export function addMonthsISO(iso: string, n: number): string {
+  const [y, m, d] = iso.split('-').map(Number) as [number, number, number]
+  const last = new Date(Date.UTC(y, m + n, 0)).getUTCDate()
+  return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10)
+}
+
 /** Dia da semana (0 = domingo) de uma data ISO. */
 export function weekdayOfISO(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number) as [number, number, number]

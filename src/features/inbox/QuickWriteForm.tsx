@@ -1,0 +1,150 @@
+import { useMemo, useState } from 'react'
+import { Check } from 'lucide-react'
+import { Button } from '@/design-system/components'
+import { toast } from '@/design-system/components/Toaster'
+import { useCollection, useInsert, useRemove } from '@/data/hooks'
+import type { CalendarEvent, FinExpense, ShopItem, Task } from '@/domain/entities'
+import { CALENDAR_VIEWS } from '@/domain/entities'
+import { catsOf, methodsOf } from '@/domain/finance'
+import { guessExpenseCat } from '@/domain/quick-expense'
+import { parseQuick, type QuickKind } from '@/domain/quick-write'
+import { useToggleHabit } from '@/domain/hooks'
+import { dateShort, todayISO } from '@/lib/format'
+import { fold } from '@/lib/search'
+import { useReadPages } from '../books/useReadPages'
+import { PillSelect } from '../common/Toolbar'
+import { useFinSettings } from '../finance/useFinance'
+import { useFood } from '../food/useFood'
+
+const KINDS: [QuickKind, string, string][] = [
+  ['leitura', 'Leitura', 'Guardar no Diário de leitura'],
+  ['gasto', 'Gasto', 'Guardar em Despesas variáveis'],
+  ['compromisso', 'Compromisso', 'Guardar no Calendário'],
+  ['habito', 'Hábito', 'Marcar o hábito'],
+  ['compra', 'Compra', 'Pôr na lista de compras'],
+  ['caixa', 'Anotação', 'Guardar na Caixa de entrada'],
+]
+const EXAMPLES = ['li 20 páginas', 'dentista dia 5 às 14h', 'comprar leite e café', 'mercado 32,50 pix']
+const money = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+export default function QuickWriteForm({ onDone }: { onDone: () => void }) {
+  const today = todayISO()
+  const books = useCollection('books').data
+  const habits = useCollection('habits').data
+  const logs = useCollection('habit_logs').data
+  const expenses = useCollection('fin_expenses').data
+  const { settings } = useFinSettings()
+  const food = useFood()
+  const readPages = useReadPages()
+  const toggleHabit = useToggleHabit()
+  const insertEvent = useInsert('events')
+  const removeEvent = useRemove('events')
+  const insertExpense = useInsert('fin_expenses')
+  const removeExpense = useRemove('fin_expenses')
+  const insertShop = useInsert('shop_items')
+  const removeShop = useRemove('shop_items')
+  const insertTask = useInsert('tasks')
+  const removeTask = useRemove('tasks')
+  const [text, setText] = useState('')
+  const [forced, setForced] = useState<QuickKind | null>(null)
+  const [bookId, setBookId] = useState<string | null>(null)
+  const [habitId, setHabitId] = useState<string | null>(null)
+  const [cat, setCat] = useState<string | null>(null)
+
+  const live = useMemo(() => (books ?? []).filter((b) => !b.deletedAt), [books])
+  const alive = useMemo(() => (habits ?? []).filter((h) => !h.archived && !h.deletedAt), [habits])
+  const p = useMemo(() => parseQuick(text, { books: live, habits: alive, methods: methodsOf(settings), today }), [text, live, alive, settings, today])
+  const kind = forced ?? p.kind
+  const reading = live.filter((b) => b.status === 'lendo')
+  const book = live.find((b) => b.id === (bookId ?? p.read.bookId))
+  const habit = alive.find((h) => h.id === (habitId ?? p.habitId))
+  const cats = catsOf(settings, 'variavel')
+  const past = useMemo(() => [...(expenses ?? [])].sort((a, b) => b.date.localeCompare(a.date)), [expenses])
+  const category = cat ?? guessExpenseCat(p.expense, cats, past)
+  const day = (iso: string) => (iso === today ? 'hoje' : dateShort(iso))
+  const e = p.expense
+
+  const chips: [string, string | null, boolean?][] =
+    kind === 'leitura' ? [['Livro', book?.title ?? null, true], p.read.toPage != null ? ['Parei na página', String(p.read.toPage)] : ['Páginas', p.read.pages ? String(p.read.pages) : null, true]]
+    : kind === 'gasto' ? [['Valor', e.amount ? money(e.amount) : null, true], ['Onde', e.where], ['O que foi', e.what], ['Como paguei', e.method], ['Dia', day(e.date)]]
+    : kind === 'compromisso' ? [['O quê', p.event.title || null, true], ['Dia', day(p.event.date)], ['Hora', p.event.time ?? 'o dia todo']]
+    : kind === 'habito' ? [['Hábito', habit?.name ?? null, true], ['Dia', 'hoje']]
+    : kind === 'compra' ? p.buy.map((b): [string, string] => ['Comprar', b])
+    : [['Anotação', text.trim() || null, true]]
+  const ready = !!text.trim() && chips.length > 0 && chips.every(([, v, need]) => !need || !!v)
+
+  const undo = (message: string, onClick: () => void) => toast({ message, action: { label: 'Desfazer', onClick } })
+  const save = () => {
+    if (!ready) return
+    if (kind === 'leitura' && book) readPages(book, p.read)
+    if (kind === 'gasto' && e.amount) {
+      const data = { description: (e.what ?? e.where ?? cats.find((c) => c.id === category)?.name ?? 'Gasto').slice(0, 200), amount: e.amount, date: e.date, category: category || null, paymentMethod: e.method, notes: e.what && e.where ? e.where : null }
+      const id = insertExpense.mutate(data)
+      undo(`${money(e.amount)} em Despesas variáveis.`, () => removeExpense.mutate({ ...data, id } as unknown as FinExpense, 'Gasto desfeito'))
+    }
+    if (kind === 'compromisso') {
+      const data = { title: p.event.title, kind: 'compromisso', date: p.event.date, allDay: !p.event.time, startTime: p.event.time, endTime: null, pillar: null, recurrence: null, views: [...CALENDAR_VIEWS], location: null, notes: null, color: null, steps: [] }
+      const id = insertEvent.mutate(data)
+      undo(`${p.event.title}, ${day(p.event.date)}${p.event.time ? ` às ${p.event.time}` : ''}, no Calendário.`, () => removeEvent.mutate({ ...data, id } as unknown as CalendarEvent, 'Compromisso desfeito'))
+    }
+    if (kind === 'habito' && habit) {
+      const log = logs?.find((l) => l.habitId === habit.id && l.date === today)
+      toggleHabit(habit.id, today, log?.id ?? null, true)
+      toast({ message: `Hábito marcado: ${habit.name}.` })
+    }
+    if (kind === 'compra') {
+      const made = p.buy.map((name, i) => {
+        // o que já está no Estoque leva a categoria, a unidade e a foto de lá
+        const it = food.items.find((x) => !x.deletedAt && x.kind === 'produto' && fold(x.name) === fold(name))
+        const c = it ? food.marketCatOf(it.marketCat) : null
+        const data = { kind: c?.gerais ? 'geral' : 'mercado', listId: null, itemId: it?.id ?? null, name, category: c?.gerais ? c.label : (it?.marketCat ?? null), image: it?.photo ?? null, qty: 1, unit: it?.unit ?? 'un', status: 'comprar', origin: 'avulso', position: Date.now() + i }
+        return { ...data, id: insertShop.mutate(data as never) }
+      })
+      undo(`${p.buy.length === 1 ? p.buy[0] : `${p.buy.length} itens`} na lista de compras.`, () => made.forEach((m) => removeShop.mutate(m as unknown as ShopItem, 'Compra desfeita')))
+    }
+    if (kind === 'caixa') {
+      const data = { title: text.trim().split('\n')[0]!.slice(0, 500), notes: text.trim().split('\n').slice(1).join('\n').trim() || null, area: 'inbox' as const, status: 'pendente' as const, position: Date.now() }
+      const id = insertTask.mutate(data)
+      undo('Guardado na Caixa de entrada.', () => removeTask.mutate({ ...data, id } as unknown as Task, 'Anotação desfeita'))
+    }
+    onDone()
+  }
+
+  return (
+    <form
+      className="dk-body"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        save()
+      }}
+    >
+      <input className="dk-in" aria-label="Escreva do seu jeito" autoFocus autoComplete="off" value={text} maxLength={500} placeholder="li 20 páginas, dentista dia 5 às 14h…" onChange={(ev) => (setText(ev.target.value), setForced(null), setBookId(null), setHabitId(null), setCat(null))} />
+      {text.trim() ? (
+        <>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Que tipo de coisa é">
+            {KINDS.map(([k, label]) => (
+              <button key={k} type="button" className="chip" aria-pressed={kind === k} onClick={() => setForced(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <ul className="dk-chips" aria-label="O que eu entendi">
+            {chips.map(([k, v, need], i) => (
+              <li key={k + i} className={v ? undefined : 'is-off'}>
+                {k}: {v ?? (need ? 'falta' : 'sem')}
+              </li>
+            ))}
+          </ul>
+          {kind === 'leitura' && (!p.read.bookId || !!bookId) && <PillSelect label="Livro" value={book?.id ?? ''} onChange={setBookId} options={[{ value: '', label: 'Escolher o livro' }, ...(reading.length ? reading : live).map((b) => ({ value: b.id, label: b.title }))]} />}
+          {kind === 'habito' && (!p.habitId || !!habitId) && <PillSelect label="Hábito" value={habit?.id ?? ''} onChange={setHabitId} options={[{ value: '', label: 'Escolher o hábito' }, ...alive.map((h) => ({ value: h.id, label: h.name }))]} />}
+          {kind === 'gasto' && <PillSelect label="Categoria" value={category} onChange={setCat} options={cats.map((c) => ({ value: c.id, label: c.name }))} />}
+        </>
+      ) : (
+        <p className="m-0 text-sm text-muted">Por exemplo: {EXAMPLES.join('; ')}. O que eu não reconhecer vai para a Caixa de entrada.</p>
+      )}
+      <Button type="submit" className="justify-self-end" disabled={!ready}>
+        <Check aria-hidden className="h-4 w-4" /> {text.trim() ? KINDS.find(([k]) => k === kind)![2] : 'Guardar'}
+      </Button>
+    </form>
+  )
+}

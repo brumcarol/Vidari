@@ -3,7 +3,7 @@ import type { Book } from '@/domain/entities'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { HardBook } from '../books/HardBook'
-import { dayIndex } from '../watch/WatchPage'
+import { dayIndex } from '@/lib/dayIndex'
 import { quotesOf, type useReadingData } from './data'
 
 /** Citações guardadas (saíram da Biblioteca em 28/12): uma frase de cada vez, grande; a do dia primeiro, e “ver outra” passa para a próxima. */
