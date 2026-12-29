@@ -16,7 +16,7 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await page.locator('button.btn-primary', { hasText: 'Produto' }).click()
   let d = dialog(page, 'Novo na Biblioteca')
   await d.getByLabel('Nome', { exact: true }).fill('Arroz teste')
-  await d.getByLabel('Conta em').selectOption('g')
+  await d.getByLabel('Compro por').selectOption('g')
   await d.getByLabel('Tenho agora').fill('100')
   await d.getByLabel('Mínimo').fill('500')
   await d.getByRole('button', { name: 'Criar', exact: true }).click()

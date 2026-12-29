@@ -1577,3 +1577,12 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Casa e todas as páginas com blocos: ao deslizar, o que passa por baixo não aparece mais atrás do título do bloco.
 - Início › Continuar: o poema mostra a capa.
 - Alimentação e Compras: os números de Cardápio e Mercado contam só o que existe (sem itens de listas apagadas ou já fechadas).
+
+## 29/12: melhorias depois de preencher o app
+- Início: Próximas contas com dia, valor e botão Pagar; a estante do mês ocupa a largura do bloco.
+- Altar: Boas para hoje pela Lua, pelo dia da semana e pelo Sabá ou Esbá do dia; botão Caderno.
+- Espiritualidade › Registros: um dia por página, no modelo do fichário, com calendário por mês e ano e busca por nome ou data.
+- Casa: cada tarefa pode ter o ícone dela, também imagem ou GIF baixado.
+- Compras: a lista nova escolhe itens do estoque e da Wishlist, e a categoria e o estabelecimento entre os que já existem.
+- Alimentação: Mercado com há quanto tempo comprou e valor estimado; cartões com a parte das informações; cadastro de produto separado do de receita (por quanto compra, porções que rende, valor calculado).
+- Montar prato: junta Biblioteca e Receitas, tem Prato inteiro e abre também em Receitas.
