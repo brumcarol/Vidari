@@ -18,7 +18,7 @@ import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { longDate } from '../reading/BookArea'
-import { Cap, catInfo, ConsumeDialog, FoodItemDialog, ItemPicker, StockStepper } from './parts'
+import { Cap, catInfo, catInfos, ConsumeDialog, FoodItemDialog, ItemPicker, StockStepper } from './parts'
 import { Builder } from './Builder'
 import { FoodItemPage } from './ItemPage'
 import { RecipePage } from './RecipePage'
@@ -709,7 +709,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const [cats, setCats] = useState(false)
   const [build, setBuild] = useState(false)
   const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : it.category === cat)
+  const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : food.catIdsOf(it).includes(cat))
   // as receitas completas têm a página delas (23/12)
   // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
   const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria')
@@ -727,7 +727,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   }
   const columns: NCol<FoodItem>[] = [
     { key: 'name', label: 'Nome', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
-    textCol('cat', 'Categoria', (it) => catInfo(food, it).label, { chipColor: (it) => catInfo(food, it).color }),
+    textCol('cat', 'Categoria', (it) => catInfos(food, it).map((c) => c.label).join(', '), { chipColor: (it) => catInfo(food, it).color }),
     textCol('unit', 'Compro por', (it) => (isProduct(it) ? it.unit : null)),
     textCol('rende', 'Rende', (it) => (isProduct(it) ? (yieldShown(it) ? portionsText(yieldShown(it)!.n, yieldShown(it)!.unit) : null) : `${it.servings} porções`)),
     textCol('price', 'Preço', (it) => priceLine(food, it)),
@@ -753,7 +753,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           label="Categorias"
           value={cat}
           onChange={setCat}
-          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: lib.filter((i) => i.category === c.id).length })), { value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }]}
+          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: lib.filter((i) => food.catIdsOf(i).includes(c.id)).length })), { value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }]}
         />
         <CatsButton onClick={() => setCats(true)} />
       </div>
@@ -772,13 +772,16 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           {(rows) => (
           <div className="ph-grid">
             {rows.map((it) => {
-              const c = catInfo(food, it)
               return (
                 <button key={it.id} type="button" className="ph-card" onClick={() => onOpen(it.id)}>
                   <RecipeCover food={food} it={it} className="ph-pic" />
                   <span className="ph-info">
                     <b>{it.name}</b>
-                    <Cap text={c.label} color={c.color} />
+                    <span className="flex flex-wrap gap-1">
+                      {catInfos(food, it).map((c) => (
+                        <Cap key={c.label} text={c.label} color={c.color} />
+                      ))}
+                    </span>
                     <small>{isProduct(it) ? [buyText(it), yieldShown(it) && portionsText(yieldShown(it)!.n, yieldShown(it)!.unit)].filter(Boolean).join(', ') || 'sem medida ainda' : [`${it.servings} porções`, it.minutes != null && `${it.minutes} min`].filter(Boolean).join(', ')}</small>
                     {priceLine(food, it) && <strong>{priceLine(food, it)}</strong>}
                   </span>
@@ -852,7 +855,7 @@ function FoodCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) 
                           <button key={x} type="button" aria-pressed={c.color === x} aria-label={`Cor ${x}`} style={{ background: x }} onClick={() => upd(c.id, { color: x })} />
                         ))}
                       </div>
-                      <SelectField label="No Montar prato, entra como" value={c.role ?? ''} onChange={(e) => upd(c.id, { role: e.target.value || undefined })} options={[{ value: '', label: 'Não entra' }, { value: 'proteina', label: 'Proteína' }, { value: 'acompanhamento', label: 'Acompanhamento' }, { value: 'legume', label: 'Legume ou vegetal' }, { value: 'molho', label: 'Molho' }, { value: 'massa', label: 'Massa' }, { value: 'extra', label: 'Extra' }]} />
+                      <SelectField label="No Montar prato, entra como" value={c.role ?? ''} onChange={(e) => upd(c.id, { role: e.target.value || undefined })} options={[{ value: '', label: 'Não entra' }, { value: 'proteina', label: 'Proteína' }, { value: 'acompanhamento', label: 'Acompanhamento' }, { value: 'legume', label: 'Legume ou vegetal' }, { value: 'molho', label: 'Molho' }, { value: 'tempero', label: 'Tempero' }, { value: 'massa', label: 'Massa' }, { value: 'extra', label: 'Extra' }]} />
                       <label className="flex items-center gap-2 text-sm">
                         <input type="checkbox" checked={!!c.drink} onChange={(e) => upd(c.id, { drink: e.target.checked })} /> É de beber
                       </label>

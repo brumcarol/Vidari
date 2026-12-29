@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { ChevronLeft, ExternalLink, Heart, Pencil, Play, ShoppingBasket, Trash2, Utensils } from 'lucide-react'
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
@@ -267,8 +267,11 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
           </button>
         </span>
       </div>
-      <ul className="rp-ing" aria-label="Ingredientes">
-        {it.ingredients.map((g, i) => {
+      {[false, true].map((spice) => ({ spice, list: it.ingredients.filter((g) => food.isSpice(g) === spice) })).filter((x) => x.list.length).map(({ spice, list }) => (
+      <Fragment key={String(spice)}>
+      {spice && <h3 className="fd-spice">Temperos</h3>}
+      <ul className="rp-ing" aria-label={spice ? 'Temperos' : 'Ingredientes'}>
+        {list.map((g, i) => {
           const ing = food.byId.get(g.id)
           if (!ing) return null
           const m = missing.find((x) => x.itemId === g.id)
@@ -298,6 +301,8 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
           )
         })}
       </ul>
+      </Fragment>
+      ))}
       {toSend.length > 1 && (
         <Button size="sm" onClick={() => send(toSend)}>
           <ShoppingBasket aria-hidden /> Pôr os {toSend.length} que faltam no mercado

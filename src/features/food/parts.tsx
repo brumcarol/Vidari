@@ -48,6 +48,13 @@ export function catInfo(food: Food, it: FoodItem) {
   return { label: KIND_LABELS[it.kind], color: '#8a8399' }
 }
 
+/** Todas as categorias de uma coisa, a principal primeiro. */
+export const catInfos = (food: Food, it: FoodItem) => {
+  const more = food.catIdsOf(it).filter((c) => c !== it.category).map((c) => food.catOf(c)!)
+  // sem a principal, vale a primeira que ela marcou (e não “Ingrediente”)
+  return [...(more.length && !food.catOf(it.category) ? [] : [catInfo(food, it)]), ...more.map((c) => ({ label: c.label, color: c.color }))]
+}
+
 export function Thumb({ it, className }: { it: Pick<FoodItem, 'photo' | 'name'>; className?: string }) {
   return <Photo src={it.photo} alt="" className={cn('fd-thumb', className)} fallback={<span className={cn('fd-thumb is-empty', className)}>{foodEmoji(it.name, it.name.slice(0, 1).toUpperCase())}</span>} />
 }
@@ -67,12 +74,11 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
   const cats = useMemo(() => {
     const seen = new Map<string, { label: string; color: string }>()
     for (const i of pool) {
-      const c = catInfo(food, i)
-      seen.set(c.label, c)
+      for (const c of catInfos(food, i)) seen.set(c.label, c)
     }
     return [...seen.values()]
   }, [pool, food])
-  const shown = pool.filter((i) => (!q || fold(i.name).includes(fold(q))) && (!cat || catInfo(food, i).label === cat))
+  const shown = pool.filter((i) => (!q || fold(i.name).includes(fold(q))) && (!cat || catInfos(food, i).some((c) => c.label === cat)))
   const close = () => {
     setSel([])
     setQ('')
@@ -170,8 +176,13 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   // comprado em embalagem fechada: o estoque, o preço e as porções contam pelo que vem dentro (saco de 5 kg = 5 kg)
   // onde aparece no Montar prato: segue o nome e a categoria até ela marcar
+  const [also, setAlso] = useState<string[]>(() => (item ? food.catIdsOf(item).filter((c) => c !== item.category) : []))
   const [spots, setSpots] = useState<string[] | null>(null)
-  const shown = spots ?? (item && f.name.trim() === item.name && (f.category || null) === (item.category ?? null) ? food.placesOf(item) : food.suggested({ name: f.name, kind: 'ingrediente', category: f.category || null, ingredients: [], parts: [], steps: [] }))
+  const roles = (l: string[]) => l.map((c) => food.catOf(c)?.role).filter((r): r is string => !!r)
+  const was0 = item ? food.catIdsOf(item) : []
+  const cats = [...new Set([f.category, ...also])].filter(Boolean)
+  const moved = !!item && food.hasPlaces(item.id) && cats.join() !== was0.join()
+  const shown = spots ?? (moved ? [...new Set([...food.placesOf(item).filter((k) => !roles(was0).includes(k)), ...roles(cats)])] : item && food.hasPlaces(item.id) ? food.placesOf(item) : food.suggested({ name: f.name, kind: 'ingrediente', category: f.category || null, ingredients: [], parts: [], steps: [] }, also))
   const canPack = PACK_UNITS.includes(f.unit)
   const size = canPack ? num(f.packSize) : null
   const pack = size && size > 0 ? { name: f.unit, size } : null
@@ -206,9 +217,11 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
     if (!item) {
       const id = food.insertItem.mutate({ ...data, stock: num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)
       if (spots) food.savePlaces(id, spots)
+      if (also.length) food.saveAlso(id, also)
       return flow.after(id, onClose)
     }
-    if (spots) food.savePlaces(item.id, spots)
+    if (spots || moved) food.savePlaces(item.id, shown)
+    if (cats.join() !== was0.join()) food.saveAlso(item.id, also.filter((c) => c !== f.category))
     food.updateItem.mutate({ id: item.id, patch: factor !== 1 && item.stock != null ? { ...data, stock: round(item.stock * factor, 3) } : data })
     food.rescaleMoves(item.id, factor)
     onClose()
@@ -218,6 +231,20 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
       <div className="grid gap-3 tablet:grid-cols-2">
         {!home && <SelectField label="Categoria da Biblioteca" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.foodCats.filter((c) => c.id !== 'receitas').map((c) => ({ value: c.id, label: c.label }))]} />}
+        {!home && (
+          <div className="grid content-start gap-2">
+            <SelectField label="Também é (se quiser)" value="" onChange={(e) => e.target.value && setAlso((l) => [...l, e.target.value])} options={[{ value: '', label: 'Escolher' }, ...food.foodCats.filter((c) => c.id !== 'receitas' && !cats.includes(c.id)).map((c) => ({ value: c.id, label: c.label }))]} />
+            {also.some((c) => c !== f.category) && (
+              <span className="flex flex-wrap gap-1.5" role="group" aria-label="Também é">
+                {also.filter((c) => c !== f.category).map((c) => (
+                  <button key={c} type="button" className="cap-n is-off fd-also" aria-label={`Tirar ${food.catOf(c)?.label}`} onClick={() => setAlso((l) => l.filter((x) => x !== c))}>
+                    {food.catOf(c)?.label} <X aria-hidden className="h-3.5 w-3.5" />
+                  </button>
+                ))}
+              </span>
+            )}
+          </div>
+        )}
         <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
       </div>
       <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
@@ -325,6 +352,7 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
     notes: base.notes ?? '',
   })
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
+  const [asSpice, setAsSpice] = useState(false)
   const [ings, setIngs] = useState<FoodIngredient[]>(base.ingredients ?? [])
   const [picking, setPicking] = useState(false)
   const [newIng, setNewIng] = useState('')
@@ -392,6 +420,25 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
     setIngs((s) => [...s, { id, qty: null, unit: null }])
     setNewIng('')
   }
+  const ingRow = (g: FoodIngredient, i: number) => {
+                const it = food.byId.get(g.id)
+                return (
+                  <div key={`${g.id}-${i}`} className="fd-ing-row">
+                    <span className="truncate font-semibold">
+                      {it && <span aria-hidden>{symbolOf(food, it)} </span>}
+                      {it?.name ?? 'Item excluído'}
+                    </span>
+                    <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="qtd." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, qty: num(e.target.value) } : x)))} />
+                    <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.unit ?? it?.unit ?? ''} placeholder="un." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, unit: e.target.value.slice(0, 20) || null } : x)))} />
+                    <button type="button" className={cn('chip', food.isSpice(g) && 'is-on')} aria-pressed={food.isSpice(g)} aria-label={`${it?.name ?? ''} é tempero nesta receita`} onClick={() => setIngs((s) => s.map((x, j) => (j === i ? { ...x, spice: !food.isSpice(g) } : x)))}>
+                      tempero
+                    </button>
+                    <button type="button" className="icon-btn" aria-label={`Tirar ${it?.name ?? ''}`} onClick={() => setIngs((s) => s.filter((_, j) => j !== i))}>
+                      <X aria-hidden className="h-4 w-4" />
+                    </button>
+                  </div>
+                )
+              }
   return (
     <>
       <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
@@ -442,25 +489,19 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
             </div>
             <fieldset className="fd-fset">
               <legend>Ingredientes (para {f.servings || 2} porções)</legend>
-              {ings.map((g, i) => {
-                const it = food.byId.get(g.id)
-                return (
-                  <div key={`${g.id}-${i}`} className="fd-ing-row">
-                    <span className="truncate font-semibold">
-                      {it && <span aria-hidden>{symbolOf(food, it)} </span>}
-                      {it?.name ?? 'Item excluído'}
-                    </span>
-                    <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="qtd." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, qty: num(e.target.value) } : x)))} />
-                    <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.unit ?? it?.unit ?? ''} placeholder="un." onChange={(e) => setIngs((s) => s.map((x, j) => (j === i ? { ...x, unit: e.target.value.slice(0, 20) || null } : x)))} />
-                    <button type="button" className="icon-btn" aria-label={`Tirar ${it?.name ?? ''}`} onClick={() => setIngs((s) => s.filter((_, j) => j !== i))}>
-                      <X aria-hidden className="h-4 w-4" />
-                    </button>
-                  </div>
-                )
-              })}
+              {ings.map((g, i) => !food.isSpice(g) && ingRow(g, i))}
+              {ings.some((g) => food.isSpice(g)) && (
+                <div className="grid gap-2" role="group" aria-label="Temperos">
+                  <b className="fd-spice">Temperos</b>
+                  {ings.map((g, i) => food.isSpice(g) && ingRow(g, i))}
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>
+                <Button variant="secondary" size="sm" onClick={() => (setAsSpice(false), setPicking(true))}>
                   <Plus aria-hidden className="h-4 w-4" /> Da Biblioteca
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => (setAsSpice(true), setPicking(true))}>
+                  <Plus aria-hidden className="h-4 w-4" /> Tempero
                 </Button>
                 <input className="fd-inline" value={newIng} onChange={(e) => setNewIng(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addNewIngredient())} placeholder="ou digite um ingrediente novo" aria-label="Ingrediente novo" />
                 {newIng.trim() && (
@@ -485,7 +526,7 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
           </Button>
         </div>
       </form>
-      <ItemPicker food={food} open={picking} onClose={() => setPicking(false)} title="Ingredientes da Biblioteca" filter={(i) => i.id !== item?.id && i.kind !== 'montagem'} onPick={(ids) => setIngs((s) => [...s, ...ids.filter((id) => !s.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: food.byId.get(id)?.unit ?? null }))])} />
+      <ItemPicker food={food} open={picking} onClose={() => setPicking(false)} title={asSpice ? 'Temperos da Biblioteca' : 'Ingredientes da Biblioteca'} filter={(i) => i.id !== item?.id && i.kind !== 'montagem'} onPick={(ids) => setIngs((s) => [...s, ...ids.filter((id) => !s.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: food.byId.get(id)?.unit ?? null, ...(asSpice ? { spice: true } : {}) }))])} />
     </>
   )
 }

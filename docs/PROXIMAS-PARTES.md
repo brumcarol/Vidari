@@ -668,3 +668,4 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - ✔ (P) Montar a rotina geral com o peso dos dias e Quero pesquisar (29/12, D360 e D361).
 - ✔ (P) O app aprende quanto cada produto rende e a compra em embalagem fechada (30/12, D362).
 - ✔ (P) Montar o café e o lanche com a bebida, bandeja e “Onde aparece” (30/12, D363).
+- ✔ (P) Temperos na Biblioteca, no Montar prato e na receita (30/12, D364).

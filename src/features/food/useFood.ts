@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { withSpices, isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
 import { suggestPlaces } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
@@ -18,11 +18,12 @@ export function useFood() {
   const movesQ = useCollection('stock_moves')
   const listsQ = useCollection('shop_lists')
   const shopQ = useCollection('shop_items')
-  const cats = usePreference<{ list: FoodCat[] }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
+  const cats = usePreference<{ list: FoodCat[]; temperos?: boolean }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
   const mcats = usePreference<{ list: MarketCat[] }>('mercado-categorias', { list: DEFAULT_MARKET_CATS })
   const scats = usePreference<{ list: string[]; emoji?: Record<string, string> }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
   const rcats = usePreference<{ list: RecipeCat[] }>('receitas-categorias', { list: [] })
   applyRecipeCats(rcats.value.list ?? [])
+  const also = usePreference<{ map: Record<string, string[]> }>('alimentacao-tambem', { map: {} })
   /** em que parte de cada refeição uma coisa aparece no Montar prato, quando ela marcou (30/12) */
   const places = usePreference<{ map: Record<string, string[]> }>('alimentacao-onde', { map: {} })
   /** hábito ligado às refeições (opt-in, 23/12): marca o hábito do dia quando todas as refeições planejadas estão feitas */
@@ -58,7 +59,7 @@ export function useFood() {
   const toBuy = shop.filter((s) => s.status !== 'comprado' && s.status !== 'cancelado' && (!s.listId || openLists.has(s.listId)))
   // refeição planejada tem pelo menos uma coisa que ainda existe na Biblioteca
   const planned = meals.filter((m) => m.items.some((x) => byId.has(x.id)))
-  const foodCats = cats.value.list?.length ? cats.value.list : DEFAULT_FOOD_CATS
+  const foodCats = !cats.value.list?.length ? DEFAULT_FOOD_CATS : cats.value.temperos ? cats.value.list : withSpices(cats.value.list)
   const marketCats = withWitchCats(mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS)
   const ownShopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
   const shopCats = [...new Set([...ownShopCats, ...marketCats.filter((c) => c.gerais).map((c) => c.label)])]
@@ -72,8 +73,11 @@ export function useFood() {
   }
   /** a parte do almoço e do jantar: a da receita ou a da categoria na Biblioteca */
   const roleOf = (it: Pick<FoodItem, 'kind' | 'category'>) => (isRecipe(it) ? recipeRole(it) : catOf(it.category)?.role)
-  const suggested = (it: Parameters<typeof suggestPlaces>[0]) => suggestPlaces(it, roleOf(it), { drink: catOf(it.category)?.drink, slots: slotsFor(it as FoodItem, catOf(it.category)) })
-  const placesOf = (it: FoodItem) => places.value.map[it.id] ?? suggested(it)
+  /** as categorias de uma coisa: a principal e as outras que ela marcou em “Também é” (o alho é tempero e acompanhamento) */
+  const catIdsOf = (it: Pick<FoodItem, 'id' | 'category'>) => [...new Set([it.category, ...(also.value.map[it.id] ?? [])])].filter((c): c is string => !!c && !!catOf(c))
+  const saveAlso = (id: string, list: string[]) => also.save({ map: { ...also.value.map, [id]: list } })
+  const suggested = (it: Parameters<typeof suggestPlaces>[0], more: string[] = []) => suggestPlaces(it, [roleOf(it), ...more.map((c) => catOf(c)?.role)].map((r) => r ?? undefined), { drink: catOf(it.category)?.drink, slots: slotsFor(it as FoodItem, catOf(it.category)) })
+  const placesOf = (it: FoodItem) => places.value.map[it.id] ?? suggested(it, also.value.map[it.id])
   const savePlaces = (id: string, keys: string[]) => places.save({ map: { ...places.value.map, [id]: keys } })
   /** pôs uma coisa numa parte do Montar prato: passa a aparecer nela */
   const addPlace = (ids: string[], key: string) => {
@@ -237,7 +241,7 @@ export function useFood() {
     loading: itemsQ.isLoading || shopQ.isLoading,
     items, byId, meals, planned, moves, lists, shop, toBuy,
     foodCats, marketCats, shopCats, catOf, marketCatOf, isFood,
-    saveFoodCats: (list: FoodCat[]) => cats.save({ list }),
+    saveFoodCats: (list: FoodCat[]) => cats.save({ list, temperos: true }),
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     ownShopCats, shopCatEmoji,
     /** quais categorias são do Mercado e quais das Compras gerais; o que já está para comprar muda junto */
@@ -257,7 +261,10 @@ export function useFood() {
       scats.save({ list: general, emoji })
     },
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    roleOf, suggested, placesOf, savePlaces, addPlace, moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
+    roleOf,
+    /** entra na receita como tempero? Vale o que ela marcou nesta receita; sem marcar, o cadastro do produto */
+    isSpice: (g: { id: string; spice?: boolean | null }) => g.spice ?? (byId.has(g.id) && placesOf(byId.get(g.id)!).includes('tempero')),
+    catIdsOf, saveAlso, hasPlaces: (id: string) => !!places.value.map[id], suggested, placesOf, savePlaces, addPlace, moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

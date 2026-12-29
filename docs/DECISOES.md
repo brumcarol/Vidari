@@ -1506,3 +1506,9 @@ Prévia aprovada (“tá perfeito”, e o almoço e o jantar no mesmo estilo). S
 - Comida e bebida viram duas montagens na mesma refeição, com `role` comer e beber. Uma coisa “Já pronta” sozinha vai ela mesma. A bebida ganha a categoria dela, para aparecer em “+ beber”.
 - “Onde aparece” (preferência `alimentacao-onde`): marcado no cadastro do produto ou ao escolher por “+ Outro” numa parte. Sem marcar, vale a sugestão.
 - “Compro por” ganhou bandeja e pote. O botão “montar” também fica em cada refeição do planejamento.
+
+## D364. Temperos (30/12)
+Pedido: cadastrar alho, cebola e tomate como tempero e acompanhamento, e na receita entrarem como tempero. Sem SQL.
+- Categoria nova “Temperos” na Biblioteca (`withSpices` põe uma vez nas categorias que ela já editou; se já existe uma “Tempero(s)”, vale a dela). Também é uma parte opcional do Montar prato no almoço e no jantar.
+- Um produto pode ter mais de uma categoria: a principal continua em `category`; as outras ficam na preferência `alimentacao-tambem` (“Também é”). Filtros, contagens e cartões olham todas.
+- Na receita, “Temperos” aparece separado dos ingredientes. Vale o cadastro do produto; o botão “tempero” da linha muda só naquela receita (`spice` no ingrediente). Estoque e mercado não mudam.

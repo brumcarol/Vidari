@@ -2091,7 +2091,7 @@ export type HealthEpisode = z.infer<typeof healthEpisodeSchema>
 export const FOOD_KINDS = ['ingrediente', 'preparo', 'montagem', 'produto'] as const
 export type FoodKind = (typeof FOOD_KINDS)[number]
 /** Um ingrediente de uma receita: a coisa da Biblioteca (o mesmo registro do estoque) e a quantidade para as porções da receita. */
-export const foodIngredientSchema = z.object({ id: z.string().min(1).max(40), qty: z.number().min(0).max(1000000).nullable().optional(), unit: z.string().max(20).nullable().optional(), note: z.string().max(120).nullable().optional() })
+export const foodIngredientSchema = z.object({ id: z.string().min(1).max(40), spice: z.boolean().nullable().optional(), qty: z.number().min(0).max(1000000).nullable().optional(), unit: z.string().max(20).nullable().optional(), note: z.string().max(120).nullable().optional() })
 export type FoodIngredient = z.infer<typeof foodIngredientSchema>
 /** Um componente de uma montagem (proteína, acompanhamento, molho…): aponta para o preparo da Biblioteca, com a quantidade para as porções da montagem. */
 export const foodPartSchema = z.object({ id: z.string().min(1).max(40), role: z.string().max(30), qty: z.number().min(0).max(1000000).nullable().optional(), unit: z.string().max(20).nullable().optional() })

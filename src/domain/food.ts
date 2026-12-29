@@ -13,12 +13,20 @@ export const SPLIT_SLOTS: MealSlot[] = ['cafe', 'lanche']
 
 /** Categorias da Biblioteca (editáveis). `kind` = o que se cadastra nela; `drink` = aparece em “beber”. */
 export interface FoodCat { id: string; label: string; color: string; kind: 'preparo' | 'ingrediente'; drink?: boolean; role?: string }
+/** Temperos chegou em 30/12: entra uma vez nas categorias que ela já tinha (depois de Molhos). Se ela já tem uma com esse nome, vale a dela. */
+export function withSpices(list: FoodCat[]): FoodCat[] {
+  const own = list.find((c) => /^temperos?$/i.test(c.label.trim()))
+  if (own) return own.role ? list : list.map((c) => (c === own ? { ...c, role: 'tempero' } : c))
+  const at = list.findIndex((c) => c.id === 'molhos') + 1 || list.length
+  return [...list.slice(0, at), DEFAULT_FOOD_CATS.find((c) => c.id === 'temperos')!, ...list.slice(at)]
+}
 export const DEFAULT_FOOD_CATS: FoodCat[] = [
   { id: 'receitas', label: 'Receitas completas', color: '#4f6fb0', kind: 'preparo' },
   { id: 'proteinas', label: 'Proteínas', color: '#9a4a5c', kind: 'preparo', role: 'proteina' },
   { id: 'acompanhamentos', label: 'Acompanhamentos', color: '#b4533f', kind: 'preparo', role: 'acompanhamento' },
   { id: 'legumes', label: 'Legumes e vegetais', color: '#4e8a6a', kind: 'preparo', role: 'legume' },
   { id: 'molhos', label: 'Molhos', color: '#3f8f8f', kind: 'preparo', role: 'molho' },
+  { id: 'temperos', label: 'Temperos', color: '#5f7f4a', kind: 'ingrediente', role: 'tempero' },
   { id: 'massas', label: 'Massas', color: '#b0703a', kind: 'preparo', role: 'massa' },
   { id: 'extras', label: 'Extras', color: '#7d7790', kind: 'preparo', role: 'extra' },
   { id: 'sobremesas', label: 'Sobremesas', color: '#c2577f', kind: 'preparo' },
@@ -75,7 +83,7 @@ export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d
 /** A quantidade para outro número de porções (a receita guardada não muda). */
 export const scaleQty = (qty: number | null | undefined, base: number, servings: number) => (qty == null ? null : round((qty * servings) / (base > 0 ? base : 1), 3))
 
-const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções' }
+const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções', dente: 'dentes' }
 /** 2 fatias, 1 fatia: só as medidas de porção mudam; kg, pacote e as outras ficam como ela escolheu. */
 export const unitWord = (n: number, unit: string) => (n > 1 ? (PLURALS[unit] ?? unit) : unit)
 export function fmtQty(n: number | null | undefined, unit?: string | null) {
@@ -312,8 +320,9 @@ export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'> & { servings?
     parts: [],
     ingredients: parts.map((p) => {
       const s = said.get(p.id)
-      if (s?.qty != null && !(isProduct(p) && s.unit === 'porção')) return { id: p.id, qty: s.qty, unit: isProduct(p) ? (s.unit ?? null) : 'porções' }
-      return isProduct(p) ? { id: p.id, qty: portionsToQty(p, s?.qty ?? (it.servings || 2)) || null, unit: p.unit ?? null } : { id: p.id, qty: p.servings || 2, unit: 'porções' }
+      const as = s?.role === 'tempero' ? { spice: true } : {}
+      if (s?.qty != null && !(isProduct(p) && s.unit === 'porção')) return { ...as, id: p.id, qty: s.qty, unit: isProduct(p) ? (s.unit ?? null) : 'porções' }
+      return isProduct(p) ? { ...as, id: p.id, qty: portionsToQty(p, s?.qty ?? (it.servings || 2)) || null, unit: p.unit ?? null } : { id: p.id, qty: p.servings || 2, unit: 'porções' }
     }),
     steps: it.steps.length ? it.steps : parts.flatMap((p) => p.steps.map((s) => `${p.name}: ${s}`)),
   }
@@ -353,7 +362,7 @@ const FOOD_EMOJI: [RegExp, string][] = [
   [/suco|limonada/, '🧃'], [/vitamina|smoothie|milk ?shake/, '🥤'], [/bolo de caneca|cupcake|muffin/, '🧁'], [/bolo|torta doce|cheesecake|brownie/, '🍰'], [/sorvete|gelato|picole/, '🍨'], [/pudim|flan|mousse|gelatina/, '🍮'],
   [/panqueca|crepioca|waffle/, '🥞'], [/pizza/, '🍕'], [/hamburguer|burger/, '🍔'], [/cachorro.quente|hot ?dog/, '🌭'], [/sanduiche|misto|toast/, '🥪'], [/wrap|burrito/, '🌯'], [/taco/, '🌮'], [/sopa|caldo de|caldo\b|canja|creme de abobora/, '🍲'],
   [/salada/, '🥗'], [/macarrao|espaguete|massa|lasanha|nhoque|rondelli|penne|talharim/, '🍝'], [/tapioca/, '🫓'], [/omelete|ovo mexido|ovos mexidos|ovo frito/, '🍳'], [/ovo/, '🥚'], [/iogurte|coalhada/, '🥣'], [/aveia|granola|cereal|mingau|chia|linhaca/, '🥣'],
-  [/cafe|cappuccino|capuccino|expresso|espresso|mocha|latte/, '☕'], [/\bcha\b|matcha|mate\b/, '🍵'], [/leite condensado|leite em po/, '🥫'], [/leite|creme de leite|nata/, '🥛'], [/manteiga|margarina/, '🧈'], [/queijo|mucarela|mussarela|parmesao|ricota|requeijao|cream cheese/, '🧀'],
+  [/cafe|cappuccino|capuccino|expresso|espresso|mocha|latte/, '☕'], [/\bcha\b|matcha|\bmate\b/, '🍵'], [/leite condensado|leite em po/, '🥫'], [/leite|creme de leite|nata/, '🥛'], [/manteiga|margarina/, '🧈'], [/queijo|mucarela|mussarela|parmesao|ricota|requeijao|cream cheese/, '🧀'],
   [/frango|peru|galinha|coxa/, '🍗'], [/bacon|presunto|linguica|calabresa|salame|peito de peru/, '🥓'], [/carne|bife|patinho|alcatra|costela|picanha|acem/, '🥩'], [/camarao/, '🦐'], [/peixe|atum|salmao|tilapia|sardinha|bacalhau/, '🐟'],
   [/batata.doce/, '🍠'], [/batata frita|batata palha/, '🍟'], [/batata/, '🥔'], [/arroz/, '🍚'], [/feijao|lentilha|grao.de.bico|ervilha/, '🫘'], [/pao|torrada|baguete/, '🍞'], [/farinha|fuba|amido|maizena|fermento|trigo/, '🌾'], [/biscoito|bolacha|cookie/, '🍪'],
   [/tomate/, '🍅'], [/cebola/, '🧅'], [/alho/, '🧄'], [/cenoura/, '🥕'], [/brocolis|couve.flor/, '🥦'], [/abobora|moranga/, '🎃'], [/abobrinha|pepino/, '🥒'], [/berinjela/, '🍆'], [/milho|pipoca/, '🌽'], [/pimentao/, '🫑'], [/pimenta/, '🌶️'], [/cogumelo|champignon/, '🍄'],

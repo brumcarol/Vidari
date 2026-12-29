@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FoodItem } from './entities'
-import { consolidate, dishAsRecipe, fmtQty, lacks, needsOf } from './food'
+import { consolidate, DEFAULT_FOOD_CATS, dishAsRecipe, foodEmoji, fmtQty, lacks, needsOf, withSpices } from './food'
 import { autoName, defaultMeasure, partsFor, sidesOf, suggestPlaces } from './meal-build'
 
 const item = (id: string, name: string, p: Partial<FoodItem> = {}) => ({ id, name, kind: 'ingrediente', category: null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: 0, createdAt: '', updatedAt: '', ...p }) as FoodItem
@@ -45,5 +45,18 @@ describe('Montar prato por horário (30/12)', () => {
   it('o nome que ganha sozinho', () => {
     expect(autoName('comer', 'Sanduíche', [{ name: 'Pão', role: 'c-pao' }, { name: 'Linguiça', role: 'c-recheio' }, { name: 'Queijo', role: 'c-creme' }])).toBe('Sanduíche de linguiça e queijo')
     expect(autoName('beber', 'Café', [{ name: 'Café solúvel', role: 'b-cafe' }, { name: 'Leite', role: 'b-leite' }])).toBe('Café com leite')
+  })
+  it('temperos: categoria nova, sugestão e o tempero que vira ingrediente', () => {
+    const old = DEFAULT_FOOD_CATS.filter((c) => c.id !== 'temperos')
+    expect(withSpices(old).map((c) => c.id)).toEqual(DEFAULT_FOOD_CATS.map((c) => c.id))
+    expect(foodEmoji('Tomate', '')).toBe('🍅')
+    const own = [...old, { id: 'meu', label: 'Tempero', color: '#000000', kind: 'ingrediente' as const }]
+    expect(withSpices(own).filter((c) => c.role === 'tempero').map((c) => c.id)).toEqual(['meu'])
+    expect(suggestPlaces(item('x', 'Alho'), undefined)).toContain('tempero')
+    expect(suggestPlaces(item('x', 'Salmão'), undefined)).not.toContain('tempero')
+    expect(suggestPlaces(item('x', 'Tomate'), ['acompanhamento', 'tempero'])).toEqual(expect.arrayContaining(['acompanhamento', 'tempero']))
+    expect(defaultMeasure(item('x', 'Alho', { unit: 'un' }))).toEqual({ n: 1, u: 'dente' })
+    const byId = new Map([item('a', 'Alho', { unit: 'un' })].map((x) => [x.id, x]))
+    expect(dishAsRecipe({ parts: [{ id: 'a', role: 'tempero', qty: 2, unit: 'dente' }], steps: [], servings: 2 }, byId).ingredients).toEqual([{ id: 'a', qty: 2, unit: 'dente', spice: true }])
   })
 })

@@ -14,11 +14,13 @@ export const BUILDS: Record<BuildSide, Record<string, BuildStep[]>> = {
       { role: 'acompanhamento', label: 'Acompanhamento', min: 1, hint: 'pelo menos um' },
       { role: 'legume', label: 'Legumes e vegetais', min: 1, hint: 'pelo menos um' },
       { role: 'molho', label: 'Molhos', min: 0, hint: 'se quiser' },
+      { role: 'tempero', label: 'Temperos', min: 0, hint: 'se quiser' },
       { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
     ],
     Massa: [
       { role: 'massa', label: 'Massa', min: 1, hint: 'pelo menos uma' },
       { role: 'molho', label: 'Molhos', min: 1, hint: 'um ou mais' },
+      { role: 'tempero', label: 'Temperos', min: 0, hint: 'se quiser' },
       { role: 'proteina', label: 'Proteína', min: 1, hint: 'pelo menos uma' },
       { role: 'legume', label: 'Legumes', min: 0, hint: 'se quiser' },
       { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
@@ -28,6 +30,7 @@ export const BUILDS: Record<BuildSide, Record<string, BuildStep[]>> = {
       { role: 'acompanhamento', label: 'Acompanhamento', min: 0, hint: 'se quiser' },
       { role: 'legume', label: 'Legumes e vegetais', min: 0, hint: 'se quiser' },
       { role: 'molho', label: 'Molhos', min: 0, hint: 'se quiser' },
+      { role: 'tempero', label: 'Temperos', min: 0, hint: 'se quiser' },
       { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
     ],
   },
@@ -78,7 +81,7 @@ export const FILLINGS = ['c-recheio', 'c-trecheio']
 export const PLACES: { group: string; list: { key: string; label: string }[] }[] = [
   { group: 'Café e lanche, para comer', list: [{ key: 'c-pao', label: 'Pão' }, { key: 'c-recheio', label: 'Recheio do sanduíche' }, { key: 'c-creme', label: 'Queijos e cremes' }, { key: 'c-verdura', label: 'Verduras do sanduíche' }, { key: 'c-molho', label: 'Molhos do sanduíche' }, { key: 'c-goma', label: 'Massa da tapioca' }, { key: 'c-trecheio', label: 'Recheio da tapioca' }, { key: 'c-fruta', label: 'Frutas' }, { key: 'c-acomp', label: 'Para acompanhar' }, { key: 'c-pronto', label: 'Já pronto' }] },
   { group: 'Café e lanche, para beber', list: [{ key: 'b-base', label: 'Base da vitamina' }, { key: 'b-fruta', label: 'Fruta de vitamina e suco' }, { key: 'b-reforco', label: 'Para reforçar' }, { key: 'b-cafe', label: 'Café' }, { key: 'b-leite', label: 'Leite do café' }, { key: 'b-topo', label: 'Por cima do café' }, { key: 'b-adocar', label: 'Adoçar' }, { key: 'b-pronto', label: 'Bebida pronta' }] },
-  { group: 'Almoço e jantar', list: [{ key: 'proteina', label: 'Proteína' }, { key: 'acompanhamento', label: 'Acompanhamento' }, { key: 'legume', label: 'Legumes e vegetais' }, { key: 'molho', label: 'Molhos' }, { key: 'massa', label: 'Massa' }, { key: 'extra', label: 'Extras' }] },
+  { group: 'Almoço e jantar', list: [{ key: 'proteina', label: 'Proteína' }, { key: 'acompanhamento', label: 'Acompanhamento' }, { key: 'legume', label: 'Legumes e vegetais' }, { key: 'molho', label: 'Molhos' }, { key: 'tempero', label: 'Temperos' }, { key: 'massa', label: 'Massa' }, { key: 'extra', label: 'Extras' }] },
 ]
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
@@ -86,6 +89,7 @@ const FRUIT = 'banana|morango|mamao|laranja|maca|manga|abacate|abacaxi|uva|pera|
 const start = (words: string) => new RegExp(`^(?:${words})s?(?![a-z])`)
 /** Pelo começo do nome: “bolo de banana” é bolo, não é fruta. */
 const BY_NAME: [string, RegExp][] = [
+  ['tempero', start('alho|cebola|cebolinha|salsinha|salsa|coentro|sal|pimenta|oregano|cominho|colorau|paprica|curry|acafrao|louro|alecrim|manjericao|tomilho|tempero|gengibre|noz.moscada|caldo de|shoyu|vinagre')],
   ['c-pao', /^(pao(?! de queijo)|paes|baguete|bisnaguinha|croissant|torrada|wrap|rap ?10|brioche|ciabatta)/],
   ['c-recheio', start('ovo|frango|peito de (?:frango|peru)|file de frango|presunto|mortadela|salame|salaminho|linguica|calabresa|salsicha|atum|sardinha|hamburguer|carne moida|carne desfiada|bacon|blanquet|rosbife|pate')],
   ['c-trecheio', start('ovo|frango|peito de (?:frango|peru)|presunto|carne moida|carne desfiada|carne seca|atum|queijo|mussarela|requeijao|coco|banana|morango|leite condensado|doce de leite|geleia|creme de avela')],
@@ -107,12 +111,13 @@ const BY_NAME: [string, RegExp][] = [
 ]
 
 /** Onde uma coisa aparece sem ela marcar nada: a parte do prato (da categoria) e o que o nome diz. */
-export function suggestPlaces(it: Pick<FoodItem, 'name' | 'kind' | 'category' | 'ingredients' | 'parts' | 'steps'>, role: string | null | undefined, o: { drink?: boolean; slots?: MealSlot[] } = {}): string[] {
-  const out = new Set<string>(role ? [role] : [])
+export function suggestPlaces(it: Pick<FoodItem, 'name' | 'kind' | 'category' | 'ingredients' | 'parts' | 'steps'>, role: string | (string | undefined)[] | null | undefined, o: { drink?: boolean; slots?: MealSlot[] } = {}): string[] {
+  const roles = (Array.isArray(role) ? role : [role]).filter((r): r is string => !!r)
+  const out = new Set<string>(roles)
   const small = !!o.slots?.some((s) => s === 'cafe' || s === 'lanche')
   if (o.drink) return [...out, 'b-pronto']
   // uma receita só entra como parte do lanche quando é parte de alguma coisa (o frango desfiado, o molho), nunca o prato inteiro
-  if (!isProduct(it) && (role === 'inteiro' || small)) return small ? [...out, 'c-pronto'] : [...out]
+  if (!isProduct(it) && (roles.includes('inteiro') || small)) return small ? [...out, 'c-pronto'] : [...out]
   const n = plain(it.name)
   for (const [key, re] of BY_NAME) if (re.test(n) && (isProduct(it) || key.startsWith('c-'))) out.add(key)
   return [...out]
@@ -121,6 +126,7 @@ export function suggestPlaces(it: Pick<FoodItem, 'name' | 'kind' | 'category' | 
 /** Quanto vai de uma coisa por pessoa, para começar (ela ajusta): 2 fatias de pão, 1 colher de mel, 200 ml de leite. */
 export interface Measure { n: number; u: string }
 const BY_MEASURE: [RegExp, Measure][] = [
+  [/^(sal(?![a-z])|pimenta|oregano|cominho|colorau|paprica|curry|acafrao|louro|alecrim|tomilho|noz.moscada)/, { n: 1, u: 'pitada' }],
   [/^pao (de forma|integral|de leite)|^torrada/, { n: 2, u: 'fatia' }],
   [/^(presunto|mortadela|salame|peito de peru|blanquet|tomate|pepino|cebola)/, { n: 2, u: 'fatia' }],
   [/^(queijo(?! ralado)|mussarela|mucarela|muzarela|bacon|bolo|torta|mamao|abacaxi|melao|melancia)/, { n: 1, u: 'fatia' }],
@@ -131,11 +137,12 @@ const BY_MEASURE: [RegExp, Measure][] = [
   [/^iogurte/, { n: 150, u: 'ml' }],
   [/^cafe/, { n: 150, u: 'ml' }],
 ]
-export const MEASURES = ['un', 'porção', 'fatia', 'colher', 'folha', 'pitada', 'g', 'ml']
+export const MEASURES = ['un', 'porção', 'fatia', 'colher', 'folha', 'dente', 'pitada', 'g', 'ml']
 export const measureStep = (u: string) => (u === 'g' || u === 'ml' ? 50 : 1)
 export const measureStart = (u: string) => (u === 'g' ? 100 : u === 'ml' ? 200 : 1)
 export function defaultMeasure(it: Pick<FoodItem, 'name' | 'unit' | 'yieldText' | 'kind' | 'category' | 'ingredients' | 'parts' | 'steps'>): Measure {
   if (!isProduct(it) || portionsPer(it)) return { n: 1, u: 'porção' }
+  if (/^alho(?! poro)/.test(plain(it.name))) return { n: 1, u: 'dente' }
   const own = (it.unit ?? '').toLowerCase()
   // o que ela conta por unidade (linguiça, ovo) vai por unidade
   if (own === 'un') return { n: 1, u: 'un' }

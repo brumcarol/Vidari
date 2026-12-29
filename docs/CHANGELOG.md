@@ -1611,3 +1611,6 @@ Preço e porções podem ficar em branco no cadastro: o preço vem das compras e
 
 ## 30/12: Montar o café e o lanche, com a bebida (D363)
 Montar prato começa pelo horário; no café e no lanche tem Para comer (sanduíche, tapioca, frutas, já pronto) e Para beber (vitamina, café, suco, já pronto), com a quantidade de cada coisa. Almoço e jantar no mesmo estilo. Bandeja e pote em “Compro por”, e “Onde aparece” no cadastro. Sem SQL.
+
+## 30/12: Temperos (D364)
+Categoria Temperos na Biblioteca, “Também é” para o mesmo produto ficar em duas categorias, e Temperos separados dos ingredientes na receita. Sem SQL.
