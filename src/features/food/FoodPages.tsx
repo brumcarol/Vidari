@@ -257,7 +257,7 @@ function DaySlots({ food, day, onOpen, onCell }: { food: Food; day: string; onOp
           <Plus aria-hidden className="h-4 w-4" /> Refeição extra
         </Button>
       </div>
-      <Dialog open={extra} onOpenChange={setExtra} title="Refeição extra">
+      <Dialog accent="#2f7a55" open={extra} onOpenChange={setExtra} title="Refeição extra">
         <TextField label="Nome (ex.: ceia, pré-treino)" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         <div className="mt-3 flex justify-end">
           <Button
@@ -335,7 +335,7 @@ function DayMenu({ food, day, onOpen, label }: { food: Food; day: string; onOpen
         })}
       </div>
       {slot && (
-        <Dialog side open onOpenChange={(o) => !o && setSlot(null)} title={`${MEAL_SLOT_LABELS[slot]} · ${wd(day)} ${dm(day)}`}>
+        <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && setSlot(null)} title={`${MEAL_SLOT_LABELS[slot]} · ${wd(day)} ${dm(day)}`}>
           <SlotCard food={food} day={day} slot={slot} meal={food.meals.find((m) => m.day === day && m.slot === slot)} onOpen={(id) => (setSlot(null), onOpen(id))} />
         </Dialog>
       )}
@@ -557,7 +557,7 @@ function MealsPlan({ food, onOpen }: { food: Food; onOpen: (id: string) => void 
         <MonthGrid food={food} ym={ym} onDay={(d) => (setAnchor(d), setMode('dia'))} />
       )}
       {cell && (
-        <Dialog side open onOpenChange={(o) => !o && setCell(null)} title={`${MEAL_SLOT_LABELS[cell.slot]} · ${wd(cell.day)} ${dm(cell.day)}`}>
+        <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && setCell(null)} title={`${MEAL_SLOT_LABELS[cell.slot]} · ${wd(cell.day)} ${dm(cell.day)}`}>
           <SlotCard food={food} day={cell.day} slot={cell.slot} meal={food.meals.find((m) => m.day === cell.day && m.slot === cell.slot)} onOpen={(id) => (setCell(null), onOpen(id))} />
         </Dialog>
       )}
@@ -655,7 +655,7 @@ function CopyDialog({ food, from, week, onClose }: { food: Food; from: string; w
   const ops = useMealOps(food)
   const [to, setTo] = useState(addDays(from, week ? 7 : 1))
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={week ? 'Copiar a semana' : `Copiar ${dm(from)}`} description="Soma ao que já está planejado lá, sem repetir.">
+    <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title={week ? 'Copiar a semana' : `Copiar ${dm(from)}`} description="Soma ao que já está planejado lá, sem repetir.">
       <TextField label={week ? 'Para a semana que começa em' : 'Para o dia'} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
       <div className="mt-3 flex justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>
@@ -808,7 +808,7 @@ function FoodCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) 
     setOpen(id)
   }
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Editar categorias">
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title="Editar categorias">
       <div className="flex flex-col gap-3">
         <ul className="fcat-list">
           {list
@@ -883,7 +883,7 @@ function MarketCatsDialog({ food, witch, onClose }: { food: Food; /** só as do 
   const [list, setList] = useState(food.marketCats)
   const upd = (id: string, p: Partial<(typeof list)[number]>) => setList((l) => l.map((c) => (c.id === id ? { ...c, ...p } : c)))
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Editar categorias">
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title="Editar categorias">
       <div className="flex flex-col gap-4">
         {(witch ? ([['bruxaria', 'Espiritualidade']] as const) : ([['casa', 'Geral da casa'], ['alimentacao', 'Alimentos']] as const)).map(([group, title]) => (
           <section key={group} className="mkc" aria-label={title}>

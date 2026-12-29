@@ -456,7 +456,7 @@ function EditMarketItem({ food, s, onClose, onOpen }: { food: Food; s: ShopItem;
   const [f, setF] = useState({ name: s.name, qty: numIn(s.qty), unit: s.unit ?? '', priceEst: numIn(s.priceEst), category: s.category ?? '', listId: s.listId ?? '' })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }))
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={s.name}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={s.name}>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -547,7 +547,7 @@ function CheckStock({ food, rows, onClose }: { food: Food; rows: Checked[]; onCl
     onClose()
   }
   return (
-    <Dialog side open onOpenChange={(o) => !o && save()} title="Conferir o estoque">
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && save()} title="Conferir o estoque">
       <div className="mk-gen">
         <ul className="mk-check" aria-label="Estoque depois da compra">
           {rows.map((r) => (
@@ -629,7 +629,7 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
   }
   return (
     checking ? <CheckStock food={food} rows={checking} onClose={() => onClose(true)} /> :
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={closed ? `Lançar: ${list.name}` : 'Comprar'}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={closed ? `Lançar: ${list.name}` : 'Comprar'}>
       <form className="flex flex-col gap-3 text-sm" onSubmit={(e) => (e.preventDefault(), go())}>
         <p className="m-0">
           {got.length} {got.length === 1 ? 'item' : 'itens'}, total {fmtMoney(paid)}
@@ -776,7 +776,7 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
   const [cat, setCat] = useState((target.startsWith('b:') ? cats.find((c) => c.id === 'beleza')?.id : undefined) ?? cats.find((c) => c.id === 'casa' || c.id === 'compras')?.id ?? cats[0]?.id ?? '')
   const stock = food.items.filter((x) => x.kind === 'ingrediente' || x.kind === 'produto')
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={`Comprado: ${s.name}`}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={`Comprado: ${s.name}`}>
       <div className="grid gap-3 tablet:grid-cols-2">
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Quantidade que veio" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />
@@ -872,7 +872,7 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
 export function ListDialog(props: { food: Food; list: ShopList | null; onClose: () => void; onCreated?: (id: string, empty: boolean) => void; onDeleted?: () => void }) {
   const { list, onClose } = props
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={list ? `Editar ${list.name}` : 'Escrever lista'} side={!list}>
+    <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title={list ? `Editar ${list.name}` : 'Escrever lista'} side={!list}>
       <ListDialogBody {...props} />
     </Dialog>
   )
@@ -1018,7 +1018,7 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
 function AddMarketItem(props: { food: Food; scope: 'alimentacao' | 'tudo'; listId: string | null; onClose: () => void }) {
   const { onClose } = props
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Pôr no Mercado">
+    <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title="Pôr no Mercado">
       <AddMarketItemBody {...props} />
     </Dialog>
   )
@@ -1158,7 +1158,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
     onClose()
   }
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Gerar lista">
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title="Gerar lista">
       <div className="mk-gen">
         <h3>Para quê?</h3>
         <div className="mk-tiles" role="group" aria-label="De onde">

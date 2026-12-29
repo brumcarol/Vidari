@@ -1589,7 +1589,7 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Página do produto e da receita: “Receitas com…” mostra os jeitos de preparar, no que cada um vira e as receitas completas.
 
 ## 29/12: campos novos, dia do Caderno e jeito de preparar no prato
-- Todas as janelas de criar e editar: os campos perderam o bloco lilás; o nome fica em cima e o campo é branco e arredondado.
+- No app inteiro (janelas e páginas): os campos e as caixas de editar perderam o bloco lilás; o nome fica em cima e o campo é branco e arredondado. Janelas da Alimentação em verde, sem dourado.
 - Caderno: em O dia, um calendário escolhe qualquer dia (os que têm registro ganham um pontinho).
 - Produto: dá para escrever o primeiro preço; depois da primeira compra vale a média. Estoque e valores numa faixa só, sem repetir.
 - Montar prato: o produto escolhido abre os jeitos de preparar e as receitas completas com ele.

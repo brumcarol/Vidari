@@ -229,7 +229,7 @@ export function StockIdeas({ food, onClose, onOpen }: { food: Food; onClose: () 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sel, when, edits, food.meals])
   return (
-    <Dialog side wide open onOpenChange={(o) => !o && onClose()} title="O que posso fazer com o estoque" description={step === 'escolher' ? 'Só o que dá para fazer agora, com o que tem em casa. Escolha as que quiser.' : 'Confira o dia e a refeição de cada uma.'}>
+    <Dialog accent="#2f7a55" side wide open onOpenChange={(o) => !o && onClose()} title="O que posso fazer com o estoque" description={step === 'escolher' ? 'Só o que dá para fazer agora, com o que tem em casa. Escolha as que quiser.' : 'Confira o dia e a refeição de cada uma.'}>
       {step === 'escolher' ? (
         <div className="flex flex-col gap-4">
           {groups.map((g) => (

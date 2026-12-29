@@ -348,7 +348,7 @@ function UseDialog({ food, it, onClose }: { food: Food; it: FoodItem; onClose: (
   const [comment, setComment] = useState('')
   const [photo, setPhoto] = useState<string[]>([])
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={`Como ficou: ${it.name}`}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={`Como ficou: ${it.name}`}>
       <div className="flex flex-col gap-3">
         <TextField label="Data" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
         <div className="flex items-center gap-1" role="group" aria-label="Avaliação">
@@ -451,7 +451,7 @@ export function PutInMeal({ food, it, onClose }: { food: Food; it: FoodItem; onC
   const [day, setDay] = useState(todayISO())
   const [slot, setSlot] = useState<MealSlot>(slotsFor(it, food.catOf(it.category))[0]!)
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Pôr no cardápio: ${it.name}`}>
+    <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title={`Pôr no cardápio: ${it.name}`}>
       <div className="flex flex-col gap-3">
         <TextField label="Dia" type="date" value={day} onChange={(e) => setDay(e.target.value)} />
         <div className="fd-pills" role="group" aria-label="Horário">

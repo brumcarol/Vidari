@@ -24,7 +24,7 @@ export function BuyCatsDialog({ food, onClose }: { food: Food; onClose: () => vo
     onClose()
   }
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Editar categorias" eyebrow="Compras">
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title="Editar categorias" eyebrow="Compras">
       <p className="m-0 mb-3 text-sm text-muted">O que já está para comprar muda de lugar junto. O que vem da Wishlist e de Beleza aparece sempre nas Compras gerais.</p>
       <ul className="bcats">
         {rows.map((r) => (

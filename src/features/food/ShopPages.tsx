@@ -297,7 +297,7 @@ function ProductSheet({ food, g, row, onClose, onEdit, onBuy, onDrop }: { food: 
   const usage = row.beauty?.notes ?? row.notes
   const fromOther = !!(row.wish || row.beauty)
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={row.name}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={row.name}>
       <div className="fd-prod is-sheet" style={{ '--c': ORIGIN_COLOR[row.origin] } as React.CSSProperties}>
         <div className="fd-prod-pic is-contain">
           <Photo src={row.image} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">🛍</span>} />
@@ -428,7 +428,7 @@ function BuyGeneral({ food, g, row, onClose }: { food: Food; g: General; row: GR
 function GeneralItemDialog(props: { food: Food; g: General; row: GRow | null; onClose: () => void; onBuy: (r: GRow) => void }) {
   const { row, onClose } = props
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={row ? row.name : 'Novo item de compra'}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={row ? row.name : 'Novo item de compra'}>
       <GeneralItemDialogBody {...props} />
     </Dialog>
   )

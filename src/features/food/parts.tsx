@@ -78,7 +78,7 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
     onClose()
   }
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && close()} title={title} wide>
+    <Dialog accent="#2f7a55" open={open} onOpenChange={(o) => !o && close()} title={title} wide>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {side && <CountChips label="De onde" value={side} onChange={(v) => (setFrom(v), setCat(null))} options={[{ value: 'receitas', label: 'Receitas', n: recipes.length }, { value: 'biblioteca', label: 'Biblioteca', n: every.length - recipes.length }]} />}
@@ -422,7 +422,7 @@ export function ConsumeDialog({ food, rows, open, onClose, title, refId, note, o
 function ConsumeForm({ food, rows, onClose, title, refId, note, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; onClose: () => void; title: string; refId: string; note: string; onDone?: () => void }) {
   const [vals, setVals] = useState(() => rows.map((r) => ({ ...r, on: true, txt: numIn(r.qty) })))
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={title} description="Confira o que realmente usou. Só sai do estoque o que estiver marcado.">
+    <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title={title} description="Confira o que realmente usou. Só sai do estoque o que estiver marcado.">
       <div className="flex flex-col gap-2">
         {vals.length ? (
           vals.map((v, i) => {
@@ -485,7 +485,7 @@ export function PurchaseDialog({ food, it, open, onClose }: { food: Food; it: Fo
   const [day, setDay] = useState(todayISO())
   if (!open) return null
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={`Compra de ${it.name}`}>
+    <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title={`Compra de ${it.name}`}>
       <div className="grid gap-3 tablet:grid-cols-2">
         <div className="grid grid-cols-2 gap-3">
           <TextField label="Quantidade" value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" autoFocus />

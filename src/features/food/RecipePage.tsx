@@ -336,7 +336,7 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
     onClose()
   }
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title={use ? `Avaliação: ${it.name}` : `Fiz: ${it.name}`} description={`${n}ª vez. ${use ? '' : 'Conte como ficou; se quiser, dá para escrever depois.'}`.trim()}>
+    <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={use ? `Avaliação: ${it.name}` : `Fiz: ${it.name}`} description={`${n}ª vez. ${use ? '' : 'Conte como ficou; se quiser, dá para escrever depois.'}`.trim()}>
       <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), save(true))}>
         <StarInput value={rating} onChange={setRating} label="Nota" />
         <TextField label="Como ficou, em uma frase" value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, 300))} />
