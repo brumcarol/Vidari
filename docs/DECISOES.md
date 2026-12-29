@@ -1467,3 +1467,6 @@ Na lista de compras, o que vem de Beleza, Wishlist e Compras gerais continua lig
 ## D356. Preço inicial e jeito de preparar (29/12)
 `unitPrice`: a média das compras ou, antes da primeira, o `priceEst` do cadastro (preço de 1 unidade de compra). Custo de receita e estimativa do Mercado usam o mesmo.
 Em Montar prato, o jeito escolhido troca o produto pela receita dele no prato (não entram os dois); a receita completa muda o tipo para Prato inteiro.
+
+## D357. Quando uma página não abre (29/12)
+`ErrorScreen`: para um pedaço do app que não carregou, apaga só o pré-cache e recarrega (no máximo uma vez a cada 2 minutos); não toca em dados, entrada nem fila de envio. `/assets/` fica fora do redirecionamento da Vercel e sem `immutable`; o service worker já guarda esses arquivos.

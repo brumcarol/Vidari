@@ -1,3 +1,4 @@
+import { ErrorScreen } from './ErrorScreen'
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, redirect } from '@tanstack/react-router'
 import { validateReviewSearch } from '@/features/reviews/ReviewsHub'
 import { PAGES } from '@/config/navigation'
@@ -351,7 +352,7 @@ const routeTree = rootRoute.addChildren([notebookRoute, oldJournalNotebookRoute,
  * continuar mostrando a página anterior aparece logo o cabeçalho da página nova; e, com o aparelho parado,
  * os arquivos das páginas que carregam sob demanda já vão sendo baixados.
  */
-export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true, defaultPendingMs: 120, defaultPendingMinMs: 150, defaultPendingComponent: RoutePending })
+export const router = createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true, defaultPendingMs: 120, defaultPendingMinMs: 150, defaultPendingComponent: RoutePending, defaultErrorComponent: ErrorScreen })
 
 if (typeof window !== 'undefined') {
   const preload = () => {

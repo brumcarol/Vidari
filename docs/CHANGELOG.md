@@ -1593,3 +1593,6 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Caderno: em O dia, um calendário escolhe qualquer dia (os que têm registro ganham um pontinho).
 - Produto: dá para escrever o primeiro preço; depois da primeira compra vale a média. Estoque e valores numa faixa só, sem repetir.
 - Montar prato: o produto escolhido abre os jeitos de preparar e as receitas completas com ele.
+
+## 29/12: conserto de abertura
+- Um arquivo antigo do app que já não existe responde "não encontrado" (antes vinha a página inicial no lugar, guardada por um ano). A página que não abre busca a versão nova sozinha uma vez e, se continuar, mostra o motivo.

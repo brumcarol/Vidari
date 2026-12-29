@@ -3,6 +3,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { router } from './router'
 import { AuthGate } from '@/features/auth/AuthGate'
 import { connectWriteQueue } from '@/data/write-queue'
+import { AppBoundary } from './ErrorScreen'
 import { UpdatePrompt } from './shell/UpdatePrompt'
 
 const queryClient = new QueryClient({
@@ -18,9 +19,11 @@ export { queryClient }
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthGate>
-        <RouterProvider router={router} />
-      </AuthGate>
+      <AppBoundary>
+        <AuthGate>
+          <RouterProvider router={router} />
+        </AuthGate>
+      </AppBoundary>
       {/* fora do login: o app fica instalável e recebe atualizações já na tela de entrada */}
       <UpdatePrompt />
     </QueryClientProvider>
