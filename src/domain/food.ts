@@ -75,10 +75,13 @@ export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d
 /** A quantidade para outro número de porções (a receita guardada não muda). */
 export const scaleQty = (qty: number | null | undefined, base: number, servings: number) => (qty == null ? null : round((qty * servings) / (base > 0 ? base : 1), 3))
 
+const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções' }
+/** 2 fatias, 1 fatia: só as medidas de porção mudam; kg, pacote e as outras ficam como ela escolheu. */
+export const unitWord = (n: number, unit: string) => (n > 1 ? (PLURALS[unit] ?? unit) : unit)
 export function fmtQty(n: number | null | undefined, unit?: string | null) {
   if (n == null) return '—'
   const s = round(n, 2).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
-  return unit ? `${s} ${unit}` : s
+  return unit ? `${s} ${unitWord(n, unit)}` : s
 }
 export const fmtMoney = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
 
@@ -136,14 +139,14 @@ export function convertQty(qty: number, from: string | null | undefined, to: str
 }
 
 /** As medidas para escolher (28/12). */
-export const UNITS = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'saco', 'caixa', 'lata', 'garrafa', 'dúzia', 'maço']
+export const UNITS = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'saco', 'bandeja', 'caixa', 'pote', 'lata', 'garrafa', 'dúzia', 'maço']
 
 /** As medidas que são embalagem fechada: dá para dizer quanto vem dentro (saco de 5 kg). */
-export const PACK_UNITS = ['pacote', 'saco', 'caixa', 'lata', 'garrafa']
+export const PACK_UNITS = ['pacote', 'saco', 'bandeja', 'caixa', 'pote', 'lata', 'garrafa']
 export interface PackInfo { name: string; size: number }
 /** A embalagem em que ele é comprado (30/12). O estoque conta pelo que vem dentro (kg); fica escrita no fim do rendimento: “… · saco de 5 kg”. */
 export function packInfo(it: Pick<FoodItem, 'yieldText'>): PackInfo | null {
-  const m = /(?:^|· )(pacote|saco|caixa|lata|garrafa) de ([\d.,]+) (?:mg|g|kg|ml|l|un)$/i.exec(it.yieldText ?? '')
+  const m = /(?:^|· )(pacote|saco|bandeja|caixa|pote|lata|garrafa) de ([\d.,]+) (?:mg|g|kg|ml|l|un)$/i.exec(it.yieldText ?? '')
   const size = Number(m?.[2]?.replace(',', '.'))
   return m && size > 0 ? { name: m[1]!, size } : null
 }
@@ -252,7 +255,15 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
     const factor = servings / (item.servings || 2)
     return item.parts.flatMap((p) => {
       const part = byId.get(p.id)
-      return part ? needsOf(part, isProduct(part) ? servings : (part.servings || 2) * factor, byId, source, depth + 1) : []
+      if (!part) return []
+      if (p.qty != null) {
+        const qty = p.qty * factor
+        if (!isProduct(part)) return needsOf(part, qty, byId, source, depth + 1)
+        if (p.unit === 'porção') return [{ itemId: part.id, qty: portionsToQty(part, qty), unit: part.unit ?? null, source }]
+        const own = part.unit ? itemQty(qty, p.unit, part) : null
+        return [own != null ? { itemId: part.id, qty: round(own, 3), unit: part.unit ?? null, source } : { itemId: part.id, qty: round(qty, 3), unit: p.unit ?? null, source }]
+      }
+      return needsOf(part, isProduct(part) ? servings : (part.servings || 2) * factor, byId, source, depth + 1)
     })
   }
   return item.ingredients.flatMap((ing) => {
@@ -294,11 +305,16 @@ export function madeWith(id: string, items: FoodItem[]) {
 /** O prato montado como receita (28/12): cada parte vira um ingrediente, com as porções dela, e o preparo junta o de cada uma. */
 export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'> & { servings?: number }, byId: Map<string, FoodItem>): Pick<FoodItem, 'kind' | 'category' | 'parts' | 'ingredients' | 'steps'> {
   const parts = it.parts.map((p) => byId.get(p.id)).filter((p): p is FoodItem => !!p)
+  const said = new Map(it.parts.map((p) => [p.id, p]))
   return {
     kind: 'preparo',
     category: 'receitas:principal',
     parts: [],
-    ingredients: parts.map((p) => (isProduct(p) ? { id: p.id, qty: portionsToQty(p, it.servings || 2) || null, unit: p.unit ?? null } : { id: p.id, qty: p.servings || 2, unit: 'porções' })),
+    ingredients: parts.map((p) => {
+      const s = said.get(p.id)
+      if (s?.qty != null && !(isProduct(p) && s.unit === 'porção')) return { id: p.id, qty: s.qty, unit: isProduct(p) ? (s.unit ?? null) : 'porções' }
+      return isProduct(p) ? { id: p.id, qty: portionsToQty(p, s?.qty ?? (it.servings || 2)) || null, unit: p.unit ?? null } : { id: p.id, qty: p.servings || 2, unit: 'porções' }
+    }),
     steps: it.steps.length ? it.steps : parts.flatMap((p) => p.steps.map((s) => `${p.name}: ${s}`)),
   }
 }
@@ -313,6 +329,13 @@ export function canMake(needs: Consolidated[], byId: Map<string, FoodItem>) {
   })
 }
 
+/** Falta no estoque? Medida que não vira a do estoque (2 fatias de um pacote) só falta quando acabou. Sem controle, não se sabe. */
+export function lacks(it: Pick<FoodItem, 'stock' | 'unit' | 'yieldText'> | undefined, need: number, unit: string | null | undefined): boolean {
+  if (it?.stock == null) return false
+  const q = itemQty(need, unit, it)
+  return q == null ? it.stock <= 0 : it.stock < q
+}
+
 /** A que horas uma coisa combina: receitas pelo tipo, o resto pela categoria. */
 export function slotsFor(it: FoodItem, cat?: { id: string; role?: string; drink?: boolean }): MealSlot[] {
   const t = recipeTypeOf(it)
@@ -325,6 +348,8 @@ export function slotsFor(it: FoodItem, cat?: { id: string; role?: string; drink?
 
 /* ── o desenho de cada comida pelo nome ── */
 const FOOD_EMOJI: [RegExp, string][] = [
+  [/^(linguica|salsicha)/, '🌭'],
+  [/pao frances|baguete/, '🥖'],
   [/suco|limonada/, '🧃'], [/vitamina|smoothie|milk ?shake/, '🥤'], [/bolo de caneca|cupcake|muffin/, '🧁'], [/bolo|torta doce|cheesecake|brownie/, '🍰'], [/sorvete|gelato|picole/, '🍨'], [/pudim|flan|mousse|gelatina/, '🍮'],
   [/panqueca|crepioca|waffle/, '🥞'], [/pizza/, '🍕'], [/hamburguer|burger/, '🍔'], [/cachorro.quente|hot ?dog/, '🌭'], [/sanduiche|misto|toast/, '🥪'], [/wrap|burrito/, '🌯'], [/taco/, '🌮'], [/sopa|caldo de|caldo\b|canja|creme de abobora/, '🍲'],
   [/salada/, '🥗'], [/macarrao|espaguete|massa|lasanha|nhoque|rondelli|penne|talharim/, '🍝'], [/tapioca/, '🫓'], [/omelete|ovo mexido|ovos mexidos|ovo frito/, '🍳'], [/ovo/, '🥚'], [/iogurte|coalhada/, '🥣'], [/aveia|granola|cereal|mingau|chia|linhaca/, '🥣'],

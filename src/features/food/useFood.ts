@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { suggestPlaces } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -22,6 +23,8 @@ export function useFood() {
   const scats = usePreference<{ list: string[]; emoji?: Record<string, string> }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
   const rcats = usePreference<{ list: RecipeCat[] }>('receitas-categorias', { list: [] })
   applyRecipeCats(rcats.value.list ?? [])
+  /** em que parte de cada refeição uma coisa aparece no Montar prato, quando ela marcou (30/12) */
+  const places = usePreference<{ map: Record<string, string[]> }>('alimentacao-onde', { map: {} })
   /** hábito ligado às refeições (opt-in, 23/12): marca o hábito do dia quando todas as refeições planejadas estão feitas */
   const mealHabit = usePreference<{ habitId: string | null }>('alimentacao-habito', { habitId: null })
   const habitLogs = useCollection('habit_logs').data
@@ -66,6 +69,16 @@ export function useFood() {
     if (t) return { id: id!, label: t.label, color: t.color, kind: 'preparo', drink: t.drink }
     if (id === 'receitas') return { id, label: 'Receita', color: RECIPE_COLOR, kind: 'preparo' }
     return foodCats.find((c) => c.id === id)
+  }
+  /** a parte do almoço e do jantar: a da receita ou a da categoria na Biblioteca */
+  const roleOf = (it: Pick<FoodItem, 'kind' | 'category'>) => (isRecipe(it) ? recipeRole(it) : catOf(it.category)?.role)
+  const suggested = (it: Parameters<typeof suggestPlaces>[0]) => suggestPlaces(it, roleOf(it), { drink: catOf(it.category)?.drink, slots: slotsFor(it as FoodItem, catOf(it.category)) })
+  const placesOf = (it: FoodItem) => places.value.map[it.id] ?? suggested(it)
+  const savePlaces = (id: string, keys: string[]) => places.save({ map: { ...places.value.map, [id]: keys } })
+  /** pôs uma coisa numa parte do Montar prato: passa a aparecer nela */
+  const addPlace = (ids: string[], key: string) => {
+    const more = Object.fromEntries(ids.flatMap((id) => { const it = byId.get(id); return it ? [[id, [...new Set([...placesOf(it), key])]]] : [] }))
+    if (Object.keys(more).length) places.save({ map: { ...places.value.map, ...more } })
   }
   const marketCatOf = (id: string | null | undefined) => marketCats.find((c) => c.id === id)
   /** a categoria no estoque: a que ela escolheu ou, sem nenhuma, a que o nome indica (limpeza, higiene…) */
@@ -132,7 +145,8 @@ export function useFood() {
       const it = byId.get(r.itemId)
       if (!it) continue
       const sources: ShopSource[] = r.sources.map((s) => ({ t: s.t, id: s.id, label: s.label }))
-      const as = buyAs(it, r.buy, r.unit)
+      // medida que não vira a do estoque (2 fatias de pão): compra 1 do jeito que ele é vendido
+      const as = itemQty(r.buy, r.unit, it) == null ? buyAs(it, 1, it.unit ?? null) : buyAs(it, r.buy, r.unit)
       const open = shop.filter((s) => s.itemId === r.itemId && (s.listId ?? null) === listId && s.status !== 'comprado' && s.status !== 'cancelado')
       const same = open.find((s) => (s.unit ?? '') === (as.unit ?? '')) ?? open.find((s) => (s.unit ?? '') === (r.unit ?? ''))
       if (same) {
@@ -243,7 +257,7 @@ export function useFood() {
       scats.save({ list: general, emoji })
     },
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
+    roleOf, suggested, placesOf, savePlaces, addPlace, moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

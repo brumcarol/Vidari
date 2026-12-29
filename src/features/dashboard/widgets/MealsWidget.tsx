@@ -4,7 +4,7 @@ import { useCollection } from '@/data/hooks'
 import { useNavigate } from '@tanstack/react-router'
 import { Card, Checkbox, EmptyState, Segmented } from '@/design-system/components'
 import type { FoodMeal, MealSlot } from '@/domain/entities'
-import { consolidate, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS } from '@/domain/food'
+import { lacks, consolidate, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS } from '@/domain/food'
 import { addDaysISO, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo } from '@/features/explore/PhotoField'
@@ -24,7 +24,7 @@ const mealName = (food: Food, m: FoodMeal) => m.title?.trim() || m.items.map((x)
 function missingOf(food: Food, m: FoodMeal) {
   return consolidate(needsOfMeals([m], food.byId)).filter((n) => {
     const it = food.byId.get(n.itemId)
-    return it?.stock != null && it.stock < n.need
+    return lacks(it, n.need, n.unit)
   }).length
 }
 

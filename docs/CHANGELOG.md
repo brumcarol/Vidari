@@ -1608,3 +1608,6 @@ A lista por área com busca ao lado da semana inteira, o peso de cada dia, o dia
 
 ## 30/12: Quanto rende pelo uso e saco de 5 kg (D362)
 Preço e porções podem ficar em branco no cadastro: o preço vem das compras e as porções, do que ela usa. “Compro por” ganhou saco, e as embalagens dizem quanto vem dentro. Botão Usei na página do produto. Sem SQL.
+
+## 30/12: Montar o café e o lanche, com a bebida (D363)
+Montar prato começa pelo horário; no café e no lanche tem Para comer (sanduíche, tapioca, frutas, já pronto) e Para beber (vitamina, café, suco, já pronto), com a quantidade de cada coisa. Almoço e jantar no mesmo estilo. Bandeja e pote em “Compro por”, e “Onde aparece” no cadastro. Sem SQL.

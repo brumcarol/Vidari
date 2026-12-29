@@ -4,6 +4,7 @@ import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
 import { foodEmoji, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { PLACES } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -168,6 +169,9 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   // comprado em embalagem fechada: o estoque, o preço e as porções contam pelo que vem dentro (saco de 5 kg = 5 kg)
+  // onde aparece no Montar prato: segue o nome e a categoria até ela marcar
+  const [spots, setSpots] = useState<string[] | null>(null)
+  const shown = spots ?? (item && f.name.trim() === item.name && (f.category || null) === (item.category ?? null) ? food.placesOf(item) : food.suggested({ name: f.name, kind: 'ingrediente', category: f.category || null, ingredients: [], parts: [], steps: [] }))
   const canPack = PACK_UNITS.includes(f.unit)
   const size = canPack ? num(f.packSize) : null
   const pack = size && size > 0 ? { name: f.unit, size } : null
@@ -199,7 +203,12 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       brand: f.brand.trim().slice(0, 120) || null,
       location: f.location.trim().slice(0, 60) || null,
     }
-    if (!item) return flow.after(food.insertItem.mutate({ ...data, stock: num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never), onClose)
+    if (!item) {
+      const id = food.insertItem.mutate({ ...data, stock: num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)
+      if (spots) food.savePlaces(id, spots)
+      return flow.after(id, onClose)
+    }
+    if (spots) food.savePlaces(item.id, spots)
     food.updateItem.mutate({ id: item.id, patch: factor !== 1 && item.stock != null ? { ...data, stock: round(item.stock * factor, 3) } : data })
     food.rescaleMoves(item.id, factor)
     onClose()
@@ -245,6 +254,25 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
           )}
           <p>{buys ? `Média de ${buys} ${buys === 1 ? 'compra' : 'compras'}.` : 'O preço que você pôs. Depois da primeira compra, vira a média das suas compras.'}</p>
         </div>
+      )}
+      {!home && (
+        <details className="pf-more">
+          <summary>
+            Onde aparece no Montar prato {shown.length > 0 && <small className="text-muted">{PLACES.flatMap((g) => g.list).filter((p) => shown.includes(p.key)).map((p) => p.label).join(', ')}</small>}
+          </summary>
+          <div className="mb-where">
+            {PLACES.map((g) => (
+              <div key={g.group} role="group" aria-label={g.group}>
+                <p>{g.group}</p>
+                {g.list.map((p) => (
+                  <button key={p.key} type="button" aria-pressed={shown.includes(p.key)} onClick={() => setSpots(shown.includes(p.key) ? shown.filter((k) => k !== p.key) : [...shown, p.key])}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        </details>
       )}
       <details className="pf-more" open={stock || home || undefined}>
         <summary>Estoque em casa</summary>

@@ -1129,7 +1129,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
       }
     return cons.map((c) => {
       const it = food.byId.get(c.itemId)!
-      return { c, it, buy: toBuy(c.need, it.stock, restock || mode === 'reposicao' ? it.stockMin : 0) }
+      return { c, it, buy: it && itemQty(1, c.unit, it) == null ? ((it.stock ?? 0) > 0 ? 0 : c.need) : toBuy(c.need, it?.stock, restock || mode === 'reposicao' ? it?.stockMin : 0) }
     }).filter((l) => l.it)
   }, [food, mode, range, slots, recipes, restock, withHouse])
   const pickMode = (m: GenMode) => {

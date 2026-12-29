@@ -3,7 +3,7 @@ import { ChevronLeft, ExternalLink, Heart, Pencil, Play, ShoppingBasket, Trash2,
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import type { FoodItem, FoodUse } from '@/domain/entities'
-import { consolidate, convertQty, fmtMoney, fmtQty, needsOf, recipeTypeOf, recipeVideo, RECIPE_COLOR, round, scaleQty, toBuy, type RecipeVideo } from '@/domain/food'
+import { consolidate, convertQty, itemQty, fmtMoney, fmtQty, needsOf, recipeTypeOf, recipeVideo, RECIPE_COLOR, round, scaleQty, toBuy, type RecipeVideo } from '@/domain/food'
 import { dateWithWeekday, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { toast } from '@/design-system/components/Toaster'
@@ -234,8 +234,8 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
   const missing = all
     .map((r) => {
       const ing = food.byId.get(r.itemId)
-      const have = ing?.stock == null ? 0 : (convertQty(ing.stock, ing.unit, r.unit) ?? 0)
-      return { ...r, lack: round(Math.max(0, r.need - Math.max(0, have)), 3), buy: toBuy(r.need, have, ing?.stockMin) }
+      const have = ing?.stock == null ? 0 : (convertQty(ing.stock, ing.unit, r.unit) ?? (ing.stock > 0 ? r.need : 0))
+      return { ...r, lack: round(Math.max(0, r.need - Math.max(0, have)), 3), buy: toBuy(r.need, have, ing && itemQty(1, r.unit, ing) != null ? ing.stockMin : 0) }
     })
     .filter((r) => r.lack > 0)
   const send = (rows: typeof missing) => food.addToMarket(rows, food.nextList?.id ?? null)

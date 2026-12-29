@@ -11,7 +11,7 @@ import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
 import { PagePending, PendingLink } from '../common/PageBlocks'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
-import { addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -112,12 +112,13 @@ function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day:
   const ops = useMealOps(food)
   const [pick, setPick] = useState<null | 'comer' | 'beber' | 'tudo' | { swap: number }>(null)
   const [consume, setConsume] = useState(false)
+  const [build, setBuild] = useState(false)
   const split = SPLIT_SLOTS.includes(slot)
   const items = meal?.items ?? []
   const needs = meal ? consolidate(needsOfMeals([meal], food.byId)) : []
   const missing = needs.filter((n) => {
     const it = food.byId.get(n.itemId)
-    return it?.stock != null && it.stock < n.need
+    return lacks(it, n.need, n.unit)
   })
   const row = (role: 'comer' | 'beber' | null) =>
     items
@@ -182,6 +183,11 @@ function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day:
               + item
             </button>
           )}
+          {slot !== 'extra' && (
+            <button type="button" className="cap-n is-add" onClick={() => setBuild(true)}>
+              montar
+            </button>
+          )}
           {meal && items.length > 0 && (
             <Button
               size="sm"
@@ -199,6 +205,7 @@ function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day:
           )}
         </div>
       )}
+      {build && <Builder food={food} start={{ day, slot }} onClose={() => setBuild(false)} onOpen={onOpen} />}
       <ItemPicker
         food={food}
         open={!!pick}
@@ -367,7 +374,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
   const near = food.meals.filter((m) => (m.day === today || m.day === tomorrow) && !m.done)
   const missing = consolidate(needsOfMeals(near, food.byId)).filter((n) => {
     const it = food.byId.get(n.itemId)
-    return it?.stock != null && it.stock < n.need
+    return lacks(it, n.need, n.unit)
   })
   const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !['casa', 'bruxaria'].includes(food.marketCatOf(i.marketCat)?.group ?? '') && ['acabando', 'acabou'].includes(stockState(i)))
   const toGet = food.toBuy.filter((s) => s.kind === 'mercado' && food.isFood(s))

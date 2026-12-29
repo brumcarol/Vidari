@@ -1498,3 +1498,11 @@ Pedido dela, sem SQL. Tudo fica no `yieldText` do produto (“10 porções por k
 - Embalagem: “Compro por” saco, pacote, caixa, lata ou garrafa pergunta quanto vem dentro. O estoque, o preço e as porções contam pelo que vem dentro; a compra e a lista falam em embalagens inteiras (`itemQty`, `buyAs`). Trocar a medida de um produto leva junto o estoque, o mínimo, o ideal e o histórico (`unitFactor`, `rescaleMoves`).
 - Rendimento: ao dar baixa (Fiz, refeição, prato ou o botão Usei do produto) ela diz quantas porções deu. A conta é porções ÷ quantidade de todas essas baixas; as porções ficam no fim do `ref` do movimento (`|p4`). O número escrito por ela no cadastro sempre vale mais.
 - Medida que não dá para converter (1 xícara de um produto em kg) não sai mais como se fosse 1 kg: o campo fica em branco, com o que a receita pede ao lado.
+
+## D363. Montar prato por horário: comer e beber no café e no lanche (30/12)
+Prévia aprovada (“tá perfeito”, e o almoço e o jantar no mesmo estilo). Sem SQL.
+- `domain/meal-build.ts`: as partes de cada tipo, as sugestões pelo começo do nome, a medida de começar (2 fatias, 200 ml) e o nome automático. `Builder.tsx` só desenha.
+- Cada parte da montagem guarda `qty` e `unit` para as porções dela (campos novos e opcionais no JSON de `parts`; montagens antigas continuam iguais). `porção` usa o rendimento do produto. Medida que não vira a do estoque (fatia, colher) não vira número inventado: fica em branco na baixa e só conta como falta quando acabou (`lacks`).
+- Comida e bebida viram duas montagens na mesma refeição, com `role` comer e beber. Uma coisa “Já pronta” sozinha vai ela mesma. A bebida ganha a categoria dela, para aparecer em “+ beber”.
+- “Onde aparece” (preferência `alimentacao-onde`): marcado no cadastro do produto ou ao escolher por “+ Outro” numa parte. Sem marcar, vale a sugestão.
+- “Compro por” ganhou bandeja e pote. O botão “montar” também fica em cada refeição do planejamento.

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { foodEmoji, isProduct, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { foodEmoji, isProduct, itemQty, lacks, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
@@ -204,6 +204,8 @@ function RecipeSide({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (i
     const have = Math.max(0, ing?.stock ?? 0)
     const missing = round(Math.max(0, r.need - have), 3)
     const belowMin = ing?.stockMin != null && have - r.need < ing.stockMin
+    // 2 fatias de um pacote não se comparam com o estoque: só falta quando acabou
+    if (ing && itemQty(r.need, r.unit, ing) == null) return { r, ing, have, missing: have > 0 ? 0 : r.need, belowMin: false, buy: have > 0 ? 0 : r.need }
     return { r, ing, have, missing, belowMin, buy: toBuy(r.need, ing?.stock, ing?.stockMin) }
   })
   const opts = [1, 2, 3, 4]
@@ -439,7 +441,7 @@ function IngChips({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id:
       {rows.map((r) => {
         const ing = food.byId.get(r.itemId)
         if (!ing) return null
-        const miss = ing.stock != null && ing.stock < r.need
+        const miss = lacks(ing, r.need, r.unit)
         return (
           <button key={r.itemId + (r.unit ?? '')} type="button" className={miss ? 'is-miss' : undefined} onClick={() => onOpen(ing.id)} title={miss ? 'Falta no estoque' : undefined}>
             <Photo src={ing.photo} alt="" className="fd-ing-ph" fallback={<span className="fd-ing-ph is-empty">{ing.name.slice(0, 1)}</span>} />

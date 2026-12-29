@@ -2093,8 +2093,8 @@ export type FoodKind = (typeof FOOD_KINDS)[number]
 /** Um ingrediente de uma receita: a coisa da Biblioteca (o mesmo registro do estoque) e a quantidade para as porções da receita. */
 export const foodIngredientSchema = z.object({ id: z.string().min(1).max(40), qty: z.number().min(0).max(1000000).nullable().optional(), unit: z.string().max(20).nullable().optional(), note: z.string().max(120).nullable().optional() })
 export type FoodIngredient = z.infer<typeof foodIngredientSchema>
-/** Um componente de uma montagem (proteína, acompanhamento, molho…): aponta para o preparo da Biblioteca. */
-export const foodPartSchema = z.object({ id: z.string().min(1).max(40), role: z.string().max(30) })
+/** Um componente de uma montagem (proteína, acompanhamento, molho…): aponta para o preparo da Biblioteca, com a quantidade para as porções da montagem. */
+export const foodPartSchema = z.object({ id: z.string().min(1).max(40), role: z.string().max(30), qty: z.number().min(0).max(1000000).nullable().optional(), unit: z.string().max(20).nullable().optional() })
 export type FoodPart = z.infer<typeof foodPartSchema>
 export const foodLinkSchema = z.object({ label: z.string().max(120).default(''), url: z.string().max(2000) })
 /** Cada vez que fez (a avaliação da receita): data, nota, a frase, o que achou, o que mudaria e foto. */
