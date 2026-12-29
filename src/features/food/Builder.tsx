@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { consolidate, dishAsRecipe, isProduct, isRecipe, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, portionsPer, portionsText, recipeRole } from '@/domain/food'
+import { consolidate, dishAsRecipe, madeWith, isProduct, isRecipe, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, portionsPer, portionsText, recipeRole } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
@@ -40,6 +40,8 @@ const BUILDS = {
     { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
   ],
 } as const
+/** A parte principal de cada tipo de prato, que a receita completa já traz. */
+const role0 = (t: keyof typeof BUILDS) => BUILDS[t][0].role as string
 const TYPES = [['tradicional', 'Tradicional'], ['massa', 'Massa'], ['inteiro', 'Prato inteiro']] as const
 
 /** “tem / acabou / falta” no cartão de escolher: olha o estoque do próprio item ou dos ingredientes dele. */
@@ -66,6 +68,16 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
   const [more, setMore] = useState<string | null>(null)
   const roleOf = (it: FoodItem) => (isRecipe(it) ? recipeRole(it) : food.catOf(it.category)?.role)
   const flip = (role: string, id: string) => setSel((x) => ({ ...x, [role]: x[role]?.includes(id) ? x[role]!.filter((y) => y !== id) : [...(x[role] ?? []), id] }))
+  /** Um produto (peito de frango) com os jeitos de preparar que servem nesta parte do prato e as receitas completas que saem dele. */
+  const ways = (it: FoodItem, role: string) => {
+    if (!isProduct(it)) return { prep: [], full: [] }
+    const m = madeWith(it.id, food.items)
+    return { prep: m.prep.map((p) => p.it).filter((r) => roleOf(r) === role), full: [...m.full, ...m.prep].map((x) => x.it).filter((r) => r.kind === 'preparo' && roleOf(r) === 'inteiro') }
+  }
+  /** Troca o produto pelo jeito escolhido (ou volta para ele mesmo). */
+  const setWay = (role: string, group: string[], id: string) => setSel((x) => ({ ...x, [role]: [...new Set((x[role] ?? []).map((y) => (group.includes(y) ? id : y)))] }))
+  /** A receita completa vale o prato inteiro: vira a escolha, e o resto que combina continua. */
+  const whole = (id: string) => (setType('inteiro'), setSel((x) => ({ ...Object.fromEntries(BUILDS.inteiro.map((s) => [s.role, s.role === role0(type) ? [] : (x[s.role] ?? [])])), inteiro: [id] })))
   const chosen = steps.flatMap((s) => (sel[s.role] ?? []).map((id) => ({ id, role: s.role })))
   const ok = steps.every((s) => (sel[s.role]?.length ?? 0) >= s.min)
   const auto = chosen.map((c) => food.byId.get(c.id)?.name).filter(Boolean).slice(0, 4).join(', ')
@@ -77,7 +89,7 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
   const [asRecipe, setAsRecipe] = useState(false)
   const save = () => food.insertItem.mutate(asRecipe ? ({ ...montagem, ...dishAsRecipe(montagem, food.byId), name: (name.trim() || auto || 'Meu prato').slice(0, 200) } as never) : { ...montagem, name: (name.trim() || auto || 'Montagem').slice(0, 200), category: null } as never)
   return (
-    <Dialog side open onOpenChange={(o) => !o && onClose()} title="Montar prato" wide>
+    <Dialog side open onOpenChange={(o) => !o && onClose()} accent="#2f7a55" title="Montar prato" wide>
       <div className="fd-pills mb-3" role="group" aria-label="Tipo de prato">
         {TYPES.map(([t, label]) => (
           <button key={t} type="button" aria-pressed={type === t} onClick={() => (setType(t), setSel({}))}>
@@ -93,7 +105,12 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
         <div className="min-w-0">
           {steps.map((s, i) => {
             const picked = sel[s.role] ?? []
-            const pool = food.items.filter((it) => it.kind !== 'montagem' && (roleOf(it) === s.role || picked.includes(it.id)) && (from === 'tudo' || isRecipe(it) === (from === 'receitas')) && matchesQuery(it.name, q))
+            const all = food.items.filter((it) => it.kind !== 'montagem' && (roleOf(it) === s.role || picked.includes(it.id)) && (from === 'tudo' || isRecipe(it) === (from === 'receitas')) && matchesQuery(it.name, q))
+            const w = new Map(all.filter(isProduct).map((it) => [it.id, ways(it, s.role)]))
+            // o jeito de preparar aparece dentro do produto; na busca e em Receitas, solto
+            const inside = new Set(q || from !== 'tudo' ? [] : [...w.values()].flatMap((x) => x.prep.map((p) => p.id)))
+            const pool = all.filter((it) => !inside.has(it.id))
+            const open = pool.filter((it) => (w.get(it.id)?.prep.length || w.get(it.id)?.full.length) && [it.id, ...w.get(it.id)!.prep.map((p) => p.id)].some((id) => picked.includes(id)))
             return (
               <section key={s.role} aria-label={s.label}>
                 <p className="fd-step-t">
@@ -102,12 +119,15 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
                 {pool.length ? (
                   <div className="fd-pick">
                     {pool.map((it) => {
-                      const on = sel[s.role]?.includes(it.id)
+                      const prep = w.get(it.id)?.prep ?? []
+                      const group = [it.id, ...prep.map((p) => p.id)]
+                      const cur = group.find((id) => picked.includes(id))
+                      const way = prep.find((p) => p.id === cur)
                       return (
-                        <button key={it.id} type="button" className={cn('fd-pc', on && 'is-on')} aria-pressed={!!on} onClick={() => flip(s.role, it.id)}>
-                          <RecipeCover food={food} it={it} className="is-lib" />
+                        <button key={it.id} type="button" className={cn('fd-pc', cur && 'is-on')} aria-pressed={!!cur} onClick={() => (cur ? setSel((x) => ({ ...x, [s.role]: (x[s.role] ?? []).filter((y) => !group.includes(y)) })) : flip(s.role, it.id))}>
+                          <RecipeCover food={food} it={way ?? it} className="is-lib" />
                           <b>{it.name}</b>
-                          <small>{isRecipe(it) ? 'receita' : portionsPer(it) && it.unit ? portionsText(portionsPer(it)!, it.unit) : 'biblioteca'}</small>
+                          <small>{way ? way.name : prep.length ? `${prep.length} ${prep.length === 1 ? 'jeito' : 'jeitos'} de preparar` : isRecipe(it) ? 'receita' : portionsPer(it) && it.unit ? portionsText(portionsPer(it)!, it.unit) : 'biblioteca'}</small>
                           <StockTag food={food} it={it} />
                         </button>
                       )
@@ -116,6 +136,42 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
                 ) : (
                   <p className="m-0 text-sm text-muted">{q ? 'Nada com esse nome aqui.' : `Nada em ${s.label} ainda.`}</p>
                 )}
+                {open.map((it) => {
+                  const { prep, full } = w.get(it.id)!
+                  const group = [it.id, ...prep.map((p) => p.id)]
+                  return (
+                    <div key={it.id} className="fd-ways" role="group" aria-label={`Como preparar ${it.name}`}>
+                      <h4>{it.name}: como vai preparar?</h4>
+                      <div>
+                        {[it, ...prep].map((p) => (
+                          <button key={p.id} type="button" aria-pressed={picked.includes(p.id)} onClick={() => setWay(s.role, group, p.id)}>
+                            <RecipeCover food={food} it={p} className="is-sm" />
+                            <span>
+                              <b>{p.id === it.id ? 'Simples' : p.name}</b>
+                              <small>{p.id === it.id ? 'sem receita' : p.minutes ? `${p.minutes} min` : 'receita'}</small>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                      {full.length > 0 && (
+                        <>
+                          <h4>Ou uma receita completa</h4>
+                          <div>
+                            {full.map((p) => (
+                              <button key={p.id} type="button" onClick={() => whole(p.id)}>
+                                <RecipeCover food={food} it={p} className="is-sm" />
+                                <span>
+                                  <b>{p.name}</b>
+                                  <small>o prato inteiro</small>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )
+                })}
                 {from !== 'biblioteca' && (
                   <button type="button" className="fd-more" aria-label={`Outra receita em ${s.label}`} onClick={() => setMore(s.role)}>
                     <Plus aria-hidden /> Outra receita

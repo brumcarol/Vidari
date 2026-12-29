@@ -15,7 +15,7 @@ export const SPLIT_SLOTS: MealSlot[] = ['cafe', 'lanche']
 export interface FoodCat { id: string; label: string; color: string; kind: 'preparo' | 'ingrediente'; drink?: boolean; role?: string }
 export const DEFAULT_FOOD_CATS: FoodCat[] = [
   { id: 'receitas', label: 'Receitas completas', color: '#4f6fb0', kind: 'preparo' },
-  { id: 'proteinas', label: 'Proteínas', color: '#b8901e', kind: 'preparo', role: 'proteina' },
+  { id: 'proteinas', label: 'Proteínas', color: '#9a4a5c', kind: 'preparo', role: 'proteina' },
   { id: 'acompanhamentos', label: 'Acompanhamentos', color: '#b4533f', kind: 'preparo', role: 'acompanhamento' },
   { id: 'legumes', label: 'Legumes e vegetais', color: '#4e8a6a', kind: 'preparo', role: 'legume' },
   { id: 'molhos', label: 'Molhos', color: '#3f8f8f', kind: 'preparo', role: 'molho' },
@@ -372,6 +372,9 @@ export function avgUnitPrice(moves: StockMove[], itemId: string) {
   if (!ps.length || qty <= 0) return null
   return round(ps.reduce((s, m) => s + (m.price ?? 0), 0) / qty, 4)
 }
+
+/** O preço de uma unidade: a média das compras ou, antes da primeira, o que ela escreveu no cadastro. */
+export const unitPrice = (moves: StockMove[], it: Pick<FoodItem, 'id' | 'priceEst'>) => avgUnitPrice(moves, it.id) ?? it.priceEst ?? null
 
 /** Para a semana começar no domingo. */
 export function weekStart(iso: string) {

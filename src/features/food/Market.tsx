@@ -58,7 +58,10 @@ export function usualPrice(food: Food, s: ShopItem): number | null {
 /** Quanto deve custar o que está na lista: o de costume vezes a quantidade ou, sem compra ainda, o preço que ela escreveu. */
 export function estimate(food: Food, s: ShopItem): number | null {
   const u = usualPrice(food, s)
-  return u != null ? round(u * ((s.qty || 1) / packOf(s)), 2) : (s.priceEst ?? null)
+  if (u != null) return round(u * ((s.qty || 1) / packOf(s)), 2)
+  if (s.priceEst != null) return s.priceEst
+  const it = s.itemId ? food.byId.get(s.itemId) : undefined
+  return it?.priceEst != null ? round(it.priceEst * (convertQty(s.qty || 1, s.unit, it.unit) ?? (s.qty || 1)), 2) : null
 }
 
 /** Há quanto tempo comprou: pelo estoque ou pela última compra com o mesmo nome. */

@@ -2,8 +2,9 @@ import { useState, type ReactNode } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { foodEmoji, isProduct, portionsPer, avgUnitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { foodEmoji, isProduct, portionsPer, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
+import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { useNavigate } from '@tanstack/react-router'
@@ -106,39 +107,31 @@ function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?
   const [buy, setBuy] = useState(false)
   const st = stockState(it)
   const ps = purchasesOf(food.moves, it.id)
-  const avg = avgUnitPrice(food.moves, it.id)
   const restock = restockQty(it)
   const moves = food.moves.filter((m) => m.itemId === it.id).sort((a, b) => b.day.localeCompare(a.day) || b.createdAt.localeCompare(a.createdAt))
   const last = ps[0]
   return (
     <>
-      <div className="fd-stats">
-        <div className="fd-stat">
-          <small>Tem agora</small>
-          <b>{fmtQty(it.stock, it.unit)}</b>
-          <StockStepper food={food} it={it} />
-        </div>
-        <div className="fd-stat">
-          <small>Situação</small>
+      <section className="fd-strip" aria-label="Estoque">
+        <div>
+          <small>Em casa</small>
+          <span className="fd-strip-q">
+            <b>{fmtQty(it.stock, it.unit)}</b>
+            <StockStepper food={food} it={it} />
+          </span>
           <Cap text={STOCK_STATE_LABELS[st]} color={STOCK_STATE_COLORS[st]} />
         </div>
-        <div className="fd-stat">
-          <small>Mínimo · ideal</small>
-          <b>
-            {fmtQty(it.stockMin)} · {fmtQty(it.stockIdeal, it.unit)}
-          </b>
+        <div>
+          <small>Quero ter</small>
+          <b>{it.stockIdeal != null ? fmtQty(it.stockIdeal, it.unit) : '—'}</b>
+          <span>{it.stockMin != null ? `no mínimo ${fmtQty(it.stockMin, it.unit)}` : 'sem mínimo anotado'}</span>
         </div>
-        <div className="fd-stat">
-          <small>Média de preço</small>
-          <b>{avg == null ? '—' : `${fmtMoney(avg)}/${it.unit ?? 'un'}`}</b>
-          <small>{ps.length ? `${ps.length} ${ps.length === 1 ? 'compra' : 'compras'}` : 'sem compras registradas'}</small>
-        </div>
-        <div className="fd-stat">
+        <div>
           <small>Última compra</small>
-          <b>{last ? longDate(last.day) : '—'}</b>
-          <small>{last ? [last.store, last.price != null ? fmtMoney(last.price) : null].filter(Boolean).join(' · ') : ''}</small>
+          <b>{last ? longDate(last.day).replace(/ de \d{4}$/, '') : '—'}</b>
+          <span>{last ? [last.price != null ? fmtMoney(last.price) : null, last.store].filter(Boolean).join(', ') : 'nenhuma ainda'}</span>
         </div>
-      </div>
+      </section>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => setBuy(true)}>
           <Plus aria-hidden className="h-4 w-4" /> Registrar compra
@@ -392,7 +385,7 @@ export function recipeCost(food: Food, it: FoodItem) {
   let total = 0
   for (const r of rows) {
     const ing = food.byId.get(r.itemId)
-    const avg = avgUnitPrice(food.moves, r.itemId)
+    const avg = ing ? unitPrice(food.moves, ing) : null
     if (avg == null || !ing || (r.unit ?? null) !== (ing.unit ?? null)) return null
     total += avg * r.need
   }
@@ -402,12 +395,12 @@ export function recipeCost(food: Food, it: FoodItem) {
 /** A faixa de informações com ícone (prévia aprovada em 23/12). */
 function ProdFacts({ food, it, stocky }: { food: Food; it: FoodItem; stocky: boolean }) {
   const last = [...it.uses].sort((a, b) => b.day.localeCompare(a.day))[0]
-  const cost = stocky ? avgUnitPrice(food.moves, it.id) : recipeCost(food, it)
+  const cost = stocky ? unitPrice(food.moves, it) : recipeCost(food, it)
+  const buys = purchasesOf(food.moves, it.id).filter((m) => m.price != null).length
   const facts = stocky
     ? [
-        { I: ShoppingBasket, v: fmtQty(it.stock, it.unit), l: 'tem agora' },
-        { I: Wallet, v: cost == null ? '—' : `${fmtMoney(cost)}/${it.unit ?? 'un'}`, l: 'preço médio' },
-        ...(portionsPer(it) ? [{ I: Users, v: `${fmtQty(portionsPer(it))} por ${it.unit ?? 'un'}`, l: 'porções que rende' }] : []),
+                { I: Wallet, v: cost == null ? '—' : fmtMoney(cost), l: `${it.unit ? `por ${it.unit}` : 'cada um'}${buys ? `, média de ${buys} ${buys === 1 ? 'compra' : 'compras'}` : cost == null ? ', sem preço ainda' : ', o que você pôs'}` },
+        ...(portionsPer(it) ? [{ I: Users, v: `${fmtQty(portionsPer(it))} porções`, l: `rende 1 ${it.unit ?? 'un'}` }] : []),
         ...(portionsPer(it) && cost != null ? [{ I: Utensils, v: fmtMoney(cost / portionsPer(it)!), l: 'cada porção' }] : []),
       ]
     : [
@@ -417,7 +410,7 @@ function ProdFacts({ food, it, stocky }: { food: Food; it: FoodItem; stocky: boo
         { I: Wallet, v: cost == null ? '—' : fmtMoney(cost), l: cost == null ? 'custo (sem preços)' : 'custo pelas compras' },
       ]
   return (
-    <div className="fd-facts">
+    <div className={cn('fd-facts', stocky && 'is-prod')}>
       {facts.map((f) => (
         <div key={f.l}>
           <i aria-hidden>

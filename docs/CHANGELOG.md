@@ -1587,3 +1587,9 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Alimentação: Mercado com quanto comprar, há quanto tempo comprou e valor estimado; cartões com a parte das informações; cadastro de produto separado do de receita (por quanto compra, porções que rende, valor calculado).
 - Montar prato: junta Biblioteca e Receitas, tem Prato inteiro e abre também em Receitas.
 - Página do produto e da receita: “Receitas com…” mostra os jeitos de preparar, no que cada um vira e as receitas completas.
+
+## 29/12: campos novos, dia do Caderno e jeito de preparar no prato
+- Todas as janelas de criar e editar: os campos perderam o bloco lilás; o nome fica em cima e o campo é branco e arredondado.
+- Caderno: em O dia, um calendário escolhe qualquer dia (os que têm registro ganham um pontinho).
+- Produto: dá para escrever o primeiro preço; depois da primeira compra vale a média. Estoque e valores numa faixa só, sem repetir.
+- Montar prato: o produto escolhido abre os jeitos de preparar e as receitas completas com ele.

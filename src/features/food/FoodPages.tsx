@@ -10,7 +10,7 @@ import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
-import { addDays, consolidate, isProduct, isRecipe, portionsPer, portionsText, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { addDays, consolidate, isProduct, isRecipe, portionsPer, portionsText, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -679,9 +679,9 @@ function CopyDialog({ food, from, week, onClose }: { food: Food; from: string; w
 
 /* ─────────────────────────────── Biblioteca ─────────────────────────────── */
 
-/** O preço que o app calcula pelas compras dela; antes da primeira compra não mostra nada. */
+/** O preço pela média das compras dela ou, antes da primeira, o que ela escreveu. */
 const priceLine = (food: Food, it: FoodItem) => {
-  const avg = isProduct(it) ? avgUnitPrice(food.moves, it.id) : null
+  const avg = isProduct(it) ? unitPrice(food.moves, it) : null
   return avg == null ? null : `${fmtMoney(avg)} por ${it.unit || 'un'}`
 }
 const LIB_VIEWS: ViewOption[] = [{ id: 'cards', label: 'Cartões' }, { id: 'table', label: 'Tabela' }]

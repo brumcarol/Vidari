@@ -95,10 +95,10 @@ test('Biblioteca: produto com porções e valor calculado; Montar prato junta Bi
   await page.getByRole('button', { name: 'Editar Frango (teste)' }).click()
   const f = page.getByRole('dialog', { name: 'Editar Frango (teste)' })
   await expect(f.getByLabel('Descrição')).toHaveCount(0)
-  await f.getByLabel(/^Porções que rende/).fill('8')
+  await f.getByLabel(/^Porções por/).fill('8')
   await expect(f.getByText('R$ 3,00')).toBeVisible()
   await f.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText('porções que rende')).toBeVisible()
+  await expect(page.getByText('rende 1 kg')).toBeVisible()
   expect((await rows(page, 'food_items')).find((i: { id: string }) => i.id === uid(1))).toMatchObject({ kind: 'ingrediente', category: 'proteinas', yieldText: '8 porções por kg' })
   // o mesmo Montar prato abre em Receitas
   await page.goto('/corpo/alimentacao/receitas')
@@ -132,6 +132,46 @@ test('Página do produto: os preparos com ele e as receitas completas que saem d
   const c = page.getByRole('region', { name: 'Receitas com Frango em cubinhos (teste)' })
   await c.getByRole('button', { name: /Estrogonofe/ }).click()
   await expect(page.getByRole('article', { name: 'Estrogonofe (teste)' })).toBeVisible()
+})
+
+test('Caderno: escolher o dia no calendário, também um sem registro', async ({ page }) => {
+  await seed(page, { spiritual_connections: [row(1, { date: '2026-11-03', time: '07:30', type: 'Meditação', title: 'Meditação (teste)', notes: null, extraNotes: null })] })
+  await page.goto('/pilares/espiritualidade/conexao-espiritual')
+  await page.getByRole('button', { name: /^Escolher o dia/ }).click()
+  await page.getByRole('button', { name: '4 de novembro de 2026', exact: true }).click()
+  await expect(page.getByText('Nada registrado neste dia.')).toBeVisible()
+  await expect(page).toHaveURL(/d=2026-11-04/)
+})
+
+test('Produto novo com o preço dela, e Montar prato com o jeito de preparar ou a receita completa', async ({ page }) => {
+  await seed(page, {
+    food_items: [
+      food(1, 'Frango (teste)', { category: 'proteinas', unit: 'kg', yieldText: '8 porções por kg' }),
+      food(2, 'Frango em cubinhos (teste)', { category: 'receitas:proteina', ingredients: [{ id: uid(1), qty: 0.5, unit: 'kg' }] }),
+      food(3, 'Estrogonofe (teste)', { category: 'receitas:principal', ingredients: [{ id: uid(2), qty: 2, unit: 'porções' }] }),
+    ],
+  })
+  await page.goto(`/corpo/alimentacao/biblioteca?item=${uid(1)}`)
+  await page.getByRole('button', { name: 'Editar Frango (teste)' }).click()
+  const f = page.getByRole('dialog', { name: 'Editar Frango (teste)' })
+  await f.getByLabel('Quanto custa (1 kg)').fill('24')
+  await expect(f.getByText('R$ 3,00')).toBeVisible()
+  await f.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('por kg, o que você pôs')).toBeVisible()
+  await page.goto('/corpo/alimentacao/receitas')
+  await page.getByRole('button', { name: 'Montar prato' }).click()
+  const m = page.getByRole('dialog', { name: 'Montar prato' })
+  const prot = m.getByRole('region', { name: 'Proteína' })
+  await prot.getByRole('button', { name: /^Frango \(teste\)/ }).click()
+  const ways = m.getByRole('group', { name: 'Como preparar Frango (teste)' })
+  await ways.getByRole('button', { name: /cubinhos/ }).click()
+  await expect(ways.getByRole('button', { name: /cubinhos/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(ways.getByRole('button', { name: /Simples/ })).toHaveAttribute('aria-pressed', 'false')
+  await ways.getByRole('button', { name: /Estrogonofe/ }).click()
+  await expect(m.getByRole('button', { name: 'Prato inteiro' })).toHaveAttribute('aria-pressed', 'true')
+  await m.getByRole('button', { name: 'Salvar montagem' }).click()
+  await expect(m).toHaveCount(0)
+  expect((await rows(page, 'food_items')).find((i: { kind: string }) => i.kind === 'montagem').parts.map((p: { id: string }) => p.id)).toEqual([uid(3)])
 })
 
 test('Altar: o botão Caderno abre a Conexão espiritual já no caderno', async ({ page }) => {

@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn'
 import { addDaysISO, dateFriendly, todayISO } from '@/lib/format'
 import { moonDay } from '@/lib/moon'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
+import { DayPicker } from '../common/DayPicker'
 import { PillMenu } from '../common/PillMenu'
 import { SearchBox } from '../common/SearchBox'
 import { Photo } from '../explore/PhotoField'
@@ -155,7 +156,12 @@ export function SpiritLog({ data }: { data: SpiritData }) {
             </div>
             <Month ym={ym} list={month} today={today} day={day} onDay={(d) => show(d)} />
           </section>
-        ) : entries.length ? (
+        ) : (
+          <>
+          <div className="slog-bar">
+            <DayPicker label="Escolher o dia" value={day} onChange={(d) => show(d)} text={day === today ? 'Hoje' : dateFriendly(day)} marks={days} />
+          </div>
+          {entries.length ? (
           <div key={day} className="slog-day">
             {entries.map((e) => (
               <article key={e.id} aria-label={e.title}>
@@ -197,6 +203,8 @@ export function SpiritLog({ data }: { data: SpiritData }) {
             <CalendarDays aria-hidden />
             <p>{days.length ? 'Nada registrado neste dia.' : 'O que você fizer no Altar, nos Livros das Sombras, nas tiragens e nos sonhos aparece aqui, um dia em cada página.'}</p>
           </div>
+        )}
+          </>
         )}
       </Binder>
       <SpiritualConnectionDialog open={!!edit} edit={edit} onOpenChange={(o) => !o && setEdit(null)} />

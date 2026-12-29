@@ -1463,3 +1463,7 @@ Produto (`isProduct`) é o que não é receita nem tem ingredientes, partes ou e
 Em Montar prato, a receita entra na parte pelo tipo (`recipeRole`); “Outra receita” deixa pôr qualquer uma em qualquer parte.
 Receitas com um produto (`madeWith`): segue os ingredientes de receita em receita. Preparo é o que vira parte de prato ou entra em outra receita; o resto é receita completa.
 Na lista de compras, o que vem de Beleza, Wishlist e Compras gerais continua ligado ao registro original (`putPicks`).
+
+## D356. Preço inicial e jeito de preparar (29/12)
+`unitPrice`: a média das compras ou, antes da primeira, o `priceEst` do cadastro (preço de 1 unidade de compra). Custo de receita e estimativa do Mercado usam o mesmo.
+Em Montar prato, o jeito escolhido troca o produto pela receita dele no prato (não entram os dois); a receita completa muda o tipo para Prato inteiro.

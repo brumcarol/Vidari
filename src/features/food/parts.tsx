@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { foodEmoji, avgUnitPrice, convertQty, fmtMoney, portionsPer, portionsText, fmtQty, intoStock, isProduct, isRecipe, recipeTypes, round, videoOf } from '@/domain/food'
+import { foodEmoji, avgUnitPrice, purchasesOf, convertQty, fmtMoney, portionsPer, portionsText, fmtQty, intoStock, isProduct, isRecipe, recipeTypes, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -148,7 +148,7 @@ function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem |
   const { item, onClose } = props
   const product = item ? isProduct(item) : ['ingrediente', 'produto'].includes(props.preset.kind ?? '')
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : 'Novo na Biblioteca'} wide>
+    <Dialog open onOpenChange={(o) => !o && onClose()} accent="#2f7a55" title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : 'Novo na Biblioteca'} wide>
       {product ? <ProductFormBody {...props} /> : <FoodItemFormBody {...props} />}
     </Dialog>
   )
@@ -162,14 +162,15 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   const flow = useCreateFlow()
   const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
   const home = base.kind === 'produto'
-  const [f, setF] = useState({ name: base.name ?? '', category: base.category ?? '', marketCat: base.marketCat ?? '', unit: base.unit ?? '', portions: numIn(portionsPer({ yieldText: base.yieldText ?? null })), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
+  const [f, setF] = useState({ name: base.name ?? '', category: base.category ?? '', marketCat: base.marketCat ?? '', unit: base.unit ?? '', priceEst: numIn(base.priceEst), portions: numIn(portionsPer({ yieldText: base.yieldText ?? null })), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const unit = f.unit || 'un'
   const per = num(f.portions)
   const avg = item ? avgUnitPrice(food.moves, item.id) : null
   // o preço das compras é na medida guardada; se ela trocar kg por g no formulário, a conta acompanha
-  const price = avg != null && item ? avg * (convertQty(1, unit, item.unit) ?? 1) : null
+  const price = avg != null && item ? avg * (convertQty(1, unit, item.unit) ?? 1) : num(f.priceEst)
+  const buys = item ? purchasesOf(food.moves, item.id).filter((m) => m.price != null).length : 0
   const save = () => {
     const data: Partial<FoodItem> = {
       kind: home ? 'produto' : 'ingrediente',
@@ -179,6 +180,7 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       photo: photo[0] ?? null,
       unit: f.unit || null,
       yieldText: per && per > 0 ? portionsText(per, unit) : null,
+      priceEst: num(f.priceEst),
       stockMin: num(f.stockMin),
       stockIdeal: num(f.stockIdeal),
       brand: f.brand.trim().slice(0, 120) || null,
@@ -196,25 +198,26 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
         <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
       </div>
       <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
         <UnitField label="Compro por" value={f.unit} onChange={(u) => setF((s) => ({ ...s, unit: u }))} />
-        {!home && <TextField label={`Porções que rende (1 ${unit})`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder="ex.: 8" />}
+        {!home && <TextField label={`Porções por ${unit}`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder="ex.: 8" />}
+        {avg == null && <TextField label={`Quanto custa (1 ${unit})`} value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" placeholder="R$ 0,00" />}
       </div>
-      <p className="pf-price">
-        {price == null ? (
-          <small>O valor aparece aqui sozinho depois da primeira compra.</small>
-        ) : (
-          <>
-            <b>{fmtMoney(price)}</b> <small>por {unit}</small>
-            {per && per > 0 ? (
-              <>
-                <b>{fmtMoney(price / per)}</b> <small>cada porção</small>
-              </>
-            ) : null}
-            <small className="basis-full">Média das suas compras.</small>
-          </>
-        )}
-      </p>
+      {price != null && (
+        <div className="pf-price">
+          <span>
+            <b>{fmtMoney(price)}</b>
+            <small>{unit === 'un' ? 'cada um' : `por ${unit}`}</small>
+          </span>
+          {!!per && per > 0 && (
+            <span>
+              <b>{fmtMoney(price / per)}</b>
+              <small>cada porção</small>
+            </span>
+          )}
+          <p>{buys ? `Média de ${buys} ${buys === 1 ? 'compra' : 'compras'}.` : 'O preço que você pôs. Depois da primeira compra, vira a média das suas compras.'}</p>
+        </div>
+      )}
       <details className="pf-more" open={stock || home || undefined}>
         <summary>Estoque em casa</summary>
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
