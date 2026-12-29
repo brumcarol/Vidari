@@ -9,6 +9,7 @@ import { formatHM, todayISO, weekdayOfISO } from '@/lib/format'
 import { WEEKDAY_NAMES } from '../calendar/shared'
 import { useDayPeriods } from '../calendar/useDayPeriods'
 import { usePreference } from '../prefs/usePreference'
+import { WideWeek } from './WideWeek'
 
 /**
  * Montar a rotina da semana com coisas de várias páginas (22/12, prévia aprovada):
@@ -54,6 +55,8 @@ export type WeekSource = {
   color: string
   items: WeekItem[]
   setDays: (id: string, days: number[]) => void
+  /** vários de uma vez, numa gravação só (o Sugerir do geral) */
+  setMany?: (days: Record<string, number[]>) => void
   toggleDaily?: (id: string) => void
   /** quantas mudanças ainda não confirmadas */
   dirty: number
@@ -81,7 +84,7 @@ const TURNS: { slot: Slot; label: string; icon: string }[] = [
 ]
 /** quantas aparecem em “Para encaixar” antes do “Mostrar mais” */
 const POOL_MAX = 14
-type Pick = { src: string; id: string; from: number | null }
+export type Pick = { src: string; id: string; from: number | null }
 const sorted = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b)
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -98,6 +101,8 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, by
   const [more, setMore] = useState(false)
   const month = mode === 'mes'
   const main = sources.filter((s) => !s.box)
+  // o geral, com todas as áreas juntas: a lista de um lado e a semana inteira do outro
+  const wide = main.length > 1 && !month
   const boxes = month ? [] : sources.filter((s) => s.box)
   const shown = [...main.filter((s) => !only || s.key === only), ...boxes]
   const itemsOf = (s: WeekSource) => s.items.filter((i) => !!i.month === month)
@@ -144,7 +149,10 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, by
     onDragStart: (e: DragEvent) => {
       e.dataTransfer.setData('text/plain', JSON.stringify(p))
       e.dataTransfer.effectAllowed = 'move'
+      // depois do começo do arrasto: mudar a página na hora cancelaria
+      if (wide) setTimeout(() => setPicked(p))
     },
+    ...(wide ? { onDragEnd: () => setPicked(null) } : {}),
   })
   const isPicked = (p: Pick) => picked?.src === p.src && picked.id === p.id && picked.from === p.from
   const confirm = () => {
@@ -230,6 +238,22 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, by
   const wdToday = weekdayOfISO(today)
   const ask = () => toast({ message: 'Toque primeiro no que você quer pôr (em Para encaixar ou Mini rotinas) e depois no lugar.' })
 
+  const details = cur && (
+    <div className="rw-picked" style={{ '--p': tint(cur.s, cur.it) } as CSSProperties}>
+      <span>
+        <b>{cur.it.title}</b>
+        <small>{[cur.it.sub, stateOf(cur.it)].filter(Boolean).join(' · ')}</small>
+      </span>
+      {cur.it.onEdit && (
+        <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${cur.it.title}`} onClick={cur.it.onEdit}>
+          <Pencil aria-hidden />
+        </button>
+      )}
+      {cur.it.extra}
+      <em>Agora toque no lugar dela.</em>
+    </div>
+  )
+
   return (
     <section className="rw" aria-label={label}>
       <div className="rw-top">
@@ -265,139 +289,133 @@ export function WeekPlanner({ sources, label = 'Montar a rotina', note, head, by
           </div>
         )}
       </div>
-      <div className={cn('rw-pools', !boxes.length && 'is-one')}>
-        <section className="card rw-pool" aria-label="Para encaixar">
-          <header>
-            <h2>Para encaixar</h2>
-            <small>{left ? `${left} faltando` : 'nada faltando'}</small>
-          </header>
-          {listed.length > 0 ? <ul className="rw-pzs">{listed.map(({ s, it }) => pill(s, it))}</ul> : <p className="m-0 text-sm text-muted">{(alone?.items.length ? null : alone?.empty) ?? (month ? 'Nada de todo mês para encaixar.' : 'Nada para encaixar.')}</p>}
-          {pool.length > max && (
-            <button type="button" className="rw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}>
-              {more ? 'Mostrar menos' : `Mostrar mais ${pool.length - max}`}
-            </button>
-          )}
-          {cur && !cur.s.box ? (
-            <div className="rw-picked" style={{ '--p': tint(cur.s, cur.it) } as CSSProperties}>
-              <span>
-                <b>{cur.it.title}</b>
-                <small>{[cur.it.sub, stateOf(cur.it)].filter(Boolean).join(' · ')}</small>
-              </span>
-              {cur.it.onEdit && (
-                <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${cur.it.title}`} onClick={cur.it.onEdit}>
-                  <Pencil aria-hidden />
+      {wide ? (
+        <WideWeek sources={sources} only={only} picked={picked} setPicked={setPicked} drop={drop} dragProps={dragProps} slotAt={slotAt} needOf={needOf} stateOf={stateOf} tint={tint} dailyOn={dailyOn} today={wdToday} details={details} />
+      ) : (
+        <>
+          <div className={cn('rw-pools', !boxes.length && 'is-one')}>
+            <section className="card rw-pool" aria-label="Para encaixar">
+              <header>
+                <h2>Para encaixar</h2>
+                <small>{left ? `${left} faltando` : 'nada faltando'}</small>
+              </header>
+              {listed.length > 0 ? <ul className="rw-pzs">{listed.map(({ s, it }) => pill(s, it))}</ul> : <p className="m-0 text-sm text-muted">{(alone?.items.length ? null : alone?.empty) ?? (month ? 'Nada de todo mês para encaixar.' : 'Nada para encaixar.')}</p>}
+              {pool.length > max && (
+                <button type="button" className="rw-more" aria-expanded={more} onClick={() => setMore((v) => !v)}>
+                  {more ? 'Mostrar menos' : `Mostrar mais ${pool.length - max}`}
                 </button>
               )}
-              {cur.it.extra}
-              <em>Agora toque no lugar dela.</em>
-            </div>
-          ) : (
-            listed.length > 0 && <p className="rw-hint">Toque numa e depois no lugar dela, ou arraste.</p>
-          )}
-          {!month && main.map((s) => s.adder && (!only || only === s.key) && <Fragment key={s.key}>{s.adder}</Fragment>)}
-        </section>
-        {boxes.map((s) => (
-          <section key={s.key} className="card rw-pool" aria-label={s.label}>
-            <header>
-              <h2>{s.label}</h2>
-              {s.onNew && (
-                <button type="button" className="text-add" onClick={s.onNew}>
-                  <Plus aria-hidden /> Nova
-                </button>
+              {cur && !cur.s.box ? (
+                details
+              ) : (
+                listed.length > 0 && <p className="rw-hint">Toque numa e depois no lugar dela, ou arraste.</p>
               )}
-            </header>
-            {s.items.length > 0 ? (
-              <ul>
-                {s.items.map((it) => {
-                  const p = { src: s.key, id: it.id, from: null }
-                  return (
-                    <li key={it.id} className={cn('rw-item', isPicked(p) && 'is-picked')} style={{ '--p': tint(s, it) } as CSSProperties} {...dragProps(p)}>
-                      <button type="button" className="rw-item-name" aria-pressed={isPicked(p)} aria-label={`Escolher ${it.title} para pôr num dia`} onClick={() => setPicked(isPicked(p) ? null : p)}>
-                        <b>{it.title}</b>
-                        <small>{[it.brief ?? it.sub, stateOf(it)].filter(Boolean).join(' · ')}</small>
-                      </button>
-                      {it.onEdit && (
-                        <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${it.title}`} onClick={it.onEdit}>
-                          <Pencil aria-hidden />
-                        </button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            ) : (
-              <p className="m-0 text-sm text-muted">{s.empty ?? 'Nenhuma ainda.'}</p>
-            )}
-            {s.more && s.items.length > 0 && (
-              <button type="button" className="rw-more" aria-expanded={s.more.open} onClick={s.more.toggle}>
-                {s.more.open ? 'Fechar os cartões' : 'Ver em cartões, com os passos'}
-              </button>
-            )}
-          </section>
-        ))}
-      </div>
-      {month ? (
-        <section className="card rw-week" aria-label="O mês">
-          <div className="rw-days is-month" role="group" aria-label="Dias do mês">
-            {MONTH.map((d) => (
-              <section key={d} className={cn('rw-day', picked && 'is-target', d === Number(today.slice(8)) && 'is-today')} aria-label={`Dia ${d}`} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d, 'sem')}>
-                <b>{d}</b>
-                {here(d).map(({ s, it }) => chip(s, it, d, `dia ${d}`))}
-                {picked && (
-                  <button type="button" className="rw-here" aria-label={`Pôr no dia ${d}`} onClick={() => drop(d, 'sem', picked)}>
-                    + pôr
+              {!month && main.map((s) => s.adder && (!only || only === s.key) && <Fragment key={s.key}>{s.adder}</Fragment>)}
+            </section>
+            {boxes.map((s) => (
+              <section key={s.key} className="card rw-pool" aria-label={s.label}>
+                <header>
+                  <h2>{s.label}</h2>
+                  {s.onNew && (
+                    <button type="button" className="text-add" onClick={s.onNew}>
+                      <Plus aria-hidden /> Nova
+                    </button>
+                  )}
+                </header>
+                {s.items.length > 0 ? (
+                  <ul>
+                    {s.items.map((it) => {
+                      const p = { src: s.key, id: it.id, from: null }
+                      return (
+                        <li key={it.id} className={cn('rw-item', isPicked(p) && 'is-picked')} style={{ '--p': tint(s, it) } as CSSProperties} {...dragProps(p)}>
+                          <button type="button" className="rw-item-name" aria-pressed={isPicked(p)} aria-label={`Escolher ${it.title} para pôr num dia`} onClick={() => setPicked(isPicked(p) ? null : p)}>
+                            <b>{it.title}</b>
+                            <small>{[it.brief ?? it.sub, stateOf(it)].filter(Boolean).join(' · ')}</small>
+                          </button>
+                          {it.onEdit && (
+                            <button type="button" className="icon-btn pencil-btn" aria-label={`Editar ${it.title}`} onClick={it.onEdit}>
+                              <Pencil aria-hidden />
+                            </button>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <p className="m-0 text-sm text-muted">{s.empty ?? 'Nenhuma ainda.'}</p>
+                )}
+                {s.more && s.items.length > 0 && (
+                  <button type="button" className="rw-more" aria-expanded={s.more.open} onClick={s.more.toggle}>
+                    {s.more.open ? 'Fechar os cartões' : 'Ver em cartões, com os passos'}
                   </button>
                 )}
               </section>
             ))}
           </div>
-          <p className="m-0 mt-3 text-xs text-muted">Nos meses mais curtos, o dia 29, 30 ou 31 vale no último dia do mês.</p>
-        </section>
-      ) : (
-        <section className="card rw-week" aria-label="A semana">
-          {dailyOn.length > 0 && (
-            <div className="rw-daily" aria-label="Todo dia">
-              <b>Todo dia</b>
-              {dailyOn.map(({ s, it }) => (
-                <span key={`${s.key}-${it.id}`} className="rw-tag" style={{ '--p': tint(s, it) } as CSSProperties}>
-                  <Repeat aria-hidden /> {it.title}
-                  {it.at && <small>{formatHM(it.at)}</small>}
-                  {s.toggleDaily && (
-                    <button type="button" onClick={() => s.toggleDaily!(it.id)} aria-label={`Tirar ${it.title} de todo dia`}>
-                      <X aria-hidden />
-                    </button>
-                  )}
-                </span>
-              ))}
-            </div>
-          )}
-          <div className={cn('rw-grid', picked && 'is-target')} tabIndex={0} role="group" aria-label="Turnos da semana">
-            <span />
-            {WEEK.map((d) => (
-              <b key={d} className={cn('rw-dh', d === wdToday && 'is-today')}>
-                {WEEKDAY_NAMES[d]!.slice(0, 3)}
-              </b>
-            ))}
-            {rows.map((t) => (
-              <Fragment key={t.slot}>
-                <div className={`rw-turn is-${t.slot}`}>
-                  <Icon name={t.icon} aria-hidden />
-                  {t.label}
-                </div>
-                {WEEK.map((d) => (
-                  <section key={d} className={cn('rw-cell', d === wdToday && 'is-today')} aria-label={`${WEEKDAY_NAMES[d]}, ${t.label.toLowerCase()}`} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d, t.slot)}>
-                    {here(d, t.slot).map(({ s, it }) => chip(s, it, d, WEEKDAY_NAMES[d]!))}
-                    {t.slot !== 'sem' && (
-                      <button type="button" className="rw-here" onClick={() => (picked ? drop(d, t.slot, picked) : ask())}>
-                        + pôr aqui
+          {month ? (
+            <section className="card rw-week" aria-label="O mês">
+              <div className="rw-days is-month" role="group" aria-label="Dias do mês">
+                {MONTH.map((d) => (
+                  <section key={d} className={cn('rw-day', picked && 'is-target', d === Number(today.slice(8)) && 'is-today')} aria-label={`Dia ${d}`} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d, 'sem')}>
+                    <b>{d}</b>
+                    {here(d).map(({ s, it }) => chip(s, it, d, `dia ${d}`))}
+                    {picked && (
+                      <button type="button" className="rw-here" aria-label={`Pôr no dia ${d}`} onClick={() => drop(d, 'sem', picked)}>
+                        + pôr
                       </button>
                     )}
                   </section>
                 ))}
-              </Fragment>
-            ))}
-          </div>
-        </section>
+              </div>
+              <p className="m-0 mt-3 text-xs text-muted">Nos meses mais curtos, o dia 29, 30 ou 31 vale no último dia do mês.</p>
+            </section>
+          ) : (
+            <section className="card rw-week" aria-label="A semana">
+              {dailyOn.length > 0 && (
+                <div className="rw-daily" aria-label="Todo dia">
+                  <b>Todo dia</b>
+                  {dailyOn.map(({ s, it }) => (
+                    <span key={`${s.key}-${it.id}`} className="rw-tag" style={{ '--p': tint(s, it) } as CSSProperties}>
+                      <Repeat aria-hidden /> {it.title}
+                      {it.at && <small>{formatHM(it.at)}</small>}
+                      {s.toggleDaily && (
+                        <button type="button" onClick={() => s.toggleDaily!(it.id)} aria-label={`Tirar ${it.title} de todo dia`}>
+                          <X aria-hidden />
+                        </button>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className={cn('rw-grid', picked && 'is-target')} tabIndex={0} role="group" aria-label="Turnos da semana">
+                <span />
+                {WEEK.map((d) => (
+                  <b key={d} className={cn('rw-dh', d === wdToday && 'is-today')}>
+                    {WEEKDAY_NAMES[d]!.slice(0, 3)}
+                  </b>
+                ))}
+                {rows.map((t) => (
+                  <Fragment key={t.slot}>
+                    <div className={`rw-turn is-${t.slot}`}>
+                      <Icon name={t.icon} aria-hidden />
+                      {t.label}
+                    </div>
+                    {WEEK.map((d) => (
+                      <section key={d} className={cn('rw-cell', d === wdToday && 'is-today')} aria-label={`${WEEKDAY_NAMES[d]}, ${t.label.toLowerCase()}`} onDragOver={(e) => e.preventDefault()} onDrop={onDrop(d, t.slot)}>
+                        {here(d, t.slot).map(({ s, it }) => chip(s, it, d, WEEKDAY_NAMES[d]!))}
+                        {t.slot !== 'sem' && (
+                          <button type="button" className="rw-here" onClick={() => (picked ? drop(d, t.slot, picked) : ask())}>
+                            + pôr aqui
+                          </button>
+                        )}
+                      </section>
+                    ))}
+                  </Fragment>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
       )}
       {foot}
       {note && <p className="m-0 text-xs text-muted">{note}</p>}

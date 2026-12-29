@@ -665,3 +665,4 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - 168 (P). Paisagem refeita como pintura (canvas): cabana e chuva novas, estações, 7 climas e as 8 fases da Lua. Aprovada em 28/12, sem as Luas fininhas. ✔
 - 169. Boneca dos exercícios: ela decidiu deixar a que já está no app. Nada a fazer.
 - 170 (P). A paisagem em tema de bruxa: cabana de bruxa natural, na floresta. Aprovada em 28/12. ✔
+- ✔ (P) Montar a rotina geral com o peso dos dias e Quero pesquisar (29/12, D360 e D361).

@@ -46,5 +46,7 @@ test('Calendário geral: tudo junto com filtro por página', async ({ page }) =>
   await plan.getByRole('button', { name: 'Confirmar rotina' }).click()
   await expect(plan.getByRole('status')).toContainText('Tudo confirmado')
   await page.reload()
-  await expect(plan.getByRole('region', { name: 'Terça, noite' })).toContainText('Inglês')
+  // tocar no dia mostra tudo dele (no celular, a semana mostra só o peso)
+  await plan.getByRole('button', { name: /^Ver Terça de perto/ }).click()
+  await expect(plan.getByRole('region', { name: 'Terça, de perto' })).toContainText(/Noite.*Inglês/)
 })

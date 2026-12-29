@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowLeft, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Table2 } from 'lucide-react'
+import { ArrowLeft, FileText, LayoutGrid, Map as MapIcon, Pencil, Plus, Search, Table2 } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { type StudyArea, type StudyGroup, type StudyLevel, type StudyTopic } from '@/domain/entities'
@@ -26,13 +26,15 @@ import type { CalendarEvent } from '@/domain/entities'
 import { groupGlyph, topicGlyph } from './StudyIcons'
 import { ContinentStudy } from './TopicPage'
 import { useStudyWidth } from './NotebookLook'
+import { ResearchTab } from './Research'
+import { isResearch, openResearch } from '@/domain/research'
 
-export type StudySearch = { g?: string }
+export type StudySearch = { g?: string; /** Curiosidades › Quero pesquisar, com o assunto aberto */ v?: 'pesquisar'; t?: string }
 /** De onde vieram os atalhos Materiais e Fichário: a área e, se houver, o idioma, a categoria ou o continente. */
 export type StudyScope = { a?: StudyArea; g?: string }
 export const validateStudySearch = (s: Record<string, unknown>): StudySearch => (typeof s.g === 'string' && /^[0-9a-f-]{36}$/.test(s.g) ? { g: s.g } : {})
 
-type Tab = 'principal' | 'acompanhamento'
+type Tab = 'principal' | 'acompanhamento' | 'pesquisar'
 const tabsLeft = (first: string, firstIcon = LayoutGrid) =>
   [
     { id: 'principal', label: first, icon: firstIcon },
@@ -40,10 +42,10 @@ const tabsLeft = (first: string, firstIcon = LayoutGrid) =>
   ] as const
 
 /** A régua de toda página de área: a principal + Acompanhamento; Materiais e Fichário são atalhos à parte, com a contagem. */
-function AreaTabs({ tab, setTab, first, firstIcon, children, label, data, topics, scope, filter, searchLabel }: { tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[]; scope: StudyScope; filter?: TopicFilter; searchLabel?: string }) {
-  const left = tabsLeft(first, firstIcon)
+function AreaTabs({ research, tab, setTab, first, firstIcon, children, label, data, topics, scope, filter, searchLabel }: { /** só em Curiosidades: quantos assuntos esperam em Quero pesquisar */ research?: number; tab: Tab; setTab: (t: Tab) => void; first: string; firstIcon?: typeof LayoutGrid; children?: ReactNode; label: string; data: StudyData; topics: StudyTopic[]; scope: StudyScope; filter?: TopicFilter; searchLabel?: string }) {
+  const left = research === undefined ? tabsLeft(first, firstIcon) : [tabsLeft(first, firstIcon)[0], { id: 'pesquisar', label: research ? `Quero pesquisar (${research})` : 'Quero pesquisar', icon: Search }, tabsLeft(first, firstIcon)[1]]
   return (
-    <ToolbarTop tabs={<ViewTabs label={label} options={left as never} enabled={['principal', 'acompanhamento'] as Tab[]} value={tab} onChange={setTab} />}>
+    <ToolbarTop tabs={<ViewTabs label={label} options={left as never} enabled={left.map((x) => x.id) as Tab[]} value={tab} onChange={setTab} />}>
       {filter && tab === 'principal' && (
         <>
           <SearchBox value={filter.q} onChange={filter.setQ} label={searchLabel ?? `Buscar em ${label}`} />
@@ -356,29 +358,43 @@ function CategoriesArea({ area, pageKey }: { area: 'pessoais' | 'curiosidades'; 
   const g = useG()
   const go = useGoGroup(area)
   const openFull = useOpenFullItem()
-  const [tab, setTab] = useState<Tab>('principal')
+  const search = useSearch({ strict: false }) as StudySearch
+  const navigate = useNavigate()
+  const [own, setOwn] = useState<Tab>('principal')
+  const curio = area === 'curiosidades'
+  const tab: Tab = curio && search.v === 'pesquisar' ? 'pesquisar' : own
+  const setTab = (t: Tab) => {
+    if (t !== 'pesquisar') setOwn(t)
+    if (curio) void navigate({ to: AREA_PATHS[area], search: t === 'pesquisar' ? { v: 'pesquisar' } : {}, replace: true } as never)
+  }
   const [gDlg, setGDlg] = useState<{ group: StudyGroup | null; draft: GroupDraft | null } | null>(null)
   const [tDlg, setTDlg] = useState<string | null | false>(false)
   const f = useTopicFilter()
   const cats = data.groups.filter((x) => x.area === area && !x.parentId)
   const topics = data.topics.filter((t) => t.area === area)
+  const studies = topics.filter((t) => !isResearch(t))
   const cat = g ? cats.find((c) => c.id === g) : undefined
   if (cat) return <CategoryView key={cat.id} cat={cat} data={data} actions={actions} onBack={() => go(null)} />
   return (
     <>
       <PageHeader page={page} />
       <div className={WRAP}>
-        <AreaTabs tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics} scope={{ a: area }} filter={f} searchLabel={`Buscar tópico em ${AREA_LABELS[area]}`}>
-          <Button size="sm" variant="secondary" onClick={() => setGDlg({ group: null, draft: { area, kind: 'categoria' } })}>
-            <Plus /> Categoria
-          </Button>
-          <Button size="sm" onClick={() => setTDlg(null)} disabled={!cats.length}>
-            <Plus /> Tópico
-          </Button>
+        <AreaTabs research={curio ? openResearch(topics).length : undefined} tab={tab} setTab={setTab} first="Categorias" label={AREA_LABELS[area]} data={data} topics={topics} scope={{ a: area }} filter={f} searchLabel={`Buscar tópico em ${AREA_LABELS[area]}`}>
+          {tab !== 'pesquisar' && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setGDlg({ group: null, draft: { area, kind: 'categoria' } })}>
+                <Plus /> Categoria
+              </Button>
+              <Button size="sm" onClick={() => setTDlg(null)} disabled={!cats.length}>
+                <Plus /> Tópico
+              </Button>
+            </>
+          )}
         </AreaTabs>
+        {tab === 'pesquisar' && <ResearchTab data={data} actions={actions} openId={search.t} onOpen={(id) => void navigate({ to: AREA_PATHS[area], search: { v: 'pesquisar', t: id }, replace: true } as never)} />}
         {tab === 'principal' && f.active && <FilterResults topics={topics.filter(f.match)} data={data} label={`Tópicos encontrados em ${AREA_LABELS[area]}`} onOpen={(id) => openFull('estudo', id)} actions={actions} />}
         {tab === 'principal' && !f.active && <CategoryCards cats={cats} data={data} onOpen={(id) => go(id)} onEdit={(c) => setGDlg({ group: c, draft: null })} empty={data.loading ? 'Carregando…' : 'Nenhuma categoria. Crie a primeira em “+ Categoria”.'} />}
-        {tab === 'acompanhamento' && <StudyProgress data={data} topics={topics} scope={area} label={AREA_LABELS[area]} compact />}
+        {tab === 'acompanhamento' && <StudyProgress data={data} topics={studies} scope={area} label={AREA_LABELS[area]} compact />}
         {tab === 'acompanhamento' && <ProgressRows rows={cats.map((c) => ({ key: c.id, label: c.name, icon: groupGlyph(c, 'continent-shape'), color: c.color ?? undefined, topics: topics.filter((t) => t.groupId === c.id) }))} data={data} actions={actions} label={AREA_LABELS[area]} tableOpts={{ label: `Acompanhamento de ${AREA_LABELS[area]}`, showGroup: true }} />}
       </div>
       <GroupDialog group={gDlg?.group ?? null} draft={gDlg?.draft ?? null} onOpenChange={(o) => !o && setGDlg(null)} data={data} actions={actions} />

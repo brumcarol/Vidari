@@ -1481,3 +1481,14 @@ Em Montar prato, o jeito escolhido troca o produto pela receita dele no prato (n
 
 ## D359. Botão “+ Jeito de preparar” (29/12)
 O jeito de preparar (frango em cubos) continua sendo uma receita ligada ao produto pelos ingredientes, sem campo novo no banco. Agora dá para criar pelo botão na página do produto e no Montar prato (já fica escolhido), e a receita tem o campo “É um jeito de preparar de”, que põe o produto nos ingredientes e acerta o tipo (`prepCategory`).
+
+## D360. Montar a rotina geral com o peso dos dias (29/12)
+Prévia aprovada. Só o geral muda (`WideWeek.tsx`, dentro do `WeekPlanner` quando há mais de uma área, na visão Semana); as páginas de uma área só e a visão Mês continuam iguais.
+- De um lado, “Para encaixar” por área, com busca, parado na tela; do outro, os 7 dias com as tarefas em linhas finas. Tocar no dia mostra tudo dele embaixo, com o tempo e o X.
+- Peso (`domain/week-load.ts`): soma dos minutos, 15 para o que não tem tempo; até 1h leve, até 2h médio, acima pesado. O que é de todo dia e o que entra pela Lua não somam.
+- “Sugerir os dias mais leves” põe o que falta no rascunho e tem desfazer próprio. Casa, Beleza, Rotina, Estudos e Espiritual só valem ao confirmar; Treinos vale na hora, como já era.
+- No celular, a semana mostra só o peso; ao escolher uma tarefa, cada dia abre Manhã, Tarde e Noite.
+
+## D361. Quero pesquisar (29/12)
+Aba de Estudos › Curiosidades (`?v=pesquisar&t=<id>`), sem SQL: cada assunto é um tópico de Curiosidades com `info.pesquisa = '1'`, e o assunto, o link e os nomes ficam no `info`; o que ela descobre vai para o caderno do tópico. Não conta no progresso dos Estudos.
+Para não ficar esquecido (pedido dela): bloco em Estudos e na página inicial, com o que espera há mais tempo na frente e “guardado há N dias”. Na Principal que ela já tinha, o bloco entra uma vez só (`pesq29`); se ela tirar, não volta.

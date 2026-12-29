@@ -57,6 +57,7 @@ export function useSpaceWeek(space: Space, label: string, color: string): WeekSo
     color,
     items,
     setDays: (id, days) => pref.save({ draft: tasks.find((t) => t.id === id)?.frequency === 'mensal' ? { ...draft, month: { ...draft.month, [id]: days } } : { ...draft, week: { ...draft.week, [id]: days } } }),
+    setMany: (d) => pref.save({ draft: { ...draft, week: { ...draft.week, ...d } } }),
     toggleDaily: (id) => pref.save({ draft: { ...draft, daily: { ...draft.daily, [id]: !(draft.daily[id] ?? base.daily[id] ?? false) } } }),
     dirty: changes.length,
     hasDraft: !!pref.value.draft,
@@ -99,6 +100,7 @@ function useBlocksWeek({ key, label, color, keep, empty }: { key: string; label:
     color,
     items,
     setDays: (id, days) => pref.save({ draft: { ...draft, [id]: days } }),
+    setMany: (d) => pref.save({ draft: { ...draft, ...d } }),
     dirty: changed.length,
     hasDraft: blocks.some((b) => !!draft[b.id]),
     confirm: () => {
@@ -272,6 +274,7 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
     color,
     items,
     setDays: (id, days) => set('days', id, days),
+    setMany: (d) => save({ ...draft, days: { ...(draft.days ?? {}), ...d } }),
     dirty: ops.length,
     hasDraft: !!pref.value.draft,
     confirm: () => {

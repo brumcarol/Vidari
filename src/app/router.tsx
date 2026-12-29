@@ -158,7 +158,10 @@ const validateSpiritSearch = (s: Record<string, unknown>) => ({
 })
 
 /** Estudos: ?g=<id> abre o idioma, a categoria ou o continente. */
-const validateStudySearch = (s: Record<string, unknown>) => (typeof s.g === 'string' && /^[0-9a-f-]{36}$/.test(s.g) ? { g: s.g } : {})
+const validateStudySearch = (s: Record<string, unknown>) => ({
+  ...(typeof s.g === 'string' && /^[0-9a-f-]{36}$/.test(s.g) ? { g: s.g } : {}),
+  ...(s.v === 'pesquisar' ? { v: 'pesquisar' as const, ...(typeof s.t === 'string' && /^[0-9a-f-]{36}$/.test(s.t) ? { t: s.t } : {}) } : {}),
+})
 const validateScopeSearch = (s: Record<string, unknown>) => ({
   ...(typeof s.a === 'string' && ['idiomas', 'pessoais', 'curiosidades', 'paises'].includes(s.a) ? { a: s.a } : {}),
   ...validateStudySearch(s),

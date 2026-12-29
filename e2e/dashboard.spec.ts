@@ -186,7 +186,7 @@ test('Personalizar: ligar um bloco, números, jeito dos números e botão redond
   await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
   const panel = page.getByRole('dialog', { name: 'Personalizar' })
   // só os 11 novos (com Memórias, 28/12), o Meu ano em livros e os seis de antes
-  await expect(panel.getByRole('button', { name: /: bloco$/ })).toHaveCount(18)
+  await expect(panel.getByRole('button', { name: /: bloco$/ })).toHaveCount(19)
   await panel.getByRole('button', { name: 'Meu ano em livros: bloco' }).click()
   await panel.getByRole('tab', { name: 'Números' }).click()
   await panel.getByLabel('Pôr um número').selectOption({ label: 'Finanças › Wishlist' })
@@ -380,7 +380,7 @@ test('paleta a partir de uma foto', async ({ page }) => {
 
 test('a página inicial começa com os 10 blocos: marcar treino, conta e o que acaba no estoque', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('[data-block]')).toHaveCount(11)
+  await expect(page.locator('[data-block]')).toHaveCount(12)
   await page.evaluate(() => {
     const now = new Date()
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(now)

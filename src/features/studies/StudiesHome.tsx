@@ -9,6 +9,7 @@ import { Button } from '@/design-system/components'
 import type { CalendarEvent, StudyArea, StudyTopic } from '@/domain/entities'
 import { eventsOn } from '@/domain/day'
 import { AREA_LABELS, AREA_PATHS, binderEntries, countryTopics, languageTopics, topicPath, topicStats } from '@/domain/studies'
+import { isResearch } from '@/domain/research'
 import { hoursLabel, minutesByDay } from '@/domain/study-progress'
 import { addDaysISO, startOfWeekISO, todayISO, weekdayOfISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -18,6 +19,7 @@ import { useOpenFullItem } from '../item/useOpenItem'
 import { useStudyActions, useStudyData, type StudyData } from './data'
 import { fichaColor, fichaGlyph } from './Fichario'
 import { AREA_TAB_COLORS, updatedLabel, WRAP } from './parts'
+import { ResearchCard } from './Research'
 import { DayList, StudySessionDialog, useStudySessions } from './StudyCalendar'
 
 const LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -83,6 +85,7 @@ export function StudiesHome() {
           <WeekBars byDay={minutesByDay(sessions, logs)} today={today} />
         </div>
         <div className="esh-two">
+          <ResearchCard data={data} />
           <ToReview data={data} today={today} />
           <section className="card" aria-label="Quanto já andei">
             <div className="esh-head">
@@ -92,7 +95,7 @@ export function StudiesHome() {
             <ul className="esh-bars">
               {[
                 ...langs.map((l) => ({ key: l.id, label: l.name, s: topicStats(languageTopics(l, data.groups, data.topics)), color: l.color ?? AREA_TAB_COLORS.idiomas, to: AREA_PATHS.idiomas, g: l.id as string | undefined })).filter((r, i) => r.s.started > 0 || i === 0),
-                ...(['pessoais', 'curiosidades', 'paises'] as StudyArea[]).map((a) => ({ key: a, label: AREA_LABELS[a], s: topicStats(byArea(a)), color: AREA_TAB_COLORS[a], to: AREA_PATHS[a], g: undefined as string | undefined })),
+                ...(['pessoais', 'curiosidades', 'paises'] as StudyArea[]).map((a) => ({ key: a, label: AREA_LABELS[a], s: topicStats(byArea(a).filter((t) => !isResearch(t))), color: AREA_TAB_COLORS[a], to: AREA_PATHS[a], g: undefined as string | undefined })),
               ].map((r) => (
                 <li key={r.key} style={{ '--c': r.color } as CSSProperties}>
                   <Link to={r.to as never} search={(r.g ? { g: r.g } : {}) as never}>

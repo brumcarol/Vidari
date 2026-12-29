@@ -25,7 +25,7 @@ export function useDashboard(now: Date) {
     history.current = [...history.current.slice(-29), before]
     setCanUndo(true)
     // a primeira mudança já grava os blocos novos como dela
-    save(prefs.home27 && prefs.home28 && prefs.mem28 ? patch : prefs.home27 ? { arrangements, ...patch, home28: true, mem28: true } : { arrangements, active: 'principal', auto: false, phoneOwn: false, ...patch, home27: true, home28: true, mem28: true })
+    save(prefs.home27 && prefs.home28 && prefs.mem28 && prefs.pesq29 ? patch : prefs.home27 ? { arrangements, ...patch, home28: true, mem28: true, pesq29: true } : { arrangements, active: 'principal', auto: false, phoneOwn: false, ...patch, home27: true, home28: true, mem28: true, pesq29: true })
   }
   const undo = () => {
     const prev = history.current.pop()

@@ -1602,3 +1602,6 @@ Beleza, Saúde, Casa, Alimentação, Finanças, Estudos e Espiritualidade com at
 
 ## 29/12: botão “+ Jeito de preparar” (D359)
 Na página do produto, no Montar prato e como campo na receita. Sem SQL.
+
+## 29/12: Montar a rotina geral e Quero pesquisar (D360, D361)
+A lista por área com busca ao lado da semana inteira, o peso de cada dia, o dia de perto e a sugestão. Em Curiosidades, a aba Quero pesquisar, com blocos em Estudos e na página inicial. Sem SQL.

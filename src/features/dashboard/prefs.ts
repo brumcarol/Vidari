@@ -69,6 +69,8 @@ export interface DashPrefs extends Record<string, unknown> {
   home28?: boolean
   /** já recebeu o bloco “Memórias que voltam” (28/12): se ela tirar, não volta */
   mem28?: boolean
+  /** já recebeu o bloco “Quero pesquisar” (29/12): se ela tirar, não volta */
+  pesq29?: boolean
 }
 
 export const DASH_PREFS: DashPrefs = { arrangements: [], active: 'principal', auto: true, phoneOwn: false, counters: null, fabs: [], fabSide: 'direita', fabSize: 'm', doneMode: 'riscadas', showGreeting: true, showMoon: true }
@@ -107,14 +109,26 @@ export function addMemories(a: Arrangement): Arrangement {
   return a.id === 'principal' ? { ...a, blocks: add(a.blocks), ...(a.phone ? { phone: add(a.phone) } : {}) } : a
 }
 
+/** O bloco “Quero pesquisar” entra depois do de Estudos (ou no fim) da Principal que ela já tinha, uma vez só. */
+export function addResearch(a: Arrangement): Arrangement {
+  const add = (list: BlockPlace[]): BlockPlace[] => {
+    if (list.some((b) => b.id === 'x:pesquisar')) return list
+    const at = list.findIndex((b) => b.id === 'x:estudos')
+    const cut = at < 0 ? list.length : at + 1
+    return [...list.slice(0, cut), { id: 'x:pesquisar', w: 1, h: 0 }, ...list.slice(cut)]
+  }
+  return a.id === 'principal' ? { ...a, blocks: add(a.blocks), ...(a.phone ? { phone: add(a.phone) } : {}) } : a
+}
+
 /**
  * As arrumações que valem. Até ela mexer na página nova, a "Principal" tem os 12 blocos aprovados em 27/12;
  * as outras arrumações que ela tinha salvo continuam na lista, para escolher à mão.
  */
-export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27' | 'home28' | 'mem28'>): Arrangement[] {
+export function homeArrangements(prefs: Pick<DashPrefs, 'arrangements' | 'home27' | 'home28' | 'mem28' | 'pesq29'>): Arrangement[] {
   if (prefs.home27 && prefs.arrangements.length) {
     const list = prefs.home28 ? prefs.arrangements : prefs.arrangements.map(join28)
-    return prefs.mem28 ? list : list.map(addMemories)
+    const old = prefs.mem28 ? list : list.map(addMemories)
+    return prefs.pesq29 ? old : old.map(addResearch)
   }
   const main: Arrangement = { id: 'principal', name: 'Principal', blocks: homePlaces() }
   return [main, ...prefs.arrangements.filter((a) => a.id !== 'principal')]

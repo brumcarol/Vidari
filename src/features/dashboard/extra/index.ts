@@ -44,6 +44,7 @@ export const EXTRA_BLOCKS: ExtraDef[] = [
   x('contas', 'financas', 'Próximas contas', home('ProximasContas')),
   x('estante-mes', 'biblioteca', 'Minha estante do mês', home('EstanteDoMes')),
   x('estudos', 'estudos', 'Estudos de hoje', home('EstudosDeHoje')),
+  x('pesquisar', 'estudos-curiosidades', 'Quero pesquisar', home('QueroPesquisar')),
   x('espiritualidade', 'espiritualidade', 'Espiritualidade', area('SpiritWidget')),
   x('escrever', 'diario-pessoal', 'Escrever hoje', home('EscreverHoje')),
   x('neste-dia', 'diario-pessoal', 'Neste dia, em outros tempos', juntos('NesteDia')),

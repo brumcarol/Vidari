@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Check } from 'lucide-react'
-import { Card, Checkbox } from '@/design-system/components'
+import { Button, Card, Checkbox } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
@@ -12,6 +12,7 @@ import { monthName } from '@/domain/favorites'
 import { fmtBRL } from '@/domain/finance'
 import { avgUnitPrice, foodPath, fmtMoney, fmtQty, restockQty, stockState } from '@/domain/food'
 import { addDaysISO, formatHM, todayISO } from '@/lib/format'
+import { openResearch, researchState, waitingLabel } from '@/domain/research'
 import { cn } from '@/lib/cn'
 import { useOpenItem } from '@/features/item/useOpenItem'
 import { usePeek } from '@/features/item/peek'
@@ -29,7 +30,7 @@ import { XEmpty } from './shared'
  */
 const BuyDialog = lazy(() => import('@/features/food/Market').then((m) => ({ default: m.BuyDialog })))
 
-export function HomeCard({ page, title, count, to, children, icon }: { page: string; title: string; count?: ReactNode; to?: string; icon?: string; children: ReactNode }) {
+export function HomeCard({ page, title, count, to, search, children, icon }: { page: string; title: string; count?: ReactNode; to?: string; search?: Record<string, string>; icon?: string; children: ReactNode }) {
   const tokens = useGlobalTokens()
   const p = pageByKey(page)!
   const color = pageIconColor(p, tokens)
@@ -39,7 +40,7 @@ export function HomeCard({ page, title, count, to, children, icon }: { page: str
       accent={color}
       icon={icon ?? iconOf(p, tokens)}
       title={
-        <Link to={(to ?? p.path) as never} className="text-inherit no-underline hover:underline">
+        <Link to={(to ?? p.path) as never} search={(search ?? {}) as never} className="text-inherit no-underline hover:underline">
           {title}
         </Link>
       }
@@ -95,6 +96,24 @@ export function EstudosDeHoje() {
         return <Li key={e.id} name={e.title} sub={[e.startTime ? formatHM(e.startTime) : 'quando quiser', min > 0 ? `${min} min` : null].filter(Boolean).join(', ')} done={!!log?.done} onCheck={(v) => toggle(e.id, today, log?.id ?? null, v)} onOpen={() => open('compromisso', e.id, today)} />
       })}
       {!list.length && <XEmpty>Nenhum estudo marcado para hoje.</XEmpty>}
+    </HomeCard>
+  )
+}
+
+/** O que ela guardou para pesquisar (29/12): o que já começou e, depois, o que espera há mais tempo, para nada ficar esquecido. */
+export function QueroPesquisar() {
+  const navigate = useNavigate()
+  const list = openResearch((useCollection('study_topics').data ?? []).filter((t) => !t.deletedAt))
+  const go = (t?: string) => navigate({ to: '/pilares/estudos/curiosidades', search: { v: 'pesquisar', ...(t ? { t } : {}) } } as never)
+  return (
+    <HomeCard page="estudos-curiosidades" title="Quero pesquisar" icon="sparkles" to="/pilares/estudos/curiosidades" search={{ v: 'pesquisar' }} count={list.length ? String(list.length) : undefined}>
+      {list.slice(0, 5).map((t) => (
+        <Li key={t.id} name={t.title} sub={[t.info.assunto, researchState(t) === 'em_andamento' ? 'pesquisando' : waitingLabel(t.createdAt)].filter(Boolean).join(', ')} onOpen={() => go(t.id)} />
+      ))}
+      {!list.length && <XEmpty>Viu alguma coisa interessante? Guarde para descobrir depois.</XEmpty>}
+      <Button size="sm" variant="secondary" className="mt-3 self-start" onClick={() => go()}>
+        Guardar um assunto
+      </Button>
     </HomeCard>
   )
 }

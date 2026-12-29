@@ -1,3 +1,5 @@
+import { isResearch } from '@/domain/research'
+import { ResearchDetail } from './Research'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, ExternalLink, Heart, NotebookText, Paperclip, PenLine, Trash2, Upload } from 'lucide-react'
@@ -171,6 +173,11 @@ function TopicView({ t, data, actions, goBack }: { t: StudyTopic; data: StudyDat
       <ItemBody
         main={
           <>
+            {isResearch(t) && (
+              <Panel title="Quero pesquisar">
+                <ResearchDetail t={t} data={data} actions={actions} inPage />
+              </Panel>
+            )}
             <Panel title="Meu objetivo">
               <TopicBrief t={t} actions={actions} />
             </Panel>
