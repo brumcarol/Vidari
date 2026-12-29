@@ -33,6 +33,7 @@ export function LibraryPage() {
   const c = bookCounts(books)
   const pending = booksToReview(books, reviews)
   const sagas = (useCollection('sagas').data ?? EMPTY).filter((x) => !x.deletedAt)
+  const authors = (useCollection('book_authors').data ?? EMPTY).filter((x) => !x.deletedAt).length
   const sagaSt = sagas.map((sg) => ({ sg, st: sagaStatus(sg, sagaBooks(books, sg.id)) }))
   const sagaPending = sagaSt.filter(({ sg, st }) => st === 'completa' && !reviews.some((r) => r.targetType === 'saga' && r.targetId === sg.id && r.status === 'feita')).length
   const sagaReading = sagaSt.filter((x) => x.st === 'lendo').length
@@ -50,6 +51,7 @@ export function LibraryPage() {
   const info = {
     'biblioteca-livros': `${c.todos} ${c.todos === 1 ? 'livro' : 'livros'} · ${c.quero} para ler`,
     'biblioteca-estante': `${c.lido} ${c.lido === 1 ? 'livro lido' : 'livros lidos'}`,
+    'biblioteca-autores': `${authors} ${authors === 1 ? 'autor' : 'autores'}`,
     'biblioteca-sagas': `${sagas.length} ${sagas.length === 1 ? 'saga' : 'sagas'} · ${sagaReading} em andamento`,
     'biblioteca-avaliacoes': `${pending.length + sagaPending} para escrever · ${written} ${written === 1 ? 'escrita' : 'escritas'}`,
   }

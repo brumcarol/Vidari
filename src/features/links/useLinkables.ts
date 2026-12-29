@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { AUTHOR_COLOR } from '@/domain/authors'
 import { ARTIST_COLOR, artistKindLabel } from '@/domain/artists'
 import { useCollection } from '@/data/hooks'
 import { bookLabel, KIND_LABEL, RECORD_LABEL, SPIRIT_COLOR } from '@/domain/spirit'
@@ -25,6 +26,7 @@ export function useLinkables() {
   const tracks = useCollection('music_tracks').data ?? EMPTY
   const albums = useCollection('music_albums').data ?? EMPTY
   const artists = useCollection('music_artists').data ?? EMPTY
+  const authors = useCollection('book_authors').data ?? EMPTY
   const playlists = useCollection('music_links').data ?? EMPTY
   const places = useCollection('places').data ?? EMPTY
   const pItems = useCollection('place_items').data ?? EMPTY
@@ -79,6 +81,7 @@ export function useLinkables() {
       }),
       ...alive(albums).map((a) => ({ type: 'album' as const, id: a.id, title: a.title, sub: ['Álbum', a.artist].filter(Boolean).join(' · '), color: '#b0703a', image: a.cover, url: a.url ?? null, meta: joinMeta(a.year ? String(a.year) : null, countOf(tracks.filter((t) => !t.deletedAt && t.albumId === a.id).length, 'música', 'músicas')) })),
       ...alive(artists).map((a) => ({ type: 'artista' as const, id: a.id, title: a.name, sub: ['Artista', artistKindLabel(a.kind)].join(' · '), color: ARTIST_COLOR, image: a.photo ?? null, url: a.url ?? null, meta: stars(a.rating) })),
+      ...alive(authors).map((a) => ({ type: 'autor' as const, id: a.id, title: a.name, sub: ['Autor', a.country].filter(Boolean).join(' · '), color: AUTHOR_COLOR, image: a.photo ?? null, url: a.url ?? null, meta: stars(a.rating) })),
       ...alive(playlists).map((p) => ({ type: 'playlist' as const, id: p.id, title: p.name, sub: 'Playlist', color: '#8b6bb8', image: p.cover, url: p.url ?? null, meta: countOf(p.trackIds?.length ?? 0, 'música', 'músicas') })),
       ...alive(places).map((p) => ({ type: 'lugar' as const, id: p.id, title: p.name, sub: ['Lugar', p.kind, p.city].filter(Boolean).join(' · '), color: '#4f6fb0', image: p.photo, meta: joinMeta(PLACE_STATUS[p.status], stars(p.rating), countOf(p.visits?.length ?? 0, 'visita', 'visitas')) })),
       ...alive(pItems).map((i) => ({ type: 'item' as const, id: i.id, title: i.name, sub: ['Item', places.find((p) => p.id === i.placeId)?.name].filter(Boolean).join(' · '), color: '#8d5a86', image: i.photo ?? null, meta: joinMeta(stars(i.rating)) })),
@@ -138,7 +141,7 @@ export function useLinkables() {
     )
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, artists, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas, people, trips, documents, marks])
+  }, [titles, books, tracks, albums, artists, authors, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas, people, trips, documents, marks])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'

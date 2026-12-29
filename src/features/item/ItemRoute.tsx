@@ -5,6 +5,7 @@ import { CalendarItemPage } from './CalendarItemPage'
 import { GoalPage, ProjectPage } from './GoalPage'
 import { HouseTaskPage } from './HouseTaskPage'
 import { ArtistPage } from './ArtistItemPage'
+import { AuthorPage } from './AuthorItemPage'
 import { AlbumPage, PlaylistPage, TrackPage } from './MusicItemPages'
 import { InspirationPage, PlacePage, WishPage } from './OtherItemPages'
 import { ItemHero, ItemPage, useGoBack } from './ItemShell'
@@ -18,7 +19,7 @@ import { shelfRoute } from './shelf-route'
 import { GenrePage } from '../genres/GenrePage'
 
 /** Os tipos de página completa que abrem em /ver/<tipo>/<id>. */
-export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'artista', 'playlist', 'desejo', 'inspiracao', 'lugar', 'item', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel', 'entrada', 'conta', 'gasto', 'investimento', 'espirito'] as const
+export const ITEM_KINDS = ['atividade', 'tarefa', 'habito', 'compromisso', 'casa', 'meta', 'projeto', 'musica', 'album', 'artista', 'autor', 'playlist', 'desejo', 'inspiracao', 'lugar', 'item', 'mini', 'saga', 'genero', 'cuidado', 'produto', 'beleza', 'profissional', 'consulta', 'treino', 'exercicio', 'estudo', 'episodio', 'peca', 'look', 'paleta', 'referencia', 'painel', 'entrada', 'conta', 'gasto', 'investimento', 'espirito'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 export type ItemSearch = { data?: string; aba?: string }
 export const validateItemSearch = (s: Record<string, unknown>): ItemSearch => ({
@@ -90,6 +91,7 @@ function ItemViewInner({ tipo, id, search }: { tipo: string; id: string; search:
   if (tipo === 'casa') return <HouseTaskPage key={id} id={id} />
   if (tipo === 'musica') return <TrackPage key={id} id={id} tab={search.aba} />
   if (tipo === 'album') return <AlbumPage key={id} id={id} tab={search.aba} />
+  if (tipo === 'autor') return <AuthorPage key={id} id={id} />
   if (tipo === 'artista') return <ArtistPage key={id} id={id} />
   if (tipo === 'playlist') return <PlaylistPage key={id} id={id} />
   if (tipo === 'desejo') return <WishPage key={id} id={id} />

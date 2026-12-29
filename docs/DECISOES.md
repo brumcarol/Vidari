@@ -1425,3 +1425,6 @@ Prática espiritual é uma atividade da Rotina (`routine_blocks`, `spiritual`), 
 
 ## D346. Espaço no fim da página no celular (28/12)
 `main` tem `pb-72` no celular para o último item poder subir acima da coluna de botões flutuantes.
+
+## D347. Autores (29/12)
+Tabela `book_authors`, no molde de `music_artists`. Livros, lidos, nota média, gênero (quando ela não escolhe) e frases são calculados pelo nome escrito em `books.author` (`domain/authors.ts`), nada é copiado. "Parecidos" fica em `similar_ids` de um lado e aparece nos dois. O tipo `autor` entra na busca, nas Ligações, na Lixeira e nos Favoritos do Mês.

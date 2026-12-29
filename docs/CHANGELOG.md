@@ -1541,3 +1541,7 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Catálogo de práticas por Frequência, Tipo, Automáticas, Lua e Tabela; prática automática por dia da semana e Lua, com as próximas vezes.
 - Montar a rotina com Manhã, Tarde e Noite por dia em todas as páginas (geral, casa, beleza, estudos, treinos e espirituais).
 - Conserto: no celular, os botões flutuantes já não cobrem o que está no fim da página.
+
+## 29/12 — Biblioteca › Autores e Fichário no centro
+- **Autores:** favoritos em cartazes, todos em fotos redondas, "Já estão nos seus livros" (um toque cadastra), paginazinha com a estante, lateral e página grande com os livros, por que eu gosto, frases, quero ler e parecidos. SQL `20270116000000_autores.sql`.
+- **Fichário:** título e pastas no centro, em todas as páginas; o menu continua encolhendo.

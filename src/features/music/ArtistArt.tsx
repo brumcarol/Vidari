@@ -3,8 +3,8 @@ import type { MusicArtist } from '@/domain/entities'
 import { Photo } from '../explore/PhotoField'
 import { colorOfName } from './ambient'
 
-/** A foto do artista; sem foto, um desenho na cor do nome (três pessoas para banda, uma para quem canta). */
-export function ArtistArt({ a, className }: { a: Pick<MusicArtist, 'name' | 'kind' | 'photo'>; className?: string }) {
+/** A foto do artista; sem foto, um desenho na cor do nome (três pessoas para banda, uma para quem canta, com a pena para quem escreve). */
+export function ArtistArt({ a, className }: { a: Pick<MusicArtist, 'name' | 'photo'> & { kind?: MusicArtist['kind'] | 'autor' }; className?: string }) {
   return (
     <span className={className} style={{ '--c': colorOfName(a.name) } as React.CSSProperties} aria-hidden>
       <Photo src={a.photo ?? null} alt="" fallback={<Figure kind={a.kind} />} />
@@ -12,7 +12,7 @@ export function ArtistArt({ a, className }: { a: Pick<MusicArtist, 'name' | 'kin
   )
 }
 
-function Figure({ kind }: { kind: MusicArtist['kind'] }) {
+function Figure({ kind }: { kind?: MusicArtist['kind'] | 'autor' }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg className="at-fig" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
@@ -25,7 +25,7 @@ function Figure({ kind }: { kind: MusicArtist['kind'] }) {
       <rect width="200" height="200" fill={`url(#${id})`} />
       <circle cx="100" cy="92" r="62" fill="#fff" opacity=".16" />
       <g className="f">
-        {kind === 'cantora' || kind === 'cantor' ? (
+        {kind === 'cantora' || kind === 'cantor' || kind === 'autor' ? (
           <>
             <circle cx="100" cy="86" r="29" />
             <path d="M42 210v-34q0-48 58-48t58 48v34z" />
@@ -40,6 +40,7 @@ function Figure({ kind }: { kind: MusicArtist['kind'] }) {
           ))
         )}
       </g>
+      {kind === 'autor' && <path d="M182 116q-34 18-42 72 34-14 42-72z" fill="#fff" opacity=".55" />}
       <path d="M0 0h70L20 200H0zM200 0h-50l40 200h10z" fill="#fff" opacity=".08" />
     </svg>
   )

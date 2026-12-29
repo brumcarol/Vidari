@@ -16,7 +16,7 @@ export type SourceReview = { id: string; label: string; rating: number | null; t
 
 /** Como cada origem se chama no botão “Abrir …” e na tabela. */
 export const ORIGIN: Record<string, string> = {
-  titulo: 'Assistir', temporada: 'Assistir', personagem: 'Assistir', cena: 'Assistir', trilha: 'Assistir', franquia: 'Assistir', livro: 'Biblioteca', saga: 'Biblioteca', trecho: 'Biblioteca', musica: 'Ouvir', album: 'Ouvir', artista: 'Ouvir', playlist: 'Ouvir',
+  titulo: 'Assistir', temporada: 'Assistir', personagem: 'Assistir', cena: 'Assistir', trilha: 'Assistir', franquia: 'Assistir', livro: 'Biblioteca', autor: 'Biblioteca', saga: 'Biblioteca', trecho: 'Biblioteca', musica: 'Ouvir', album: 'Ouvir', artista: 'Ouvir', playlist: 'Ouvir',
   lugar: 'Explorar', item: 'Explorar', receita: 'Alimentação', ingrediente: 'Alimentação', hobby: 'Hobbies', desejo: 'Wishlist', compra: 'Compras', gasto: 'Finanças', produto: 'Beleza', beleza: 'Beleza', look: 'Guarda-roupa', peca: 'Guarda-roupa', combinacao: 'Identidade Visual', referencia: 'Identidade Visual', painel: 'Identidade Visual', paleta: 'Identidade Visual',
   estudo: 'Estudos', estudo_grupo: 'Estudos', material: 'Estudos', espirito: 'Espiritualidade', espirito_registro: 'Espiritualidade', poema: 'Poemas', fragmento: 'Poemas', diario: 'Diário terapêutico', dia: 'Diário', habito: 'Hábitos', meta: 'Metas', projeto: 'Metas e projetos', inspiracao: 'Inspirações', genero: 'Gêneros', tarefa: 'Pendências', atividade: 'Rotina', compromisso: 'Calendário', treino: 'Treinos', exercicio: 'Treinos', profissional: 'Saúde', consulta: 'Saúde', situacao: 'Saúde', episodio: 'Saúde',
 }
@@ -33,6 +33,7 @@ export function useFavSources() {
   const tracks = useCollection('music_tracks').data ?? EMPTY
   const albums = useCollection('music_albums').data ?? EMPTY
   const artists = useCollection('music_artists').data ?? EMPTY
+  const authors = useCollection('book_authors').data ?? EMPTY
   const places = useCollection('places').data ?? EMPTY
   const items = useCollection('place_items').data ?? EMPTY
   const foods = useCollection('food_items').data ?? EMPTY
@@ -54,6 +55,7 @@ export function useFavSources() {
     const M = ix(tracks)
     const A = ix(albums)
     const AR = ix(artists)
+    const AU = ix(authors)
     const L = ix(places)
     const I = ix(items)
     const F = ix(foods)
@@ -93,6 +95,9 @@ export function useFavSources() {
       } else if (x.type === 'artista') {
         const m = AR.get(x.id)
         if (m) add({ rating: m.rating, by: null, facts: join(artistKindLabel(m.kind), names(m.genreIds), m.country), note: m.notes })
+      } else if (x.type === 'autor') {
+        const m = AU.get(x.id)
+        if (m) add({ rating: m.rating, by: null, facts: join(names(m.genreIds), m.country), note: m.notes })
       } else if (x.type === 'lugar') {
         const p = L.get(x.id)
         if (p) add({ rating: p.rating, by: p.kind, place: join(p.address, p.city), facts: join(p.city, p.visitedOn && `visitado em ${br(p.visitedOn)}`), image: p.photo ?? p.photos[0] ?? null }, ...(p.kind ? [`lugar:${foldKey(p.kind)}`] : []))
@@ -132,7 +137,7 @@ export function useFavSources() {
     for (const d of days) if (!d.deletedAt) extra({ type: 'dia', id: d.id, title: d.title?.trim() || `Dia ${br(d.day)}`, sub: `Diário · ${br(d.day)}`, color: '#5b4a8a' })
     for (const m of materials) if (!m.deletedAt) extra({ type: 'material', id: m.id, title: m.title, sub: join('Material de estudo', topics.find((t) => t.id === m.topicId)?.title)!, note: m.notes ?? null, color: '#4778d0', parent: { type: 'estudo', id: m.topicId } })
     return out
-  }, [all, titles, franchises, books, tracks, albums, artists, places, items, foods, shop, products, hobbies, days, materials, topics, genres, nodes, records])
+  }, [all, titles, franchises, books, tracks, albums, artists, authors, places, items, foods, shop, products, hobbies, days, materials, topics, genres, nodes, records])
 
   const byKey = useMemo(() => new Map(sources.map((s) => [`${s.type}:${s.id}`, s])), [sources])
   const byTarget = useMemo(() => {

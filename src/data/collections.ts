@@ -1,4 +1,4 @@
-import type { Book, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicArtist, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord, ReadingEntry, HealthSituation, HealthEpisode, JournalDay, JournalPage, FoodItem, FoodMeal, StockMove, ShopList, ShopItem, SpiritNode, SpiritRecord, SpiritVersion, FavCategory, FavEdition, FavItem, FavQuestion, PlanCycle, Person, Trip, LifeDocument, LifeMark } from '@/domain/entities'
+import type { Book, BookAuthor, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicArtist, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord, ReadingEntry, HealthSituation, HealthEpisode, JournalDay, JournalPage, FoodItem, FoodMeal, StockMove, ShopList, ShopItem, SpiritNode, SpiritRecord, SpiritVersion, FavCategory, FavEdition, FavItem, FavQuestion, PlanCycle, Person, Trip, LifeDocument, LifeMark } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -37,6 +37,7 @@ export interface CollectionMap {
   music_links: MusicLink
   music_albums: MusicAlbum
   music_artists: MusicArtist
+  book_authors: BookAuthor
   music_tracks: MusicTrack
   genres: Genre
   franchises: Franchise
@@ -156,6 +157,7 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   music_links: 'music_links',
   music_albums: 'music_albums',
   music_artists: 'music_artists',
+  book_authors: 'book_authors',
   music_tracks: 'music_tracks',
   genres: 'genres',
   franchises: 'franchises',

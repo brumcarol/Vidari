@@ -10173,7 +10173,7 @@ body:has(.floating-candle) .page-fabs.is-right { bottom: calc(16.4rem + env(safe
 .item-hero.ph .ph-head > .item-acts :is(.btn, button) { font-size: .78rem; padding: .3rem .75rem; min-height: 0; }
 .item-hero.ph .ph-head > .item-acts svg { width: .85rem; height: .85rem; }
 .item-hero.ph .ph-head > .item-acts .fav-star { padding: 0; }
-.item-hero.ph .ph-head:has(.at-ph.is-peek) .stars-sm * { color: #fff; fill: #fff; } .ph-head:has(.at-ph.is-peek) .item-acts .btn-ghost { border-color: rgb(255 255 255 / .5); background: rgb(20 10 35 / .35); color: #fff; }
+.item-hero.ph .ph-head:has(.at-ph.is-peek) .stars-sm * { color: #fff; fill: #fff; } .item-hero.ph .ph-head:has(.at-ph.is-peek) .stars-sm > :first-child { opacity: .35; } .ph-head:has(.at-ph.is-peek) .item-acts .btn-ghost { border-color: rgb(255 255 255 / .5); background: rgb(20 10 35 / .35); color: #fff; }
 .ph-body:empty { display: none; }
 .item-sidepeek .item-hero.ph .ph-head { padding: 1.3rem 1.2rem 1.1rem; }
 .item-sidepeek .item-hero.ph .ph-text { padding-right: 4.4rem; }
@@ -13032,7 +13032,7 @@ button.hb-go:hover b { text-decoration: underline; }
 .gn-written { display: flex; align-items: flex-start; gap: .4rem; } .gn-written > .expand-text { flex: 1; min-width: 0; } .gn-chip-x { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; margin-left: .15rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; opacity: .65; } .gn-chip-x svg { width: .8rem; height: .8rem; } .gn-pick-cover { flex: none; width: 1.9rem; height: 2.3rem; border-radius: 6px; object-fit: cover; } .gn-pick-cover.is-empty { display: grid; place-items: center; background: color-mix(in srgb, var(--v-brand) 14%, var(--v-surface)); color: var(--v-brand); font-weight: 700; }
 
 /* ---------- 28/12 (3): divisórias em pastas, Caderno com o menu de livros, pilhas e Explorar em seções ---------- */
-.pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1.6rem 1.25rem; margin: 0; padding: .35rem 0 0; list-style: none; }
+.pastas { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6rem 1.25rem; margin: 0; padding: .35rem 0 0; list-style: none; }
 .pasta { position: relative; display: block; width: 100%; height: 13.25rem; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: #fff; cursor: pointer; }
 .pasta::before { content: ''; position: absolute; inset: 0 0 .75rem; border-radius: 20px; background: color-mix(in srgb, var(--c) 78%, #150b22); clip-path: path('M0 20Q0 0 20 0H84Q95 0 101 9L108 18H2000V400H0Z'); }
 .pasta-in i { position: absolute; left: calc(14px + var(--i) * 9px); right: calc(22px - var(--i) * 9px); top: calc(28px + var(--i) * 19px); height: 7.5rem; padding: 7px 14px; border-radius: 12px 12px 0 0; background: #fffdf8; color: #4a4058; font-style: normal; font-size: .8rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 -2px 8px #1b0f2b1c; transition: transform .25s; }
@@ -13697,3 +13697,27 @@ body:not(:has(.floating-candle)) .page-fabs.is-right { bottom: calc(18.8rem + en
 .rw-chip > .rw-chip-x { color: #fff; opacity: .8; }
 .rw-chip.is-auto { cursor: default; background: color-mix(in srgb, var(--p) 17%, var(--v-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p) 45%, transparent); } .rw-chip.is-auto .rw-chip-name { color: var(--v-ink); cursor: default; }
 @media (max-width: 767px) { .rw-grid { grid-template-columns: 4.9rem repeat(7, 7.4rem); } }
+
+/* Fichário e pastas no centro (28/12) */
+.pastas > li { flex: 0 1 14.5rem; min-width: min(100%, 10rem); }
+.fch-home-page > header, .fch-home-page .fch-h2 { text-align: center; }
+@media (max-width: 47.99rem) { .pastas > li { flex-basis: calc(50% - .5rem); min-width: 0; } }
+
+/* Prateleira simples: Autores e Espiritualidade */
+.mini-shelf { display: grid; gap: 1.1rem; min-width: 0; overflow: hidden; }
+.mini-shelf-row { display: flex; align-items: flex-end; padding: 0 12px; border-bottom: 9px solid #b98a68; border-radius: 0 0 5px 5px; box-shadow: 0 5px 8px -5px rgb(60 30 20 / .45); }
+
+/* Biblioteca › Autores (28/12) */
+.ph-head:has(.at-ph.is-peek) .stars-sm { margin-left: .4rem; }
+.au-peek p { margin: .8rem 0 0; color: var(--v-muted); font-size: .92rem; }
+.au-books { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+.au-quote { margin: 0 0 .7rem; padding: .9rem 1.15rem; border-radius: 16px; background: color-mix(in srgb, var(--v-brand) 11%, var(--v-surface)); }
+.au-quote p { margin: 0; font: italic 500 1.12rem/1.45 var(--font-display); overflow-wrap: anywhere; }
+.au-quote button { margin-top: .3rem; padding: 0; border: 0; background: none; color: var(--v-muted); font: 500 .82rem var(--font-body); cursor: pointer; }
+.au-quote button:hover { color: var(--v-ink); text-decoration: underline; }
+.au-want { margin: 0; padding: 0; list-style: none; } .au-want li + li { border-top: 1px solid var(--v-line); }
+.au-want button { width: 100%; padding: .55rem 0; border: 0; background: none; color: var(--v-ink); font: inherit; text-align: left; cursor: pointer; }
+.au-like { display: flex; flex-wrap: wrap; gap: .45rem; }
+.au-like > span { display: inline-flex; align-items: center; border: 1px solid var(--v-line); border-radius: 99px; background: var(--v-surface); }
+.au-like > span button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.1rem; padding: 0 .4rem 0 .8rem; border: 0; border-radius: 99px; background: none; color: var(--v-ink); font: 600 .84rem var(--font-body); cursor: pointer; }
+.au-like > span button + button { padding: 0 .6rem 0 .2rem; color: var(--v-muted); } .au-like svg { width: .95rem; height: .95rem; }

@@ -17,6 +17,7 @@ export function useAutoLinks(me: Ref): AutoLink[] {
   const tracks = useCollection('music_tracks').data ?? EMPTY
   const albums = useCollection('music_albums').data ?? EMPTY
   const artists = useCollection('music_artists').data ?? EMPTY
+  const authors = useCollection('book_authors').data ?? EMPTY
   const playlists = useCollection('music_links').data ?? EMPTY
   const titles = useCollection('titles').data ?? EMPTY
   const books = useCollection('books').data ?? EMPTY
@@ -64,7 +65,14 @@ export function useAutoLinks(me: Ref): AutoLink[] {
       case 'titulo':
         for (const g of titles.find((x) => x.id === me.id)?.genreIds ?? []) add('genero', g, 'gênero')
         break
+      case 'autor': {
+        const a = authors.find((x) => x.id === me.id)
+        for (const g of a?.genreIds ?? []) add('genero', g, 'gênero')
+        for (const b of a ? alive(books) : []) if (isBy(a!.name, b.author)) add('livro', b.id, 'livro')
+        break
+      }
       case 'livro':
+        for (const x of alive(authors)) if (isBy(x.name, books.find((b) => b.id === me.id)?.author)) add('autor', x.id, 'quem escreveu')
         for (const g of books.find((x) => x.id === me.id)?.genreIds ?? []) add('genero', g, 'gênero')
         break
       case 'peca':
@@ -96,5 +104,5 @@ export function useAutoLinks(me: Ref): AutoLink[] {
         break
     }
     return out
-  }, [me.type, me.id, tracks, albums, artists, playlists, titles, books, looks, places, episodes])
+  }, [me.type, me.id, tracks, albums, artists, authors, playlists, titles, books, looks, places, episodes])
 }

@@ -358,8 +358,6 @@
 .sp-dream1 b { font: 500 1.1rem/1.2 var(--font-display); } .sp-dream1 small { color: var(--v-muted); }
 
 /* a estante de tábua, igual à da prévia */
-.mini-shelf { display: grid; gap: 1.1rem; min-width: 0; overflow: hidden; }
-.mini-shelf-row { display: flex; align-items: flex-end; padding: 0 12px; border-bottom: 9px solid #b98a68; border-radius: 0 0 5px 5px; box-shadow: 0 5px 8px -5px rgb(60 30 20 / .45); }
 .sp-lib-book { width: 100%; }
 
 /* Catálogo de práticas (28/12) */

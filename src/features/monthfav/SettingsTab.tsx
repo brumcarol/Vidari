@@ -17,7 +17,7 @@ const Ic = ({ label, disabled, onClick, children }: { label: string; disabled?: 
   </button>
 )
 /** Os tipos de registro que uma subcategoria nova pode mostrar no seletor. */
-const KINDS: [string, string][] = [['livro', 'Livros'], ['filme', 'Filmes'], ['serie', 'Séries'], ['musica', 'Músicas'], ['album', 'Álbuns'], ['artista', 'Artistas'], ['receita', 'Receitas'], ['item', 'Itens de lugares'], ['lugar', 'Lugares'], ['hobby', 'Hobbies'], ['produto', 'Beleza'], ['look', 'Looks'], ['estudo', 'Estudos'], ['desejo', 'Wishlist'], ['compra', 'Compras'], ['poema', 'Poemas'], ['dia', 'Dias do Diário'], ['espirito', 'Livros da Espiritualidade'], ['espirito_registro', 'Práticas e sonhos'], ['meta', 'Metas'], ['habito', 'Hábitos']]
+const KINDS: [string, string][] = [['livro', 'Livros'], ['autor', 'Autores'], ['filme', 'Filmes'], ['serie', 'Séries'], ['musica', 'Músicas'], ['album', 'Álbuns'], ['artista', 'Artistas'], ['receita', 'Receitas'], ['item', 'Itens de lugares'], ['lugar', 'Lugares'], ['hobby', 'Hobbies'], ['produto', 'Beleza'], ['look', 'Looks'], ['estudo', 'Estudos'], ['desejo', 'Wishlist'], ['compra', 'Compras'], ['poema', 'Poemas'], ['dia', 'Dias do Diário'], ['espirito', 'Livros da Espiritualidade'], ['espirito_registro', 'Práticas e sonhos'], ['meta', 'Metas'], ['habito', 'Hábitos']]
 
 export function SettingsTab({ favs }: { favs: MonthFavs }) {
   const insC = useInsert('fav_categories')

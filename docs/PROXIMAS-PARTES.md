@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+29/12: Biblioteca › Autores e Fichário feitos (D347), com o SQL `20270116000000_autores.sql`. **Próximo:** ela fala dos Grimórios e Livros das Sombras.
 28/12 (19): Tarô, Cigano, Sonhos, Propriedades, Conexão, iniciais, bibliotecas, calendários, catálogo, automáticas e Montar a rotina feitos (D344–D346), sem SQL. **Próximo:** Biblioteca › Autores e Fichário; depois ela fala dos Grimórios e Livros das Sombras.
 28/12 (17): Roda do Ano e Estudos da Espiritualidade feitos (D342–D343), sem SQL. **Próximo:** o resto da 4ª prévia aprovada (Tarô e Cigano, Sonhos, Propriedades, Conexão, iniciais, calendários, catálogo e rotinas automáticas, Montar a rotina em todas, Biblioteca › Autores, Fichário); depois ela fala dos Grimórios e Livros das Sombras.
 28/12 (15): ajustes de menus e da página inicial e Ouvir › Artistas (D338–D340), com o SQL `20270115000000_artistas.sql`. **Próximo:** as melhorias de Espiritualidade, Favoritos do Mês e Planejamento, e depois o lembrete abaixo.

@@ -864,6 +864,22 @@ export const bookSchema = baseSchema.extend({
 })
 export type Book = z.infer<typeof bookSchema>
 
+/** Quem escreveu os livros (Biblioteca › Autores). Os livros vêm pelo nome escrito neles. */
+export const bookAuthorSchema = baseSchema.extend({
+  name: z.string().min(1).max(200),
+  photo: z.string().max(2000).nullable().optional(),
+  genreIds: z.array(z.string().uuid()).max(20).default([]),
+  country: z.string().max(80).nullable().optional(),
+  url: z.string().max(2000).nullable().optional(),
+  notes: z.string().max(20000).nullable().optional(),
+  rating: z.number().min(0).max(5).nullable().optional(),
+  favorite: z.boolean().default(false),
+  /** outros autores parecidos (ligação dos dois lados) */
+  similarIds: z.array(z.string().uuid()).max(60).default([]),
+  position: z.number().default(0),
+})
+export type BookAuthor = z.infer<typeof bookAuthorSchema>
+
 /** Saga de livros: nome, autora, sinopse, links e anotações; a avaliação da saga fica em reviews (alvo "saga"). */
 export const sagaSchema = baseSchema.extend({
   name: z.string().min(1).max(200),

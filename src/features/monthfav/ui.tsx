@@ -8,7 +8,7 @@ import { Photo } from '../explore/PhotoField'
 import type { FavItem } from '@/domain/entities'
 import type { Resolved } from './sources'
 
-const SQUARE = ['musica', 'album', 'artista', 'playlist', 'produto', 'ingrediente', 'compra', 'desejo', 'gasto', 'peca', 'look']
+const SQUARE = ['musica', 'album', 'artista', 'autor', 'playlist', 'produto', 'ingrediente', 'compra', 'desejo', 'gasto', 'peca', 'look']
 export type Shape = 'tall' | 'square' | 'wide'
 export const shapeOf = (type: string | null | undefined, tall: boolean | undefined): Shape => (tall ? 'tall' : type && SQUARE.includes(type) ? 'square' : 'wide')
 
