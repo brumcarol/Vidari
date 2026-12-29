@@ -34,6 +34,16 @@ export interface PageDef {
   color?: string
 }
 
+/** As partes do Tarô e do Baralho Cigano (29/12): cada uma é uma subpágina, com bloco na página do baralho. */
+const deckPages = (deck: 'taro' | 'baralho-cigano', parts: [id: string, slug: string, label: string, icon: string, color: string, summary: string][]): PageDef[] =>
+  parts.map(([id, slug, label, icon, color, summary]) => ({ key: `${deck}-${id}`, path: `/pilares/espiritualidade/${deck}/${slug}`, label, icon, group: 'espiritualidade', pillar: 'espiritualidade', parent: deck, stage: 'ready', hidden: true, inHub: true, color, summary }))
+const SHARED_PARTS = (of: string): [string, string, string, string, string, string][] => [
+  ['significados', 'significados', 'Significados', 'eye', '#8a4a86', 'O que observar em cada desenho, para mudar como quiser.'],
+  ['tiragens', 'tipos-de-tiragem', 'Tipos de tiragem', 'layout-grid', '#6b4c9a', 'Os métodos, com a posição de cada carta.'],
+  ['estudos', 'estudos', 'Estudos', 'book-open', '#57508c', `O que você já estudou ${of}.`],
+  ['sombras', 'livro-das-sombras', 'Livro das Sombras', 'moon', '#3f5296', `As suas tiragens e anotações ${of}.`],
+]
+
 /** As partes de Bruxaria e de Pombagira (28/12): cada uma é uma página, fora do menu geral, com bloco na inicial e no menu de Espiritualidade. */
 const traditionPages = (area: 'bruxaria' | 'pombagira', colors: string[]): PageDef[] => {
   const witch = area === 'bruxaria'
@@ -195,9 +205,21 @@ export const PAGES: PageDef[] = [
   { key: 'conexao-espiritual', path: '/pilares/espiritualidade/conexao-espiritual', label: 'Conexão espiritual', icon: 'candle', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#a0627c', summary: 'A vela, a linha do tempo das práticas e as celebrações vividas.' },
   { key: 'taro', path: '/pilares/espiritualidade/taro', label: 'Tarô', icon: 'sparkles', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#7a4fae', summary: 'As 78 cartas, as tiragens, os estudos e o Livro das Sombras de Tarô.' },
   { key: 'baralho-cigano', path: '/pilares/espiritualidade/baralho-cigano', label: 'Baralho Cigano', icon: 'spade', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#57508c', summary: 'As cartas, as tiragens, os estudos e o Livro das Sombras de Baralho Cigano.' },
+  ...deckPages('taro', [
+    ['maiores', 'arcanos-maiores', 'Arcanos Maiores', 'sun', '#7a4fae', 'As 22 cartas do caminho do Louco ao Mundo.'],
+    ['menores', 'arcanos-menores', 'Arcanos Menores', 'layers', '#4f6fae', 'As 56 cartas dos quatro naipes.'],
+    ['naipes', 'naipes', 'Naipes', 'wine', '#8a5aa0', 'Copas, Espadas, Paus e Ouros, cada um com as cartas dele.'],
+    ...SHARED_PARTS('de Tarô'),
+  ]),
+  ...deckPages('baralho-cigano', [
+    ['cartas', 'cartas', 'Cartas', 'spade', '#57508c', 'As 36 cartas do Baralho Cigano.'],
+    ['grupos', 'categorias', 'Categorias e grupos', 'layers', '#2f7a60', 'As cartas separadas por grupo.'],
+    ...SHARED_PARTS('de Baralho Cigano'),
+  ]),
   { key: 'sonhos', path: '/pilares/espiritualidade/sonhos', label: 'Sonhos', icon: 'cloud-moon', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#3f6a94', summary: 'O diário de sonhos, ligado aos símbolos do Grimório e ao Calendário.' },
   { key: 'rota-do-ano', path: '/pilares/espiritualidade/rota-do-ano', label: 'Roda do Ano', icon: 'orbit', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#7c5a8e', summary: 'A Lua, os Sabás e os Esbás do ano, com o plano e o relato de cada um.' },
   { key: 'propriedades-magicas', path: '/pilares/espiritualidade/propriedades', label: 'Propriedades e práticas', icon: 'gem', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#8a4a86', summary: 'O catálogo das propriedades mágicas e dos tipos de prática, com tudo o que se liga a cada um.' },
+  { key: 'estoque-espiritual', path: '/pilares/espiritualidade/estoque', label: 'Estoque', icon: 'archive', group: 'espiritualidade', pillar: 'espiritualidade', parent: 'espiritualidade', stage: 'ready', color: '#6f5a9c', summary: 'Ervas, incensos, velas, cristais e o que mais você tem para as práticas.' },
   { key: 'beleza', path: '/pilares/beleza', label: 'Beleza', icon: 'sparkles', group: 'beleza', pillar: 'beleza', stage: 'ready', summary: 'As áreas e os cuidados, a rotina de beleza e os produtos, tudo ligado.' },
   { key: 'beleza-catalogo', path: '/pilares/beleza/catalogo', label: 'Catálogo de beleza', icon: 'notebook-pen', group: 'beleza', pillar: 'beleza', parent: 'beleza', stage: 'ready', summary: 'Cabelo, skincare, unhas…: as suas áreas e os cuidados de cada uma, com quantas vezes, produtos e passo a passo.' },
   { key: 'beleza-rotina', path: '/pilares/beleza/rotina', label: 'Rotina de beleza', icon: 'clock', group: 'beleza', pillar: 'beleza', parent: 'beleza', stage: 'ready', summary: 'Hoje, a semana e o mês dos cuidados, com o check. Monte a rotina arrastando para os dias.' },

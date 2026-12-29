@@ -8,17 +8,21 @@ export type WishGroup = { key: string; kind: 'casa' | 'hobby' | 'cat' | 'outro';
 
 /** Categoria da Wishlist. Casa, Hobbies e Outros já vêm prontas (dá para mudar o nome e a cor, não excluir). */
 export type WishCat = { id: string; name: string; color: string }
-export const BUILTIN_WISH_CATS = ['casa', 'hobby', 'outro'] as const
+export const BUILTIN_WISH_CATS = ['casa', 'hobby', 'espiritualidade', 'outro'] as const
 export const DEFAULT_WISH_CATS: WishCat[] = [
   { id: 'casa', name: 'Casa', color: '#8a6248' },
   { id: 'hobby', name: 'Hobbies', color: '#4e8a6a' },
+  { id: 'espiritualidade', name: 'Espiritualidade', color: '#6b4c9a' },
   { id: 'outro', name: 'Outros', color: '#8b6bb8' },
 ]
+/** A categoria dela que já é de coisas espirituais ou de bruxaria (se houver, a pronta não entra em dobro). */
+const isSpirit = (c: WishCat) => c.id === 'espiritualidade' || /espirit|brux|magi[ac]|pombagira|esoter/i.test(c.name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+export const spiritWishCats = (cats: WishCat[]) => cats.filter(isSpirit)
 export const isBuiltinWishCat = (id: string) => (BUILTIN_WISH_CATS as readonly string[]).includes(id)
 /** As categorias salvas, sempre com as 3 prontas (se alguma sumiu, volta). */
 export function wishCats(saved: WishCat[] | undefined): WishCat[] {
   const list = (saved ?? []).filter((c) => c && c.id && c.name)
-  for (const d of DEFAULT_WISH_CATS) if (!list.some((c) => c.id === d.id)) list.push(d)
+  for (const d of DEFAULT_WISH_CATS) if (!list.some((c) => c.id === d.id || (d.id === 'espiritualidade' && isSpirit(c)))) list.push(d)
   return list
 }
 /** A categoria (filtro de cima) de um grupo: casa, hobby, o id da categoria criada ou outro. */

@@ -1851,7 +1851,7 @@ export type NoteBlockType = (typeof NOTE_BLOCK_TYPES)[number]
 export const noteMarkSchema = z.object({ s: z.number().int().min(0), e: z.number().int().min(0), c: z.string().max(30).optional(), h: z.string().max(30).optional(), b: z.boolean().optional(), i: z.boolean().optional(), u: z.boolean().optional(), x: z.boolean().optional() })
 export type NoteMark = z.infer<typeof noteMarkSchema>
 /** Opção de uma coluna de cápsulas da tabela (nome e cor). */
-export const noteOptSchema = z.object({ l: z.string().max(80), c: z.string().max(30) })
+export const noteOptSchema = z.object({ l: z.string().max(80), c: z.string().max(30), /** a página que a cápsula abre (só nos livros de Espiritualidade) */ to: z.string().max(60).optional().catch(undefined) })
 export type NoteOpt = z.infer<typeof noteOptSchema>
 type NoteBlockShape = {
   id: string

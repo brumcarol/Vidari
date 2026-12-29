@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -50,7 +50,7 @@ export function useFood() {
   const lists = useMemo(() => [...(listsQ.data ?? [])].sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'aberta' ? -1 : 1)), [listsQ.data])
   const shop = shopQ.data ?? []
   const foodCats = cats.value.list?.length ? cats.value.list : DEFAULT_FOOD_CATS
-  const marketCats = mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS
+  const marketCats = withWitchCats(mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS)
   const ownShopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
   const shopCats = [...new Set([...ownShopCats, ...marketCats.filter((c) => c.gerais).map((c) => c.label)])]
   const shopCatEmoji = (label: string) => scats.value.emoji?.[label] ?? marketCats.find((c) => c.label === label)?.emoji ?? SHOP_CAT_EMOJI[label] ?? '🛍️'
@@ -84,7 +84,7 @@ export function useFood() {
     const same = (s.itemId ? byId.get(s.itemId) : undefined) ?? items.find((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && x.name.trim().toLowerCase() === s.name.trim().toLowerCase())
     if (same) return same
     const mc = stockCatOf({ name: s.name, marketCat: s.category ?? null })
-    const data = { kind: mc?.group === 'casa' ? 'produto' : 'ingrediente', name: s.name, marketCat: mc?.id ?? null, unit: s.unit ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() }
+    const data = { kind: mc && mc.group !== 'alimentacao' ? 'produto' : 'ingrediente', name: s.name, marketCat: mc?.id ?? null, unit: s.unit ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() }
     const id = insertItem.mutate(data as never)
     updateShop.mutate({ id: s.id, patch: { itemId: id } })
     return { ...data, id, stock: 0 } as unknown as FoodItem

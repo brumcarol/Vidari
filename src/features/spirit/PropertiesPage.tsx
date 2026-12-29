@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import { CAMPOS_PROPRIEDADE, makeFields } from '@/domain/spirit-catalog'
+import { nodeRoute } from '@/domain/spirit'
 import { lookOf } from '@/domain/property'
 import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { ViewTabs } from '../common/PageViews'
 import { SearchBox } from '../common/SearchBox'
+import { CapLinksFor } from './CapLinksFor'
 import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
 import { linkedTo, PropertyMark, PropertySheet, type Area } from './PropertySheet'
 import { Loading, WRAP } from './ui'
@@ -33,6 +36,7 @@ export function PropertiesPage() {
 /** A mesma lista serve à página geral, à de Bruxaria e à de Pombagira: muda o que cada folha mostra ligado. */
 export function Properties({ kind, part, area, data, actions, tabs }: { /** as duas abas em cima */ tabs?: boolean;  kind: 'propriedade' | 'tipo'; part: string; area?: Area; data: SpiritData; actions: SpiritActions }) {
   const [search, go] = useSpiritSearch()
+  const navigate = useNavigate()
   const [q, setQ] = useState('')
   const [name, setName] = useState<string | null>(null)
   const list = data.of(kind)
@@ -42,7 +46,7 @@ export function Properties({ kind, part, area, data, actions, tabs }: { /** as d
     if (name?.trim()) open(actions.add({ book: 'catalogo', kind, title: name.trim(), fields: kind === 'propriedade' ? makeFields(CAMPOS_PROPRIEDADE) : [] }))
     setName(null)
   }
-  if (cur) return <PropertySheet key={cur.id} n={cur} list={list} area={area} data={data} actions={actions} tab={search.v} onTab={(v) => go({ parte: part, p: cur.id, v }, true)} onOpen={(n) => open(n.id)} onBack={() => go({ parte: part })} />
+  if (cur) return <CapLinksFor data={data} book={`${area ?? 'bruxaria'}-grimorio`} id={cur.id} onOpen={(n) => void navigate(nodeRoute(n) as never)}><PropertySheet key={cur.id} n={cur} list={list} area={area} data={data} actions={actions} tab={search.v} onTab={(v) => go({ parte: part, p: cur.id, v }, true)} onOpen={(n) => open(n.id)} onBack={() => go({ parte: part })} /></CapLinksFor>
   const what = kind === 'tipo' ? 'Tipo' : 'Propriedade'
   return (
     <>

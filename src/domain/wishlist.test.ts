@@ -32,7 +32,7 @@ describe('Wishlist: categorias dela', () => {
   it('agrupa na ordem das categorias e as prontas nunca somem', () => {
     const g = wishGroups([item('a', null), item('b', 'casa'), item('c', 'c:k1')], hobbies, cats)
     expect(g.map((x) => x.label)).toEqual(['Beleza', 'Casa', 'Outros'])
-    expect(wishCats([{ id: 'k1', name: 'Beleza', color: '#000' }]).map((c) => c.id)).toEqual(['k1', 'casa', 'hobby', 'outro'])
+    expect(wishCats([{ id: 'k1', name: 'Beleza', color: '#000' }]).map((c) => c.id)).toEqual(['k1', 'casa', 'hobby', 'espiritualidade', 'outro'])
     expect(wishAreaOfCat('k1')).toBe('c:k1')
     expect(wishAreaOfCat('outro')).toBeNull()
   })

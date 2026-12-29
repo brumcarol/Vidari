@@ -110,7 +110,7 @@ test('quem já usava o app recebe as folhas novas sem perder nem repetir nada', 
     const old = all.filter((n) => !n.meta.of).map((n) => (n.builtinKey === 'saba:Mabon' ? { ...n, deletedAt: new Date().toISOString() } : n))
     localStorage.setItem(k, JSON.stringify([...old, { ...chapter, id: crypto.randomUUID(), kind: 'pagina', title: 'Yule', builtinKey: null, parentId: chapter.id }]))
     const pk = 'vidari:dev:preferences'
-    localStorage.setItem(pk, localStorage.getItem(pk)!.replace(/("espiritualidade-estrutura"[^}]*?"version":)4/, '$13'))
+    localStorage.setItem(pk, localStorage.getItem(pk)!.replace(/("espiritualidade-estrutura"[^}]*?"version":)5/, '$13'))
   })
   await page.reload()
   await expect.poll(async () => (await leaf()).length).toBe(53)

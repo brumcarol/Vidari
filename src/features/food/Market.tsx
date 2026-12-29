@@ -597,7 +597,7 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
       if (q > 0) {
         food.moveStock(it, q, 'compra', { price: s.paid ?? null, store: where, day, ref: `shop:${s.id}` })
         const c = check.get(it.id)
-        check.set(it.id, { id: it.id, name: it.name, before: c?.before ?? it.stock ?? 0, bought: round((c?.bought ?? 0) + q, 3), unit: into.unit ?? it.unit ?? null, house: food.stockCatOf(it)?.group === 'casa', s })
+        check.set(it.id, { id: it.id, name: it.name, before: c?.before ?? it.stock ?? 0, bought: round((c?.bought ?? 0) + q, 3), unit: into.unit ?? it.unit ?? null, house: ['casa', 'bruxaria'].includes(food.stockCatOf(it)?.group ?? ''), s })
       }
       seen.set(key, { ...it, unit: into.unit ?? it.unit, stock: (it.stock ?? 0) + q })
     }
@@ -654,7 +654,7 @@ function FinishDialog({ food, list, rows, onClose }: { food: Food; list: ShopLis
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 function MarketHistory({ food, scope, onList, onOpen, onRepeat }: { food: Food; scope: 'alimentacao' | 'tudo'; onList: (id: string) => void; onOpen: (id: string) => void; onRepeat: (l: ShopList) => void }) {
   const done = food.lists.filter((l) => l.status === 'concluida')
-  const buys = food.moves.filter((m) => m.reason === 'compra' && (scope === 'tudo' || food.marketCatOf(food.byId.get(m.itemId)?.marketCat)?.group !== 'casa')).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200)
+  const buys = food.moves.filter((m) => m.reason === 'compra' && (scope === 'tudo' || !['casa', 'bruxaria'].includes(food.marketCatOf(food.byId.get(m.itemId)?.marketCat)?.group ?? ''))).sort((a, b) => b.day.localeCompare(a.day)).slice(0, 200)
   const reviews = useCollection('reviews').data ?? []
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   return (
@@ -1012,7 +1012,7 @@ function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof A
   const flow = useCreateFlow()
   const save = () => {
     const group = food.marketCatOf(cat)?.group
-    const itemId = keep ? food.insertItem.mutate({ kind: group === 'casa' ? 'produto' : 'ingrediente', name: name.trim(), marketCat: cat, unit: unit.trim() || null, priceEst: num(price), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never) : null
+    const itemId = keep ? food.insertItem.mutate({ kind: group && group !== 'alimentacao' ? 'produto' : 'ingrediente', name: name.trim(), marketCat: cat, unit: unit.trim() || null, priceEst: num(price), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never) : null
     const id = food.insertShop.mutate({ kind: 'mercado', listId, itemId, name: name.trim().slice(0, 200), category: cat, qty: num(qty), unit: unit.trim() || null, priceEst: num(price), origin: 'avulso', sources: [], status: 'pendente', position: Date.now() })
     flow.after(id, onClose, 'Item adicionado')
   }
@@ -1048,7 +1048,7 @@ function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof A
         open={pick}
         onClose={() => setPick(false)}
         title="Da Biblioteca"
-        filter={(i) => (i.kind === 'ingrediente' || i.kind === 'produto') && (scope === 'tudo' || food.marketCatOf(i.marketCat)?.group !== 'casa')}
+        filter={(i) => (i.kind === 'ingrediente' || i.kind === 'produto') && (scope === 'tudo' || !['casa', 'bruxaria'].includes(food.marketCatOf(i.marketCat)?.group ?? ''))}
         onPick={(ids) => {
           food.addToMarket(ids.map((id) => { const it = food.byId.get(id)!; return { itemId: id, unit: it.unit ?? null, need: 0, buy: restockQty(it) || 1, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] } }), listId)
           onClose()
@@ -1104,7 +1104,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
     const cons: Consolidated[] = consolidate(needs)
     if (restock || mode === 'reposicao')
       for (const it of food.items) {
-        if ((it.kind === 'ingrediente' || it.kind === 'produto') && restockQty(it) > 0 && !cons.some((c) => c.itemId === it.id) && (mode === 'reposicao' ? withHouse || (food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')) !== 'casa' : food.marketCatOf(it.marketCat)?.group !== 'casa')) cons.push({ itemId: it.id, unit: it.unit ?? null, need: 0, sources: [{ t: 'estoque', id: it.id, label: 'reposição do mínimo' }] })
+        if ((it.kind === 'ingrediente' || it.kind === 'produto') && restockQty(it) > 0 && !cons.some((c) => c.itemId === it.id) && (mode === 'reposicao' ? withHouse || (food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')) === 'alimentacao' : !['casa', 'bruxaria'].includes(food.marketCatOf(it.marketCat)?.group ?? ''))) cons.push({ itemId: it.id, unit: it.unit ?? null, need: 0, sources: [{ t: 'estoque', id: it.id, label: 'reposição do mínimo' }] })
       }
     return cons.map((c) => {
       const it = food.byId.get(c.itemId)!

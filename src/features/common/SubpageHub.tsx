@@ -13,6 +13,17 @@ import { hasTodayMode, TodayMode } from './TodayMode'
 export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#7a5338'] as const
 
 /** Separa o primeiro número do texto de informação (para o estilo Número grande). */
+/** O desenho animado de cada bloco de Espiritualidade (29/12, `public/cenas/blocos`). As fotos que ela escolher ficam no lugar. */
+export function sceneOfPage(key: string): string | null {
+  const one: Record<string, string> = { bruxaria: 'bruxaria', pombagira: 'pombagira', 'calendario-espiritual': 'calendario', 'biblioteca-espiritual': 'biblioteca', 'conexao-espiritual': 'conexao', taro: 'taro', 'baralho-cigano': 'cigano', sonhos: 'sonhos', 'rota-do-ano': 'roda', 'propriedades-magicas': 'propriedades', 'estoque-espiritual': 'estoque', 'espiritual-praticas': 'praticas', 'espiritual-montar': 'montar' }
+  if (one[key]) return one[key]
+  const part = key.slice(key.lastIndexOf('-') + 1)
+  if (/^(bruxaria|pombagira)-(estudos|biblioteca|calendario|praticas|montar|propriedades)$/.test(key)) return key.startsWith('pombagira') ? `${part}-rubro` : part
+  if (key.startsWith('taro-')) return part
+  if (key.startsWith('baralho-cigano-')) return part === 'cartas' ? 'cigano' : part === 'grupos' ? 'menores' : `${part}-verde`
+  return null
+}
+
 export function splitNumber(info: ReactNode): { num: string; rest: string } | null {
   if (typeof info !== 'string' && typeof info !== 'number') return null
   const m = String(info).match(/^(.*?)(\d+)(.*)$/)
@@ -87,9 +98,12 @@ export function SubpageHub({ parent, info, stats, label, hide }: { parent: strin
     <nav className={pages.length === 1 ? 'sub-hub is-single' : 'sub-hub'} aria-label={label}>
       {pages.map((p, i) => {
         const num = stats?.[p.key] ? null : splitNumber(info?.[p.key])
+        const scene = sceneOfPage(p.key)
+        const own = tokens[DECOR.photo(p.key)]
         return (
-        <div key={p.key} className="sub-hub-card" style={{ '--c': chosenPageColor(p, tokens) ?? p.color ?? HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length] } as CSSProperties}>
+        <div key={p.key} className={scene ? 'sub-hub-card has-scene' : 'sub-hub-card'} style={{ '--c': chosenPageColor(p, tokens) ?? p.color ?? HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length] } as CSSProperties}>
           <Link to={p.path} className="sub-hub-link">
+            {scene && <span className="sub-hub-scene" aria-hidden>{own ? <Photo src={own} alt="" /> : <img src={`/cenas/blocos/${scene}.svg`} alt="" loading="lazy" decoding="async" />}</span>}
             <span className="sub-hub-photo" aria-hidden>
               <Photo src={tokens[DECOR.photo(p.key)] || null} alt="" fallback={<Icon name={iconOf(p, tokens)} />} />
             </span>

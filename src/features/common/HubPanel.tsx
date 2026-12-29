@@ -119,6 +119,26 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools, slot }: { /** onde
   const [fits, setFits] = useState<Record<string, number>>({})
   const onFit = useCallback((id: string, h: number) => setFits((f) => (f[id] === h ? f : { ...f, [id]: h })), [])
   const realH = (id: string, h: number) => h || (fits[id] ?? H_DEFAULT)
+  // lado a lado, os que acompanham o conteúdo ficam da altura do mais alto da linha (29/12)
+  const even: Record<string, number> = {}
+  if (!phone) {
+    let row: string[] = []
+    let used = 0
+    const level = () => {
+      const top = Math.max(0, ...row.map((id) => realH(id, cur.places[id]!.h)))
+      if (row.length > 1) for (const id of row) if (byId.get(id)!.fit && !cur.places[id]!.h) even[id] = top
+      row = []
+      used = 0
+    }
+    for (const id of cur.order) {
+      if (!byId.has(id) || !cur.places[id]) continue
+      const w = span(cur.places[id]!.w)
+      if (used + w > COLS) level()
+      row.push(id)
+      used += w
+    }
+    level()
+  }
   const drag = useRef<Drag | null>(null)
   const grid = useRef<HTMLDivElement>(null)
   const saved = useRef({ layout, shown })
@@ -245,10 +265,10 @@ export function HubPanel({ pageKey, pageLabel, blocks, tools, slot }: { /** onde
             const title = layout.titleOf(b)
             const fit = !!b.fit && !pl.h
             const [Ic, own] = blockLook(id, layout.order.indexOf(id))
-            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(realH(id, pl.h)), '--c': color ?? own, ...(color ? { '--bc': color } : {}) } as CSSProperties
+            const style = { '--span': span(pl.w), '--span-p': 2, '--rows': rowsOf(even[id] ?? realH(id, pl.h)), '--c': color ?? own, ...(color ? { '--bc': color } : {}) } as CSSProperties
             return (
               <div key={id} className={cn('dash-cell hub-cell', b.fit && 'is-fit', drag.current?.id === id && 'is-drag')} data-panel-block={id} style={style}>
-                <section className={cn(b.bare ? 'hub-bare' : 'card', 'hub-blk', color && 'has-color', fit && 'is-auto')} aria-label={b.label ?? title}>
+                <section className={cn(b.bare ? 'hub-bare' : 'card', 'hub-blk', color && 'has-color', fit && 'is-auto', even[id] && 'is-even')} aria-label={b.label ?? title}>
                   <FitBox id={id} onFit={b.fit ? onFit : undefined}>
                     <h2 className={cn('hub-blk-h', b.bare === 'hero' && 'sr-only')}>
                       {b.bare !== 'hero' && (

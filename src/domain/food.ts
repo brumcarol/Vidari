@@ -43,11 +43,15 @@ export const STARTER_ITEMS: { cat: string; names: string[] }[] = [
 ]
 
 /** Categorias do Mercado (editáveis): Alimentação aparece nas duas portas; Casa só em Finanças › Compras. */
-export interface MarketCat { id: string; label: string; group: 'alimentacao' | 'casa'; emoji: string; /** as compras dela vão para Compras gerais (no estoque ela continua) */ gerais?: boolean }
+export interface MarketCat { id: string; label: string; group: 'alimentacao' | 'casa' | 'bruxaria'; emoji: string; /** as compras dela vão para Compras gerais (no estoque ela continua) */ gerais?: boolean }
 const mk = (group: MarketCat['group'], rows: string[][]): MarketCat[] => rows.map(([id, label, emoji]) => ({ id: id!, label: label!, emoji: emoji!, group }))
 export const DEFAULT_MARKET_CATS: MarketCat[] = [...mk('alimentacao', [
   ['proteinas', 'Proteínas', '🥩'], ['laticinios', 'Laticínios', '🥛'], ['frios', 'Frios', '🧀'], ['frutas', 'Frutas', '🍎'], ['verduras', 'Verduras e legumes', '🥦'], ['mercearia', 'Mercearia', '🥫'], ['massas', 'Massas', '🍝'], ['graos', 'Grãos e cereais', '🍚'], ['temperos', 'Temperos', '🧂'], ['molhos', 'Molhos', '🥣'], ['bebidas', 'Bebidas', '🧃'], ['doces', 'Sobremesas e ingredientes', '🍫'], ['padaria', 'Padaria', '🥖'],
 ]), ...mk('casa', [['limpeza', 'Limpeza', '🧽'], ['banheiro', 'Higiene', '🧻'], ['lavanderia', 'Lavanderia', '🧺'], ['casa', 'Produtos para casa', '🏠'], ['gatos', 'Gatos (ração e areia)', '🐈'], ['outros', 'Outros', '📦']])]
+
+/** As categorias do Estoque de Espiritualidade (29/12). Quem já tem as suas categorias salvas recebe estas junto. */
+export const WITCH_CATS: MarketCat[] = mk('bruxaria', [['b-ervas', 'Ervas', '🌿'], ['b-incensos', 'Incensos', '♨️'], ['b-velas', 'Velas', '🕯️'], ['b-cristais', 'Cristais', '💎'], ['b-oleos', 'Óleos e banhos', '🫧'], ['b-sais', 'Sais e pós', '🧂'], ['b-ferramentas', 'Ferramentas do altar', '🔔'], ['b-outros', 'Outras coisas de bruxaria', '🌙']])
+export const withWitchCats = (list: MarketCat[]) => (list.some((c) => c.group === 'bruxaria') ? list : [...list, ...WITCH_CATS])
 
 const HOME_CATS: [RegExp, string][] = [
   [/\b(amaciante|sabao em po|sabao liquido|alvejante|tira manchas|prendedor)/, 'lavanderia'],

@@ -10,7 +10,7 @@ const index = async (page: Page) => {
 }
 const side = (page: Page) => page.getByRole('complementary', { name: /^Menu de/ })
 
-test('a estrutura nasce uma vez só: 4 livros, 78 cartas, 8 Sabás, 12 Esbás e as rotinas', async ({ page }) => {
+test('a estrutura nasce uma vez só: 6 livros, 78 cartas, 8 Sabás, 12 Esbás e as rotinas', async ({ page }) => {
   await page.goto(R)
   await expect(page.getByRole('link', { name: 'Abrir Grimório de Bruxaria' })).toBeVisible()
   await expect.poll(async () => (await alive(page, 'routine_blocks')).filter((b) => b.spiritArea).length).toBe(11)
@@ -19,7 +19,7 @@ test('a estrutura nasce uma vez só: 4 livros, 78 cartas, 8 Sabás, 12 Esbás e 
     return [n.filter((x) => x.kind === 'livro').length, n.filter((x) => x.kind === 'carta' && x.book === 'taro').length, n.filter((x) => x.kind === 'celebracao').length, n.length]
   }
   const first = await count()
-  expect(first.slice(0, 3)).toEqual([4, 78, 20])
+  expect(first.slice(0, 3)).toEqual([6, 78, 20])
   await page.reload()
   await expect(page.getByRole('link', { name: 'Abrir Grimório de Pombagira' })).toBeVisible()
   expect(await count()).toEqual(first)
@@ -146,7 +146,7 @@ test('tiragem, sonho e celebração do ano ficam guardados e se ligam às fichas
   await d.getByRole('textbox', { name: 'Pergunta' }).fill('Pergunta (exemplo)')
   await d.getByRole('combobox', { name: 'Carta 1', exact: true }).selectOption({ label: 'O Mago' })
   await d.getByRole('button', { name: 'Salvar' }).click()
-  await page.goto(`${R}/taro`)
+  await page.goto(`${R}/taro/arcanos-maiores`)
   await page.getByRole('button', { name: 'O Mago', exact: true }).click()
   await page.getByRole('button', { name: 'Ver a página inteira' }).click()
   await expect(page.getByRole('region', { name: 'Aparece em' }).getByText('Pergunta (exemplo)').first()).toBeVisible()
@@ -269,12 +269,12 @@ test('estudos: status, símbolo, tópico novo e as três vistas', async ({ page 
 })
 
 test('cartas: o símbolo marcado traz o significado e vai para a interpretação', async ({ page }) => {
-  await page.goto(`${R}/taro?parte=significados`)
+  await page.goto(`${R}/taro/significados`)
   await page.getByLabel('Novo significado em Cores').fill('Vermelho')
   await page.keyboard.press('Enter')
   await page.getByLabel('Significado de Vermelho').fill('força (exemplo)')
   await expect.poll(async () => JSON.stringify(await rows(page, 'preferences'))).toContain('força (exemplo)')
-  await page.goto(`${R}/taro`)
+  await page.goto(`${R}/taro/arcanos-maiores`)
   await page.locator('.tcard').first().click()
   await page.getByRole('tab', { name: 'Símbolos' }).click()
   await page.getByRole('button', { name: 'Vermelho', exact: true }).click()

@@ -1,7 +1,9 @@
 import { ColResize } from '../common/NotionTable'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownAZ, ArrowLeft, ArrowRight, ExternalLink, Filter, GripVertical, LayoutGrid, ListTree, MoreHorizontal, Paperclip, Plus, SquareKanban, Table2, Trash2, X } from 'lucide-react'
+import { ArrowDownAZ, ArrowLeft, ArrowRight, ExternalLink, Filter, GripVertical, LayoutGrid, ListTree, MoreHorizontal, Paperclip, Plus, SquareKanban, Table2, Trash2, X, Pencil } from 'lucide-react'
+import { CapLinksContext } from './capLinks'
+import { CapPage } from './CapPage'
 import { NOTE_COL_TYPES, type NoteBlock, type NoteColType, type NoteOpt } from '@/domain/entities'
 import { cn } from '@/lib/cn'
 import { MediaError, uploadFile, useFileUrl } from '@/data/media'
@@ -488,6 +490,9 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
   const caps = capsOf(type, value)
   const has = (l: string) => caps.some((x) => x.toLowerCase() === l.toLowerCase())
   const colorOf = (l: string) => options.find((o) => o.l.toLowerCase() === l.toLowerCase())?.c ?? tagColor(l)
+  // nos livros de Espiritualidade, a cápsula com página abre a página (29/12)
+  const links = useContext(CapLinksContext)
+  const linked = links ? caps.flatMap((l) => ((p) => (p ? [{ l, ...p }] : []))(links.resolve(l, label, options.find((o) => o.l.toLowerCase() === l.toLowerCase())?.to))) : []
   const [dragOpt, setDragOpt] = useState<number | null>(null)
   const moveOpt = (from: number, to: number) => {
     if (from === to || to < 0 || to >= options.length) return
@@ -521,21 +526,43 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
   }
   return (
     <div ref={ref} className="ntb-capcell">
-      <button type="button" className="ntb-capbtn" aria-label={`${label}: ${value.trim() || 'vazio'} (tocar para trocar)`} aria-expanded={open} onClick={() => setOpen(!open)}>
-        {caps.length ? (
-          caps.map((l) => (
-            <span key={l} className="ntb-cap" style={{ '--t': colorOf(l) } as React.CSSProperties}>
-              {l}
-            </span>
-          ))
-        ) : (
-          <span className="ntb-cap-empty">Escolher</span>
-        )}
-      </button>
+      {linked.length > 0 ? (
+        <div className="ntb-capbtn is-link">
+          {caps.map((l) => {
+            const page = linked.find((x) => x.l === l)
+            const style = { '--t': colorOf(l) } as React.CSSProperties
+            return page ? (
+              <button key={l} type="button" className="ntb-cap" style={style} title={`Abrir ${page.title}`} aria-label={`Abrir ${page.title}`} onClick={() => links!.open(page.id)}>
+                {l}
+              </button>
+            ) : (
+              <span key={l} className="ntb-cap" style={style}>
+                {l}
+              </span>
+            )
+          })}
+          <button type="button" className="ntb-cappen" aria-label={`${label}: ${value.trim()} (tocar para trocar)`} aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Pencil aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="ntb-capbtn" aria-label={`${label}: ${value.trim() || 'vazio'} (tocar para trocar)`} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {caps.length ? (
+            caps.map((l) => (
+              <span key={l} className="ntb-cap" style={{ '--t': colorOf(l) } as React.CSSProperties}>
+                {l}
+              </span>
+            ))
+          ) : (
+            <span className="ntb-cap-empty">Escolher</span>
+          )}
+        </button>
+      )}
       {open && (
         <Floating anchor={ref} onClose={close} label={`Opções de ${label}`} wide>
           {edit !== null && options[edit] ? (
             <OptEditor
+              group={label}
               opt={options[edit]}
               onBack={() => setEdit(null)}
               onSave={(o) => {
@@ -626,7 +653,7 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
   )
 }
 
-function OptEditor({ opt, onBack, onSave, onDelete }: { opt: NoteOpt; onBack: () => void; onSave: (o: NoteOpt) => void; onDelete: () => void }) {
+function OptEditor({ group, opt, onBack, onSave, onDelete }: { group: string; opt: NoteOpt; onBack: () => void; onSave: (o: NoteOpt) => void; onDelete: () => void }) {
   const [name, setName] = useState(opt.l)
   const saveName = () => name.trim() && name.trim() !== opt.l && onSave({ ...opt, l: name.trim().slice(0, 80) })
   return (
@@ -650,7 +677,8 @@ function OptEditor({ opt, onBack, onSave, onDelete }: { opt: NoteOpt; onBack: ()
         }}
       />
       <p className="note-menu-k">Cor</p>
-      <ColorDots label={`Cor de ${opt.l}`} value={opt.c} colors={OPT_COLORS} onPick={(hex) => hex && onSave({ l: name.trim() || opt.l, c: hex })} />
+      <ColorDots label={`Cor de ${opt.l}`} value={opt.c} colors={OPT_COLORS} onPick={(hex) => hex && onSave({ ...opt, l: name.trim() || opt.l, c: hex })} />
+      <CapPage label={opt.l} group={group} to={opt.to} onChange={(to) => onSave({ ...opt, to })} />
       <button type="button" className="ntb-opt-del" onClick={onDelete}>
         <Trash2 aria-hidden /> Apagar a opção
       </button>

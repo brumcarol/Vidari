@@ -90,7 +90,8 @@ export function SheetProps({ n, data, actions }: { n: SpiritNode; data: SpiritDa
             </>
           )}
           {!loose && n.kind !== 'capitulo' && magic.length > 0 && <Many Ico={Gem} name="Propriedades mágicas" all={magic} value={n.propertyIds} onChange={(propertyIds) => actions.patch(n, { propertyIds })} />}
-          {n.fields.map((f) => (
+          {/* nas cartas e nos tipos de tiragem, os textos ficam no corpo da folha */}
+          {(n.kind === 'carta' || n.kind === 'metodo' ? [] : n.fields).map((f) => (
             <Row key={f.id} Ico={Type} name={f.label} top>
               <div className="sh-field">
                 <FieldEditor f={f} onChange={(p) => field(f.id, p)} />

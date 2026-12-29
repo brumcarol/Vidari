@@ -30,6 +30,7 @@ import { useSpirit, type SpiritData } from './data'
 import { DreamArt } from './DreamArt'
 import { useSpiritItems } from './library'
 import { spiritOnly } from './scope'
+import { ToBuy } from './ToBuy'
 import { Loading, WRAP } from './ui'
 import { NextDates } from './YearPage'
 
@@ -91,6 +92,7 @@ function Body({ area, data }: { area?: SpiritArea; data: SpiritData }) {
   const start = (a: SpiritArea) => (doing(a) ? plural(doing(a), 'estudo andando', 'estudos andando') : plural(topics(a).length, 'página', 'páginas'))
   const nextSaba = [Number(today.slice(0, 4)), Number(today.slice(0, 4)) + 1].flatMap((y) => celebrationsOf(data.nodes, y)).filter((c) => c.date && c.date >= today).sort((a, b) => a.date!.localeCompare(b.date!))[0]
   const lit = useConnectionWeek(data).n
+  const stock = (useCollection('food_items').data ?? EMPTY).filter((i) => i.marketCat?.startsWith('b-') && i.stock != null).length
   const left = nextSaba ? Math.round((Date.parse(nextSaba.date!) - Date.parse(today)) / 86_400_000) : null
   const info: Record<string, ReactNode> = area
     ? {
@@ -110,25 +112,27 @@ function Body({ area, data }: { area?: SpiritArea; data: SpiritData }) {
         taro: plural(data.cards('taro').length, 'carta', 'cartas'),
         'baralho-cigano': plural(data.cards('cigano').length, 'carta', 'cartas'),
         sonhos: plural(dreams.length, 'sonho', 'sonhos'),
+        'estoque-espiritual': stock ? plural(stock, 'item', 'itens') : 'ervas, incensos, velas',
         'rota-do-ano': left === null ? undefined : left === 0 ? 'é hoje' : left === 1 ? 'falta 1 dia' : `faltam ${left} dias`,
         'propriedades-magicas': plural(props, 'propriedade', 'propriedades'),
       }
   return (
     <>
-      <div className={area ? undefined : 'hub-ten'}>
+      <div className={area ? 'hub-scenes' : 'hub-ten'}>
         <SubpageHub parent={key} hide={area ? [`${area}-grimorio`, `${area}-sombras`] : ['bruxaria-grimorio']} info={info} label={`Partes de ${pageByKey(key)!.label}`} />
       </div>
       {area !== 'pombagira' && <NextDates data={data} />}
       <div className="sp-mas">
         <AreaRoutine area={key} title="Rotina de hoje" icon="sunrise" to={area ? pageByKey(`${area}-calendario`)!.path : pageByKey('calendario-espiritual')!.path} empty="Nada para hoje" emptyWeek="Nada nesta semana" emptyMonth="Nada neste mês" ornament="moon" />
         {!area && <WeekConnection data={data} />}
-        <YearShelf books={books.map((b) => b.item.id)} to={pageByKey(area ? `${area}-biblioteca` : 'biblioteca-espiritual')!.path} />
+        <YearShelf wide={area !== 'bruxaria'} books={books.map((b) => b.item.id)} to={pageByKey(area ? `${area}-biblioteca` : 'biblioteca-espiritual')!.path} />
         <MoonToday />
         <Studying area={area} data={data} />
         {!area && <CardToStudy data={data} />}
         {!area && <LastDream data={data} />}
         {!area && <Dates data={data} />}
         <LastPages area={area} data={data} />
+        {area !== 'pombagira' && <ToBuy wide={!area} />}
       </div>
       <Shelf area={area} />
     </>
@@ -160,13 +164,13 @@ function MoonToday() {
 }
 
 /** Os livros de espiritualidade terminados neste ano, em pé na estante. */
-function YearShelf({ books: ids, to }: { books: string[]; to: string }) {
+function YearShelf({ books: ids, to, wide }: { wide?: boolean; books: string[]; to: string }) {
   const year = todayISO().slice(0, 4)
   const peek = usePeek((s) => s.open)
   const all = useCollection('books').data ?? EMPTY
   const read = all.filter((b) => ids.includes(b.id) && (b.finishedOn?.startsWith(year) || (b.readLog ?? []).some((r) => r.date?.startsWith(year)))).sort((a, b) => (a.finishedOn ?? '').localeCompare(b.finishedOn ?? ''))
   return (
-    <Card icon="library" label="Minha estante do ano" title="Minha estante do ano" action={{ label: 'Ver tudo', to }}>
+    <Card className={wide ? 'is-two' : undefined} icon="library" label="Minha estante do ano" title="Minha estante do ano" action={{ label: 'Ver tudo', to }}>
       <p className="m-0 mb-2 text-sm text-muted">{read.length ? `${plural(read.length, 'livro lido', 'livros lidos')} em ${year}` : `Os livros que você terminar em ${year} ficam em pé aqui.`}</p>
       {read.length > 0 && <MiniShelf books={read} scale={6} label={`Lidos em ${year}`} onOpen={(b) => peek({ tipo: 'livro', id: b.id })} />}
     </Card>

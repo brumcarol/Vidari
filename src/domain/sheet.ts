@@ -5,7 +5,7 @@ import { newId } from '@/lib/id'
  * As folhas da Espiritualidade (28/12): blocos de cápsulas, de escrever e listas de marcar, que ela renomeia, tira e acrescenta.
  * Ficam guardados em `meta` da página ou em `data` do registro do ano: nada de conteúdo pronto, só os nomes dos blocos.
  */
-export type SheetItem = { id: string; t: string; ok?: boolean }
+export type SheetItem = { id: string; t: string; ok?: boolean; /** a cor que ela pôs na cápsula */ c?: string; /** a página que a cápsula abre */ to?: string }
 export type SheetBlock = { id: string; title: string; icon?: string; kind: 'caps' | 'texto' | 'lista'; /** ocupa a largura toda */ wide?: boolean; items?: SheetItem[]; text?: string }
 
 const caps = (id: string, title: string, icon: string, wide?: boolean): SheetBlock => ({ id, title, icon, kind: 'caps', items: [], ...(wide ? { wide } : {}) })

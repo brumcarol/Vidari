@@ -182,4 +182,10 @@ export const BOOKS: BookInfo[] = [
   { book: 'pombagira-grimorio', name: 'Grimório de Pombagira', short: 'Grimório', area: 'pombagira', part: 'grimorio', path: '/pilares/espiritualidade/pombagira/grimorio', icon: 'pentagram', c1: '#b23a56', c2: '#7c1d36', paper: '#ffffff' },
   { book: 'pombagira-sombras', name: 'Livro das Sombras de Pombagira', short: 'Livro das Sombras', area: 'pombagira', part: 'sombras', path: '/pilares/espiritualidade/pombagira/livro-das-sombras', icon: 'triple-moon', c1: '#74142e', c2: '#32060f', paper: '#ffffff' },
 ]
+/** Os Livros das Sombras do Tarô e do Baralho Cigano (29/12): a mesma página dos outros, com as tiragens. */
+export type DeckBookInfo = Omit<BookInfo, 'area' | 'book'> & { book: 'taro' | 'cigano'; area: 'taro' | 'cigano' }
+export const DECK_BOOKS: Record<'taro' | 'cigano', DeckBookInfo> = {
+  taro: { book: 'taro', name: 'Livro das Sombras de Tarô', short: 'Livro das Sombras', area: 'taro', part: 'sombras', path: '/pilares/espiritualidade/taro/livro-das-sombras', icon: 'triple-moon', c1: '#3f5296', c2: '#1c2650', paper: '#ffffff' },
+  cigano: { book: 'cigano', name: 'Livro das Sombras do Baralho Cigano', short: 'Livro das Sombras', area: 'cigano', part: 'sombras', path: '/pilares/espiritualidade/baralho-cigano/livro-das-sombras', icon: 'triple-moon', c1: '#2f7a60', c2: '#143b2e', paper: '#ffffff' },
+}
 export const bookInfo = (b: SpiritBook) => BOOKS.find((x) => x.book === b)

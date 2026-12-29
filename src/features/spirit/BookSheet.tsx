@@ -5,7 +5,7 @@ import { BookOpen, ChevronDown, Compass, Heart, ImagePlus, LayoutGrid, List, Mor
 import { Button, ColorField, Dialog, Segmented } from '@/design-system/components'
 import { MediaError, uploadPhoto } from '@/data/media'
 import type { SpiritNode } from '@/domain/entities'
-import { bookInfo } from '@/domain/spirit-catalog'
+import { bookInfo, DECK_BOOKS } from '@/domain/spirit-catalog'
 import { celebrationDate, leafOf, nodeRoute, nodeText, SPIRIT_COLOR, STUDY_STATE, subtree } from '@/domain/spirit'
 import { symbolFor } from '@/domain/topic-symbols'
 import { cn } from '@/lib/cn'
@@ -28,11 +28,11 @@ import { AutoText, FavHeart, Glyph, PHOTOS } from './ui'
 export type SheetLook = { cover?: string | null; y?: number; card?: string | null; cardY?: number }
 export const TREE = new Set(['capitulo', 'pagina', 'ficha', 'pratica'])
 const lookOf = (n: SpiritNode) => n.look as SheetLook
-export const colorOf = (n: SpiritNode) => n.color ?? bookInfo(n.book)?.c1 ?? SPIRIT_COLOR
+export const colorOf = (n: SpiritNode) => n.color ?? (bookInfo(n.book) ?? DECK_BOOKS[n.book as 'taro'])?.c1 ?? SPIRIT_COLOR
 const SABA_ICON: Record<string, string> = { Samhain: '🎃', Yule: '🌲', Imbolc: '🕯️', Ostara: '🌷', Beltane: '🔥', Litha: '☀️', Lughnasadh: '🌾', Mabon: '🍂' }
 export const iconOf = (n: SpiritNode) => n.icon || SABA_ICON[(n.builtinKey ?? '').replace(/^.*saba:/, '')] || ((n.kind === 'celebracao' || /:esba:/.test(n.builtinKey ?? '')) && '🌕') || symbolFor(n.title).replace('🔖', '🪶')
 /** A capa da folha: a que ela pôs, a foto que já tinha ou nenhuma (`null`). `undefined` = o desenho na cor da folha. */
-const coverOf = (n: SpiritNode) => (lookOf(n).cover !== undefined ? lookOf(n).cover : (n.image ?? undefined))
+const coverOf = (n: SpiritNode) => (n.kind === 'carta' && lookOf(n).cover === undefined ? undefined : lookOf(n).cover !== undefined ? lookOf(n).cover : (n.image ?? undefined))
 const cardOf = (n: SpiritNode) => lookOf(n).card ?? coverOf(n) ?? undefined
 
 const GRADS = ['linear-gradient(115deg,#51356f,#a35d86 55%,#e6b7a5)', 'linear-gradient(120deg,#1f4a55,#5c9a92)', 'linear-gradient(120deg,#2d3f73,#8fa6d6)', 'linear-gradient(120deg,#6d3a4c,#d9a0a9)', 'linear-gradient(120deg,#3a4a2f,#a9bf8c)', 'linear-gradient(120deg,#2b1c46,#7c5cb0)']
@@ -41,7 +41,8 @@ const EMOJIS = ['🌙', '☀️', '✨', '🔮', '🕯️', '🔥', '💧', '�
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0)
 
 function CoverArt({ v, n, y = 50 }: { v: string | undefined; n: SpiritNode; y?: number }) {
-  const auto = n.kind === 'celebracao' || sceneOf(n) ? <Scene n={n} /> : <i className={`cov-auto is-${hash(n.id) % 4}`} />
+  const deck = n.kind === 'carta' ? (n.book === 'taro' ? 'taro' : 'cigano') : n.kind === 'metodo' ? (n.book === 'taro' ? 'tiragens' : 'tiragens-verde') : null
+  const auto = deck ? <img src={`/cenas/blocos/${deck}.svg`} alt="" loading="lazy" decoding="async" /> : n.kind === 'celebracao' || sceneOf(n) ? <Scene n={n} /> : <i className={`cov-auto is-${hash(n.id) % 4}`} />
   const g = v?.match(/^g(\d)$/)
   const s = v?.match(/^s:([a-z-]+)$/)
   return (
@@ -178,7 +179,7 @@ function Appearance({ n, tab, onTab, actions }: { n: SpiritNode; tab: Tab | null
 
 /* ---------- O alto da folha ---------- */
 
-export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, onLinks, onFields, children }: { onLinks?: () => void; onFields?: () => void; n: SpiritNode; actions: SpiritActions; onEdit: () => void; onGone: () => void; onOpen: (n: SpiritNode) => void; onVersions?: () => void; children?: ReactNode }) {
+export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, onLinks, onFields, alone, children }: { /** sem folhas dentro: as tiragens */ alone?: boolean; onLinks?: () => void; onFields?: () => void; n: SpiritNode; actions: SpiritActions; onEdit: () => void; onGone: () => void; onOpen: (n: SpiritNode) => void; onVersions?: () => void; children?: ReactNode }) {
   const [tab, setTab] = useState<Tab | null>(null)
   const cover = coverOf(n)
   const add = (kind: 'pagina' | 'capitulo') => onOpen({ ...n, id: actions.addInside(n, n.book, kind, kind === 'pagina' ? 'Nova folha' : 'Nova divisória', { templateId: null }), kind })
@@ -204,19 +205,23 @@ export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, onLi
           <Menu label={`Mais opções de ${n.title}`} trigger={<button type="button" className="icon-btn icon-btn-sm" aria-label={`Mais opções de ${n.title}`} title="Mais opções"><MoreHorizontal aria-hidden /></button>}>
             {(close) => (
               <>
-                <button type="button" onClick={() => (close(), onEdit())}>
-                  Editar e mudar de lugar
-                </button>
-                <button type="button" onClick={() => (close(), add('pagina'))}>
-                  Nova folha aqui dentro
-                </button>
-                <button type="button" onClick={() => (close(), add('capitulo'))}>
-                  Nova divisória aqui dentro
-                </button>
-                {n.kind !== 'capitulo' && (
-                  <button type="button" onClick={() => (close(), onOpen({ ...n, id: actions.duplicate(n) }))}>
-                    Duplicar
-                  </button>
+                {!alone && (
+                  <>
+                    <button type="button" onClick={() => (close(), onEdit())}>
+                      Editar e mudar de lugar
+                    </button>
+                    <button type="button" onClick={() => (close(), add('pagina'))}>
+                      Nova folha aqui dentro
+                    </button>
+                    <button type="button" onClick={() => (close(), add('capitulo'))}>
+                      Nova divisória aqui dentro
+                    </button>
+                    {n.kind !== 'capitulo' && (
+                      <button type="button" onClick={() => (close(), onOpen({ ...n, id: actions.duplicate(n) }))}>
+                        Duplicar
+                      </button>
+                    )}
+                  </>
                 )}
                 {onLinks && (
                   <button type="button" onClick={() => (close(), onLinks())}>
@@ -233,7 +238,7 @@ export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, onLi
                     Versões anteriores
                   </button>
                 )}
-                <hr />
+                {!alone && <hr />}
                 <button type="button" className="is-danger" onClick={() => (close(), actions.removeTree(n), onGone())}>
                   Excluir
                 </button>
@@ -321,6 +326,8 @@ const FOLDERS: Record<string, string[]> = {
   'bruxaria-grimorio': ['#b05a3c', '#5b6fb8', '#4b4a7c', '#3f8a86', '#8a6a4f', '#b8486a', '#4c8a5f', '#7d5bb5'],
   'bruxaria-sombras': ['#4a2f7d', '#7a4a94', '#3d3f80', '#8a4a78', '#6350a0', '#2f4f78'],
   'pombagira-grimorio': ['#b23a56', '#8f2a48', '#c2586a', '#7c1d36', '#a0506a', '#9a3b2f'],
+  taro: ['#3f5296', '#5b4a9c', '#2f6a8c', '#7a4a94'],
+  cigano: ['#2f7a60', '#3f6a94', '#7a5a34', '#8a4a68'],
   'pombagira-sombras': ['#74142e', '#94304a', '#5a1a3a', '#8a2f2a', '#7a3a52', '#4a1426'],
 }
 const inBlocks = (n: SpiritNode) => {

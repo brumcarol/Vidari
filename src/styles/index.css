@@ -10745,7 +10745,7 @@ button.oitem:hover { box-shadow: inset 0 0 0 1.5px var(--c); }
 .dash-grid > .dash-cell.is-fit { content-visibility: visible; contain-intrinsic-size: none; padding-bottom: 1.35rem; }
 .dash-grid > .dash-cell > .hub-bare { flex: 1 1 auto; min-height: 0; padding: 0 !important; container: blk / inline-size; }
 .dash-grid > .dash-cell > .hub-blk.is-auto { overflow: visible; }
-.dash-grid > .dash-cell > .card.hub-blk.is-auto { flex: none; overflow: hidden; }
+.dash-grid > .dash-cell > .card.hub-blk.is-auto { flex: none; overflow: hidden; } .dash-grid > .dash-cell > .card.hub-blk.is-auto.is-even { flex: 1 1 auto; }
 .dash-grid.is-editing > .dash-cell > .hub-bare { outline: 1.5px dashed color-mix(in srgb, var(--v-brand) 45%, transparent); outline-offset: 3px; pointer-events: none; user-select: none; border-radius: 22px; }
 .hub-bare .hub-blk-h:not(.sr-only) { position: static; padding: 0 0 .55rem; background: none; font-size: calc(1.5rem * var(--dz, 1)); font-weight: 500; }
 .hub-bare .hub-blk-h::after { display: none; }
@@ -13725,3 +13725,25 @@ body:not(:has(.floating-candle)) .page-fabs.is-right { bottom: calc(18.8rem + en
 .au-like > span { display: inline-flex; align-items: center; border: 1px solid var(--v-line); border-radius: 99px; background: var(--v-surface); }
 .au-like > span button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.1rem; padding: 0 .4rem 0 .8rem; border: 0; border-radius: 99px; background: none; color: var(--v-ink); font: 600 .84rem var(--font-body); cursor: pointer; }
 .au-like > span button + button { padding: 0 .6rem 0 .2rem; color: var(--v-muted); } .au-like svg { width: .95rem; height: .95rem; }
+
+/* 29/12: a estante do Estoque de Espiritualidade, com ervas penduradas, noite no fundo e tábua escura */
+.shfs.is-witch .shf { position: relative; padding-top: 1.1rem; color: #f3ecff; --v-muted: #cbbde2; --v-brand: #d9c2ff; --v-ink: #f3ecff; --v-surface: #38285a; background: radial-gradient(70% 60% at 50% 8%, rgb(173 128 230 / .3), transparent), linear-gradient(170deg, #2b1c4a, #432b63 70%, #553763); }
+.shfs.is-witch .shf::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8; background-image: radial-gradient(circle at 12% 18%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 78% 12%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 48% 26%, #fff 0 .7px, transparent 1.3px), radial-gradient(circle at 92% 38%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 30% 8%, #fff 0 .8px, transparent 1.3px); }
+.shfs.is-witch .shf > * { position: relative; }
+.shfs.is-witch .shf > header { min-height: 3.1rem; padding-left: 2.9rem; align-items: center; }
+.shfs.is-witch .shf > header::before { content: ''; position: absolute; left: -.2rem; top: -1.1rem; width: 2.7rem; height: 4.4rem; background: url('/cenas/ramo.svg') top / contain no-repeat; transform-origin: 50% 0; }
+.shfs.is-witch .shf:nth-child(even) > header::before { background-image: url('/cenas/ramo-lavanda.svg'); }
+@media (prefers-reduced-motion: no-preference) { .shfs.is-witch .shf > header::before { animation: ramo 6s ease-in-out infinite; } .wv-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: chama 1.4s infinite; } }
+@keyframes ramo { 50% { transform: rotate(4deg); } }
+@keyframes chama { 50% { transform: scale(.88, 1.12); } }
+.shfs.is-witch .shf::after { height: .95rem; background: linear-gradient(#8a5d3f, #5b3826 55%, #3c2318); box-shadow: 0 -10px 18px -12px rgb(0 0 0 / .7); }
+.shfs.is-witch .shf-lvl { background: rgb(255 255 255 / .18); } .shfs.is-witch .shf small.is-low { color: #ffb3c4; }
+
+/* 29/12: Alimentação com as três colunas da mesma altura */
+.bls.is-even { columns: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .bls.is-even .bl { margin: 0; } .bls-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .bls-col > .bl { flex: 1 1 auto; }
+@media (max-width: 1023px) { .bls.is-even { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bls-col { grid-column: 1 / -1; } } @media (max-width: 639px) { .bls.is-even { grid-template-columns: minmax(0, 1fr); } }
+
+/* 29/12: sem o bloco atrás da tabela; só a tabela tem fundo */
+.nt.nt { background: none !important; border: 0 !important; box-shadow: none !important; }
+.shfs.is-witch .shf li button:not(.shf-it) { border-radius: 99px; background: rgb(255 255 255 / .16); color: #f7f0ff; border-color: transparent; } .shfs.is-witch .shf li button:not(.shf-it):hover { background: rgb(255 255 255 / .28); }
+@media (min-width: 768px) { .shfs.is-witch .shf:last-child:nth-child(odd) { grid-column: 1 / -1; } }

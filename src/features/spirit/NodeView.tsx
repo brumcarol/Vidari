@@ -19,8 +19,10 @@ import { LinksPanel } from '../links/LinksPanel'
 import { NoteEditor } from '../studies/NoteEditor'
 import { useNodeBlocks, type SpiritActions, type SpiritData } from './data'
 import { colorOf, Inside, OriginLinks, SheetHead } from './BookSheet'
+import { DeckLeaf } from './DeckLeaf'
 import { SheetProps } from './SheetProps'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
+import { CapLinksFor } from './CapLinksFor'
 import { AutoText, CatalogPick, FavHeart, FieldEditor, Glyph, Heading, Materials, NodePick, NodeRow, PHOTOS, recordText, Resources, StatePill } from './ui'
 
 const EMPTY: never[] = []
@@ -28,7 +30,11 @@ export type ViewProps = { n: SpiritNode; data: SpiritData; actions: SpiritAction
 
 /** Uma página, ficha, prática, carta, celebração… sempre o mesmo registro, com as partes que cada uma pede. */
 export function NodeView(props: ViewProps) {
-  return props.sheet ? <SheetView {...props} /> : <PlainView {...props} />
+  return (
+    <CapLinksFor data={props.data} book={props.n.book} id={props.n.id} onOpen={props.onOpen}>
+      {props.sheet ? <SheetView {...props} /> : <PlainView {...props} />}
+    </CapLinksFor>
+  )
 }
 
 function PlainView(props: ViewProps) {
@@ -141,6 +147,8 @@ function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: Vie
   const [draft, setDraft] = useState<RecordDraft | null>(null)
   const isPractice = n.kind === 'pratica'
   const loose = n.kind === 'duvida' || n.kind === 'fonte'
+  // as cartas e os tipos de tiragem abrem como folha, sem perguntas ligadas (29/12)
+  const inDeck = n.kind === 'carta' || n.kind === 'metodo'
   const rec = recordId ? data.records.find((r) => r.id === recordId) : undefined
   const done = isPractice ? data.records.filter((r) => r.nodeId === n.id).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')) : []
   // o que ela já tinha escrito na parte de estudo ou guardado em links continua na folha; vazio, não aparece
@@ -154,6 +162,7 @@ function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: Vie
         {isPractice && <PracticeStart n={n} onDraft={setDraft} />}
       </SheetHead>
       <div className="sh-body">
+        {inDeck && <DeckLeaf n={n} actions={actions} />}
         <Inside n={n} data={data} actions={actions} onOpen={onOpen}>
           <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
         </Inside>
@@ -166,7 +175,7 @@ function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: Vie
         )}
         {studied ? <Study key={`s-${n.id}`} n={n} data={data} actions={actions} /> : n.resources.length > 0 && <Resources value={n.resources} onChange={(resources) => actions.patch(n, { resources })} />}
         <Appears n={n} data={data} onRecord={onRecord} />
-        {!loose && <Asked n={n} data={data} onOpen={onOpen} />}
+        {!loose && !inDeck && <Asked n={n} data={data} onOpen={onOpen} />}
       </div>
       <Dialog open={side === 'ligacoes'} onOpenChange={(o) => !o && setSide(null)} title="Ligações" eyebrow={n.title} accent={SPIRIT_COLOR} side>
         <div className="sp-node">

@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowUpRight, BookOpen, ChevronDown, ImageUp, Layers, Plus, Trash2, WandSparkles, X } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronDown, Images, ImageUp, Layers, Plus, Table2, Trash2, WandSparkles, X } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import { Icon } from '@/design-system/icons/Icon'
@@ -12,6 +12,7 @@ import { todayISO } from '@/lib/format'
 import { moonDay } from '@/lib/moon'
 import { NotionTable, type NCol } from '../common/NotionTable'
 import { PageHeader } from '../common/PageHeader'
+import { ViewTabs } from '../common/PageViews'
 import { PillMenu } from '../common/PillMenu'
 import { SearchBox } from '../common/SearchBox'
 import { Photo } from '../explore/PhotoField'
@@ -24,7 +25,7 @@ import { AutoText, FavHeart, Loading, monthTitle, WRAP } from './ui'
 
 const TABS = [{ id: 'sonho', label: 'O sonho' }, { id: 'significado', label: 'Significado' }, { id: 'diz', label: 'O que ele me diz' }] as const
 type Tab = (typeof TABS)[number]['id']
-const VIEWS = [{ value: 'caderno', label: 'Caderno' }, { value: 'capas', label: 'Capas' }, { value: 'tabela', label: 'Tabela' }]
+const VIEWS = [{ id: 'caderno', label: 'Caderno', icon: BookOpen }, { id: 'capas', label: 'Capas', icon: Images }, { id: 'tabela', label: 'Tabela', icon: Table2 }]
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const day = (iso?: string | null) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/ de /g, ' ').replace('.', '') : 'sem data')
 const name = (r: SpiritRecord) => r.title || 'Sonho sem título'
@@ -58,7 +59,7 @@ export function DreamsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {all.length > 0 && (
             <>
-              <PillMenu label="Ver" value={view.value.view} onChange={(v) => view.save({ view: v })} options={VIEWS} />
+              <ViewTabs label="Jeito de ver os sonhos" options={VIEWS as never} enabled={VIEWS.map((v) => v.id)} value={view.value.view} onChange={(v) => view.save({ view: v })} />
               {pick('ano', 'Ano', same(uniq(all.map((r) => (r.date ?? '').slice(0, 4)).filter(Boolean)).reverse()))}
               {pick('mes', 'Mês', MONTHS.map((label, i) => ({ value: String(i + 1).padStart(2, '0'), label })).filter((m) => all.some((r) => (r.date ?? '').slice(5, 7) === m.value)))}
               {pick('sentimento', 'Sentimento', same(uniq(all.flatMap((r) => wordsOf(r, 'emocoes')))))}

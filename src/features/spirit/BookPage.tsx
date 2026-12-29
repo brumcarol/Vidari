@@ -6,9 +6,9 @@ import '@fontsource/cormorant-garamond/500.css'
 import '@fontsource/cormorant-garamond/600.css'
 import { Button, ColorField, Dialog, Segmented, TextArea, TextField } from '@/design-system/components'
 import { isGalleryIcon } from '@/data/iconGallery'
-import type { SpiritBook, SpiritNode } from '@/domain/entities'
-import { bookInfo, type BookInfo } from '@/domain/spirit-catalog'
-import { KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
+import type { SpiritBook, SpiritNode, SpiritRecord } from '@/domain/entities'
+import { bookInfo, DECK_BOOKS, type BookInfo, type DeckBookInfo } from '@/domain/spirit-catalog'
+import { AREA_NAME, inDeckBook, KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
 import { CropButton } from '../common/CropButton'
@@ -20,6 +20,8 @@ import { BookCover, bookVars, lookOf, type Look } from './BookCover'
 import { colorOf, iconOf, Inside, LeafCards, LeafList, SheetHead, TREE } from './BookSheet'
 import { SheetProps } from './SheetProps'
 import { FieldsSetup, NodeDialog, NodeView, SheetText } from './NodeView'
+import { newReading, ReadingLeaves, ReadingSheet, readingsOf } from './ReadingSheet'
+import { CapLinksFor } from './CapLinksFor'
 import { AutoText, FavHeart, Glyph, Heading, Loading, NodeRow, PHOTOS } from './ui'
 
 
@@ -28,6 +30,19 @@ export const WitchShadows = () => <BookPage book="bruxaria-sombras" />
 export const PombagiraGrimoire = () => <BookPage book="pombagira-grimorio" />
 export const PombagiraShadows = () => <BookPage book="pombagira-sombras" />
 
+export const TarotShadows = () => <BookPage book="taro" />
+export const GypsyShadows = () => <BookPage book="cigano" />
+
+type AnyBook = BookInfo | DeckBookInfo
+/** Os Livros das Sombras dos baralhos usam a mesma página: só entra o que é do livro, e não as cartas (29/12). */
+function useBook(book: SpiritBook) {
+  const all = useSpirit()
+  const data = useMemo(() => (book === 'taro' || book === 'cigano' ? { ...all, nodes: all.nodes.filter((n) => n.book !== book || inDeckBook(n)), kids: new Map(all.kids).set(`raiz:${book}`, (all.kids.get(`raiz:${book}`) ?? []).filter(inDeckBook)) } : all), [all, book])
+  const base = useSpiritActions(data)
+  const actions: SpiritActions = book === 'taro' || book === 'cigano' ? { ...base, addInside: (p, b, k, t, more = {}) => base.addInside(p, b, k, t, { ...more, meta: { ...more.meta, sombras: true } }) } : base
+  return { data, actions }
+}
+
 type Section = 'favoritos' | 'configuracoes'
 const SECTIONS: { id: Section; label: string; icon: typeof Heart }[] = [
   { id: 'favoritos', label: 'Favoritos', icon: Heart },
@@ -35,9 +50,9 @@ const SECTIONS: { id: Section; label: string; icon: typeof Heart }[] = [
 ]
 
 function BookPage({ book }: { book: SpiritBook }) {
-  const info = bookInfo(book)!
-  const data = useSpirit()
-  const actions = useSpiritActions(data)
+  const deck = book === 'taro' || book === 'cigano' ? book : null
+  const info: AnyBook = deck ? DECK_BOOKS[deck] : bookInfo(book)!
+  const { data, actions } = useBook(book)
   const [search, go] = useSpiritSearch()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
@@ -46,14 +61,18 @@ function BookPage({ book }: { book: SpiritBook }) {
   const finder = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
   const cover = data.of('livro', book)[0]
-  const area = info.area === 'bruxaria' ? 'Bruxaria' : 'Pombagira'
+  const area = AREA_NAME[info.area]!
+  const home = `${SPIRIT_ROOT}/${deck === 'cigano' ? 'baralho-cigano' : info.area}`
+  const reading = deck && search.r ? data.records.find((r) => r.id === search.r && r.kind === 'tiragem') : undefined
+  const openReading = (id: string) => (setMenu(false), setQ(''), go({ r: id }), window.scrollTo({ top: 0 }))
+  const addReading = () => deck && openReading(actions.addRecord(newReading(deck)))
   const look = lookOf(cover)
   const cur = search.p ? data.byId.get(search.p) : undefined
   const open = (n: SpiritNode) => {
     setMenu(false)
     setQ('')
     if (n.kind === 'livro' && n.book === book) return go({})
-    if (n.book === book) return (go({ p: n.id }), window.scrollTo({ top: 0 }))
+    if (n.book === book && (!deck || inDeckBook(n))) return (go({ p: n.id }), window.scrollTo({ top: 0 }))
     void navigate(nodeRoute(n) as never)
   }
   const section = (v?: string) => (setMenu(false), setQ(''), go(v ? { v } : {}))
@@ -67,7 +86,7 @@ function BookPage({ book }: { book: SpiritBook }) {
       <aside className={cn('sb-side', menu && 'is-open')} aria-label={`Menu de ${cover.title}`}>
         <nav className="sb-mini" aria-label={`Menu encolhido de ${cover.title}`}>
           <MiniBtn label="Abrir o menu do livro" onClick={() => small.save({ mini: false })}><PanelLeftOpen aria-hidden /></MiniBtn>
-          <Link to={`${SPIRIT_ROOT}/${info.area}` as never} aria-label={`Voltar para ${area}`} title={`Voltar para ${area}`}>
+          <Link to={home as never} aria-label={`Voltar para ${area}`} title={`Voltar para ${area}`}>
             <ArrowLeft aria-hidden />
           </Link>
           <button type="button" className="is-cover" aria-label={`Abrir a capa de ${cover.title}`} title="Capa e sumário" onClick={() => section()}>
@@ -83,7 +102,7 @@ function BookPage({ book }: { book: SpiritBook }) {
           ))}
         </nav>
         <div className="sb-side-top">
-          <Link to={`${SPIRIT_ROOT}/${info.area}` as never} className="sb-back">
+          <Link to={home as never} className="sb-back">
             <ArrowLeft aria-hidden /> {area}
           </Link>
           <button type="button" className="sb-shrink" aria-label="Encolher o menu do livro" title="Encolher o menu" onClick={() => small.save({ mini: true })}>
@@ -113,11 +132,33 @@ function BookPage({ book }: { book: SpiritBook }) {
             </button>
           ))}
         </nav>
+        {deck && (
+          <Button size="sm" className="sb-newread" onClick={addReading}>
+            <Plus aria-hidden /> Tiragem
+          </Button>
+        )}
         <Tree book={book} data={data} actions={actions} current={cur?.id} onOpen={open} />
       </aside>
       <div className="sb-page">
         {q.trim() ? (
-          <Results q={q} book={book} data={data} onOpen={open} />
+          <Results q={q} book={book} data={data} onOpen={open}>
+            {deck && readingsOf(data, deck, q).length > 0 && <ReadingLeaves label="Tiragens" recs={readingsOf(data, deck, q)} data={data} onOpen={openReading} />}
+          </Results>
+        ) : deck && reading ? (
+          <CapLinksFor data={data} book={book} onOpen={open}>
+            <nav className="sb-crumbs" aria-label="Onde você está no livro">
+              <button type="button" onClick={() => section()}>
+                Sumário
+              </button>
+              <span>
+                <ChevronRight aria-hidden />
+                <button type="button" onClick={() => { const t = data.byKey.get(`${book}:sombras:tiragens`); return t ? open(t) : section() }}>
+                  Tiragens
+                </button>
+              </span>
+            </nav>
+            <ReadingSheet key={reading.id} r={reading} deck={deck} data={data} actions={actions} onOpen={open} onGone={() => section()} onTurn={openReading} />
+          </CapLinksFor>
         ) : cur && cur.book === book ? (
           <>
             <nav className="sb-crumbs" aria-label="Onde você está no livro">
@@ -133,7 +174,7 @@ function BookPage({ book }: { book: SpiritBook }) {
                 </span>
               ))}
             </nav>
-            {cur.kind === 'capitulo' ? <Chapter key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => section()} /> : <NodeView sheet key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => (cur.parentId && data.byId.has(cur.parentId) ? go({ p: cur.parentId }) : section())} recordId={search.r} onRecord={(r) => go({ p: cur.id, ...(r ? { r } : {}) }, true)} />}
+            {cur.kind === 'capitulo' ? <CapLinksFor data={data} book={book} id={cur.id} onOpen={open}><Chapter key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => section()} readings={deck && cur.meta.tiragens === true ? <ReadingLeaves label="Tiragens" recs={readingsOf(data, deck)} data={data} onOpen={openReading} onNew={addReading} /> : null} /></CapLinksFor> : <NodeView sheet key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => (cur.parentId && data.byId.has(cur.parentId) ? go({ p: cur.parentId }) : section())} recordId={search.r} onRecord={(r) => go({ p: cur.id, ...(r ? { r } : {}) }, true)} />}
             <Turn n={cur} book={book} data={data} onOpen={open} />
           </>
         ) : search.p ? (
@@ -143,7 +184,7 @@ function BookPage({ book }: { book: SpiritBook }) {
         ) : search.v === 'configuracoes' ? (
           <BookSettings info={info} cover={cover} data={data} actions={actions} />
         ) : (
-          <Opening info={info} cover={cover} data={data} actions={actions} onOpen={open} onSettings={() => section('configuracoes')} />
+          <Opening info={info} cover={cover} data={data} actions={actions} onOpen={open} onSettings={() => section('configuracoes')} readings={deck ? readingsOf(data, deck) : undefined} onReading={openReading} />
         )}
       </div>
     </div>
@@ -318,7 +359,7 @@ function RowMenu({ n, shadows, onNew, onRename, onStep, onDelete }: { n: SpiritN
 
 /* ---------- Capa e sumário ---------- */
 
-function Opening({ info, cover, data, actions, onOpen, onSettings }: { info: BookInfo; cover: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onSettings: () => void }) {
+function Opening({ info, cover, data, actions, onOpen, onSettings, readings, onReading }: { /** nos baralhos, as tiragens entram no sumário */ readings?: SpiritRecord[]; onReading: (id: string) => void; info: AnyBook; cover: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onSettings: () => void }) {
   const [edit, setEdit] = useState<string | null>(null)
   const inTree = (id: string) => (data.kids.get(id) ?? []).filter((n) => TREE.has(n.kind))
   const chapters = inTree(`raiz:${info.book}`)
@@ -353,6 +394,8 @@ function Opening({ info, cover, data, actions, onOpen, onSettings }: { info: Boo
         <ol className="sb-toc">
           {chapters.map((c) => {
             const topics = inTree(c.id)
+            const recs = c.meta.tiragens === true ? (readings ?? []) : []
+            const total = topics.length + recs.length
             return (
               <li key={c.id}>
                 <div className="sb-toc-ch">
@@ -361,11 +404,25 @@ function Opening({ info, cover, data, actions, onOpen, onSettings }: { info: Boo
                     <b>{c.title}</b>
                     <i aria-hidden />
                     <small>
-                      {topics.length} {topics.length === 1 ? 'tópico' : 'tópicos'}
+                      {recs.length ? `${total} ${total === 1 ? 'tiragem' : 'tiragens'}` : `${total} ${total === 1 ? 'tópico' : 'tópicos'}`}
                     </small>
                   </button>
                   {pen(c)}
                 </div>
+                {recs.length > 0 && (
+                  <ul aria-label="Últimas tiragens">
+                    {recs.slice(0, 12).map((r) => (
+                      <li key={r.id}>
+                        <div className="sb-toc-ch">
+                          <button type="button" className="sb-toc-go" onClick={() => onReading(r.id)}>
+                            <Glyph name="🔮" />
+                            <span>{r.title || 'Tiragem'}</span>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {topics.length > 0 && (
                   <ul aria-label={`Tópicos de ${c.title}`}>
                     {topics.map((t) => {
@@ -439,7 +496,7 @@ function Turn({ n, book, data, onOpen }: { n: SpiritNode; book: SpiritBook; data
 /* ---------- Capítulo ---------- */
 
 /** Um capítulo ou divisória: a mesma folha das outras, com as divisórias e as folhas de dentro embaixo do texto. */
-function Chapter({ n, data, actions, onOpen, onGone }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void }) {
+function Chapter({ n, data, actions, onOpen, onGone, readings }: { /** as tiragens, no capítulo delas */ readings?: ReactNode; n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void }) {
   const [editing, setEditing] = useState(false)
   const kids = (data.kids.get(n.id) ?? []).filter((x) => TREE.has(x.kind))
   return (
@@ -451,6 +508,7 @@ function Chapter({ n, data, actions, onOpen, onGone }: { n: SpiritNode; data: Sp
       <div className="sh-body">
         <Inside n={n} data={data} actions={actions} onOpen={onOpen} always={n.meta.shows !== 'taro' && n.meta.shows !== 'cigano'}>
           <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
+          {readings}
           <Mirror n={n} data={data} onOpen={onOpen} />
           {n.meta.byProperty === true && <ByProperty n={n} kids={kids} props={data.of('propriedade')} data={data} onOpen={onOpen} onAdd={(p) => onOpen({ ...n, id: actions.addInside(n, n.book, 'pratica', `Nova prática de ${p.title}`, { propertyIds: [p.id] }), kind: 'pratica' })} />}
         </Inside>
@@ -514,7 +572,7 @@ function Mirror({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpen: 
 
 /* ---------- Busca e favoritos ---------- */
 
-function Results({ q, book, data, onOpen }: { q: string; book: SpiritBook; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
+function Results({ q, book, data, onOpen, children }: { children?: ReactNode; q: string; book: SpiritBook; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
   const found = data.nodes.filter((n) => n.book === book && n.kind !== 'livro' && n.kind !== 'modelo' && matchesQuery(`${nodeText(n)} ${n.propertyIds.map((p) => data.byId.get(p)?.title ?? '').join(' ')} ${data.byId.get(n.typeId ?? '')?.title ?? ''}`, q))
   const inTitle = found.filter((n) => matchesQuery(n.title, q))
   const inText = found.filter((n) => !inTitle.includes(n))
@@ -530,7 +588,8 @@ function Results({ q, book, data, onOpen }: { q: string; book: SpiritBook; data:
             </div>
           ),
       )}
-      {!found.length && <p className="text-muted">Nada com “{q}” neste livro.</p>}
+      {children}
+      {!found.length && !children && <p className="text-muted">Nada com “{q}” neste livro.</p>}
     </section>
   )
 }
@@ -550,7 +609,7 @@ function Favorites({ book, data, actions, onOpen }: { book: SpiritBook; data: Sp
 
 const PAPERS = [{ hex: '#ffffff', name: 'Branco' }, { hex: '#f7f2e6', name: 'Pergaminho' }, { hex: '#fbf1ec', name: 'Rosado' }, { hex: '#f3eee9', name: 'Linho' }, { hex: '#eef1ea', name: 'Sálvia' }, { hex: '#fbfaf7', name: 'Claro' }]
 
-function BookSettings({ info, cover, data, actions }: { info: BookInfo; cover: SpiritNode; data: SpiritData; actions: SpiritActions }) {
+function BookSettings({ info, cover, data, actions }: { info: AnyBook; cover: SpiritNode; data: SpiritData; actions: SpiritActions }) {
   const look = lookOf(cover)
   const set = (p: Partial<Look>) => actions.patch(cover, { look: { ...cover.look, ...p } })
   const [model, setModel] = useState<string | null>(null)

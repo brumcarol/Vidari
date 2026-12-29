@@ -13,6 +13,7 @@ import { ViewTabs } from '../common/PageViews'
 import { PillMenu } from '../common/PillMenu'
 import { BinderPager, SwapImage } from './Binder'
 import { BookLinks, CelebrationSheet, dayOf, kindOf, leftFor, TABS, type SheetTab } from './CelebrationSheet'
+import { CapLinksFor } from './CapLinksFor'
 import { useSpirit, useSpiritActions, useSpiritSearch } from './data'
 import { NodeView } from './NodeView'
 import { Scene } from './scenes'
@@ -97,6 +98,7 @@ export function YearPage() {
               <NodeView key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => go(base)} recordId={search.r} onRecord={(r) => go({ ...base, p: cur.id, v: 'pagina', ...(r ? { r } : {}) })} />
             </div>
           ) : (
+            <CapLinksFor data={data} book="bruxaria-grimorio" id={cur.id} onOpen={(n) => void navigate(nodeRoute(n) as never)}>
             <CelebrationSheet
               n={cur}
               year={curYear}
@@ -109,6 +111,7 @@ export function YearPage() {
               onFull={() => (go({ ...base, p: cur.id, v: 'pagina' }), top())}
               foot={<BinderPager i={i} total={all.length} onGo={(k) => open(all[k]!.node, search.ano ? search.ano : all[k]!.year)} />}
             />
+            </CapLinksFor>
           )}
         </div>
       </>

@@ -13,9 +13,9 @@ const named = (t: string, book?: string) => nodes.find((n) => n.title === t && (
 const blocks = spiritRoutineSeed('x').map((b) => ({ ...b, createdAt: '', updatedAt: '' })) as RoutineBlock[]
 
 describe('Espiritualidade: estrutura inicial', () => {
-  it('tem os 4 livros, 78 cartas do Tarô, 36 do Baralho Cigano, 8 Sabás, 12 Esbás, 16 propriedades e 10 tipos', () => {
+  it('tem os 4 livros e os 2 dos baralhos, 78 cartas do Tarô, 36 do Baralho Cigano, 8 Sabás, 12 Esbás, 16 propriedades e 10 tipos', () => {
     const count = (f: (n: SpiritNode) => boolean) => nodes.filter(f).length
-    expect(count((n) => n.kind === 'livro')).toBe(4)
+    expect(count((n) => n.kind === 'livro')).toBe(6)
     expect(count((n) => n.book === 'taro' && n.kind === 'carta')).toBe(78)
     expect(count((n) => n.book === 'cigano' && n.kind === 'carta')).toBe(36)
     expect(count((n) => n.meta.group === 'saba')).toBe(8)

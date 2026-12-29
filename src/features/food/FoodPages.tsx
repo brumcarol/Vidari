@@ -9,7 +9,7 @@ import { ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOp
 import { Button, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
-import { Block, Blocks, Line } from '../common/Blocks'
+import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
 import { addDays, consolidate, dishAsRecipe, isRecipe, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
@@ -23,6 +23,7 @@ import { FoodItemPage } from './ItemPage'
 import { RecipePage } from './RecipePage'
 import { makeNow, RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
 import { Dish, RecipeCover, stockLook, StockShape } from './Shapes'
+import { witchLook } from './WitchVessels'
 import { Shelf, ShelfItem, ShelfRow } from '../common/Shelf'
 import { CountChips } from '../common/Toolbar'
 import { SearchBox } from '../common/SearchBox'
@@ -38,7 +39,7 @@ const wd = (iso: string) => WD[new Date(`${iso}T12:00:00`).getDay()]!
 /** Alimentação (Saúde/Corpo) e as subpáginas: a mesma página escolhe a parte pelo endereço. */
 export function FoodPage() {
   const path = useRouterState({ select: (s) => s.location.pathname })
-  const key = path.endsWith('/refeicoes') ? 'alimentacao-refeicoes' : path.endsWith('/receitas') ? 'alimentacao-receitas' : path.endsWith('/biblioteca') ? 'alimentacao-biblioteca' : path === '/casa/estoque' ? 'casa-estoque' : path.endsWith('/estoque') ? 'alimentacao-estoque' : path.endsWith('/mercado') ? 'alimentacao-mercado' : 'alimentacao'
+  const key = path.endsWith('/refeicoes') ? 'alimentacao-refeicoes' : path.endsWith('/receitas') ? 'alimentacao-receitas' : path.endsWith('/biblioteca') ? 'alimentacao-biblioteca' : path === '/casa/estoque' ? 'casa-estoque' : path === '/pilares/espiritualidade/estoque' ? 'estoque-espiritual' : path.endsWith('/estoque') ? 'alimentacao-estoque' : path.endsWith('/mercado') ? 'alimentacao-mercado' : 'alimentacao'
   const page = pageByKey(key)!
   const search = useSearch({ strict: false }) as FoodSearch
   const navigate = useNavigate()
@@ -59,8 +60,8 @@ export function FoodPage() {
           <RecipesView food={food} onOpen={open} />
         ) : key === 'alimentacao-biblioteca' ? (
           <Library food={food} onOpen={open} />
-        ) : key === 'alimentacao-estoque' || key === 'casa-estoque' ? (
-          <StockView food={food} scope="tudo" onOpen={open} />
+        ) : key === 'alimentacao-estoque' || key === 'casa-estoque' || key === 'estoque-espiritual' ? (
+          <StockView food={food} scope={key === 'estoque-espiritual' ? 'bruxaria' : 'tudo'} onOpen={open} />
         ) : key === 'alimentacao-mercado' ? (
           <MarketView food={food} scope="alimentacao" listId={search.lista} onList={(id) => void navigate({ to: path as never, search: (id ? { lista: id } : {}) as never })} onOpen={open} />
         ) : (
@@ -364,7 +365,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
     const it = food.byId.get(n.itemId)
     return it?.stock != null && it.stock < n.need
   })
-  const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !food.marketCatOf(i.marketCat)?.group?.startsWith('casa') && ['acabando', 'acabou'].includes(stockState(i)))
+  const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !['casa', 'bruxaria'].includes(food.marketCatOf(i.marketCat)?.group ?? '') && ['acabando', 'acabou'].includes(stockState(i)))
   const toGet = food.shop.filter((s) => s.kind === 'mercado' && food.isFood(s) && s.status !== 'comprado' && s.status !== 'cancelado')
   const pending = toGet.length
   const cost = toGet.reduce((n, s) => n + (s.priceEst ?? 0), 0)
@@ -385,7 +386,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
           'alimentacao-mercado': `${pending} para comprar`,
         }}
       />
-      <Blocks>
+      <div className="bls is-even">
         <Block icon={Utensils} color="#a8760f" title="Hoje" label="Cardápio de hoje" note={td.length ? `${td.filter((m) => m.done).length} de ${td.length}` : undefined}>
           <DayMenu food={food} day={today} onOpen={onOpen} label="Hoje" />
           {missing.length > 0 && (
@@ -405,6 +406,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
         <Block icon={CalendarDays} color="#6b4c9a" title="Amanhã" note={dm(tomorrow)}>
           <DayMenu food={food} day={tomorrow} onOpen={onOpen} label="Amanhã" />
         </Block>
+        <div className="bls-col">
         <Block icon={PackageOpen} color="#805a43" title="Acabando" label="Acabando em casa" note={low.length || undefined}>
           {low.length ? (
             low.slice(0, 6).map((i) => (
@@ -456,7 +458,8 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
             </button>
           )}
         </Block>
-      </Blocks>
+        </div>
+      </div>
       <MealHabitPick food={food} />
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'dias', from: today, to: tomorrow }} />
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
@@ -669,7 +672,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : it.category === cat)
   // as receitas completas têm a página delas (23/12)
   // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
-  const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || (food.stockCatOf(it)?.group ?? 'casa') !== 'casa'))
+  const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria')
   const libCats = food.foodCats.filter((c) => c.id !== 'receitas')
   const shown = lib.filter((it) => inCat(it) && (!q || fold(`${it.name} ${it.description ?? ''}`).includes(fold(q))))
   const cur = food.foodCats.find((c) => c.id === cat)
@@ -997,22 +1000,24 @@ function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => void; o
 
 const STOCK_VIEWS: ViewOption[] = [{ id: 'cards', label: 'Prateleiras' }, { id: 'table', label: 'Tabela' }, { id: 'list', label: 'Lista' }]
 /** As categorias do estoque e do mercado: nome, desenho e se é comida ou coisa da casa. Vale também na hora de comprar. */
-function MarketCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) {
+function MarketCatsDialog({ food, witch, onClose }: { food: Food; /** só as do Estoque de Espiritualidade */ witch?: boolean; onClose: () => void }) {
   const [list, setList] = useState(food.marketCats)
   const upd = (id: string, p: Partial<(typeof list)[number]>) => setList((l) => l.map((c) => (c.id === id ? { ...c, ...p } : c)))
   return (
     <Dialog side open onOpenChange={(o) => !o && onClose()} title="Editar categorias">
       <div className="flex flex-col gap-4">
-        {([['casa', 'Geral da casa'], ['alimentacao', 'Alimentos']] as const).map(([group, title]) => (
+        {(witch ? ([['bruxaria', 'Espiritualidade']] as const) : ([['casa', 'Geral da casa'], ['alimentacao', 'Alimentos']] as const)).map(([group, title]) => (
           <section key={group} className="mkc" aria-label={title}>
             <h3>{title}</h3>
             {list.filter((c) => c.group === group).map((c) => (
               <div key={c.id}>
                 <input className="is-emoji" aria-label={`Desenho de ${c.label}`} value={c.emoji} maxLength={8} onChange={(e) => upd(c.id, { emoji: e.target.value })} />
                 <input aria-label={`Nome da categoria ${c.label}`} value={c.label} maxLength={60} onChange={(e) => upd(c.id, { label: e.target.value })} />
-                <button type="button" className="chip" onClick={() => upd(c.id, { group: group === 'casa' ? 'alimentacao' : 'casa' })}>
-                  {group === 'casa' ? 'pôr em Alimentos' : 'pôr em Geral'}
-                </button>
+                {!witch && (
+                  <button type="button" className="chip" onClick={() => upd(c.id, { group: group === 'casa' ? 'alimentacao' : 'casa' })}>
+                    {group === 'casa' ? 'pôr em Alimentos' : 'pôr em Geral'}
+                  </button>
+                )}
                 <button type="button" className="icon-btn icon-btn-sm" aria-label={`Tirar ${c.label}`} title="Tirar (os produtos ficam sem categoria)" onClick={() => setList((l) => l.filter((x) => x.id !== c.id))}>
                   ×
                 </button>
@@ -1034,11 +1039,12 @@ function MarketCatsDialog({ food, onClose }: { food: Food; onClose: () => void }
   )
 }
 
-export function StockView({ food, scope, onOpen }: { food: Food; scope: 'alimentacao' | 'casa' | 'tudo'; onOpen: (id: string) => void }) {
+export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxaria' | 'tudo'; onOpen: (id: string) => void }) {
+  const witch = scope === 'bruxaria'
   const [adding, setAdding] = useState(false)
   const [ideas, setIdeas] = useState(false)
   const [cats, setCats] = useState(false)
-  const views = usePageViews('comida-estoque', 'food', STOCK_VIEWS, ['cards', 'table', 'list'])
+  const views = usePageViews(witch ? 'bruxaria-estoque' : 'comida-estoque', 'food', STOCK_VIEWS, ['cards', 'table', 'list'])
   const [picked, setPicked] = useState<ViewOption['id'] | null>(null)
   const view = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'cards')
   const [q, setQ] = useState('')
@@ -1046,7 +1052,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   const rows = food.items.filter((it) => {
     if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
     const g = food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
-    return (scope === 'tudo' || g === scope) && fold(`${it.name} ${it.brand ?? ''}`).includes(fold(q))
+    return (g === 'bruxaria') === witch && fold(`${it.name} ${it.brand ?? ''}`).includes(fold(q))
   })
   const low = rows.filter((i) => ['acabando', 'acabou'].includes(stockState(i)))
   const restock = rows.filter((i) => restockQty(i) > 0)
@@ -1063,7 +1069,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
   const shown = shelves.map(([l, x]) => [l, where === '!' ? x.filter((i) => low.includes(i)) : x] as const).filter(([l, x]) => x.length && (!where || where === '!' || l === where))
   const lookOf = (it: FoodItem) => {
     const st = stockState(it)
-    return { name: it.name, photo: it.photo, ...stockLook(it), sub: it.stock == null ? 'sem controle' : st === 'acabou' ? 'acabou' : fmtQty(it.stock, it.unit), low: st === 'acabando' || st === 'acabou', onOpen: () => onOpen(it.id) }
+    return { name: it.name, photo: it.photo, ...(witch ? witchLook(it) : stockLook(it)), sub: it.stock == null ? 'sem controle' : st === 'acabou' ? 'acabou' : fmtQty(it.stock, it.unit), low: st === 'acabando' || st === 'acabou', onOpen: () => onOpen(it.id) }
   }
   const columns: NCol<FoodItem>[] = [
     { key: 'name', label: 'Produto', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
@@ -1102,7 +1108,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
         <span className="ml-auto flex flex-wrap items-center gap-2">
         <SearchBox className="tb-search" label="Buscar no estoque" value={q} onChange={setQ} />
         <ViewsMenu pageLabel="Estoque" options={STOCK_VIEWS} enabled={views.enabled} onToggle={views.toggle} onMove={views.move} />
-        {scope !== 'casa' && <StockIdeasButton onClick={() => setIdeas(true)} />}
+        {!witch && <StockIdeasButton onClick={() => setIdeas(true)} />}
         {restock.length > 0 && (
           <Button variant="secondary" onClick={() => food.addToMarket(restock.map((i) => ({ itemId: i.id, unit: i.unit ?? null, need: 0, buy: restockQty(i), sources: [{ t: 'estoque', id: i.id, label: 'reposição do mínimo' }] })), null)}>
             <ShoppingBasket aria-hidden className="h-4 w-4" /> Pôr o que acaba nas Compras{est > 0 ? ` (${fmtMoney(est)})` : ''}
@@ -1121,7 +1127,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
               <Settings2 aria-hidden />
             </button>
           </div>
-          <div className={cn('shfs', where && where !== '!' && 'is-one')}>
+          <div className={cn('shfs', witch && 'is-witch', where && where !== '!' && 'is-one')}>
             {shown.map(([l, list]) => (
               <Shelf key={l} title={l} count={list.length} open={where === l} onOpen={() => setWhere(where === l ? '' : l)}>
                 {list.map((it) => (
@@ -1132,7 +1138,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
               </Shelf>
             ))}
           </div>
-          {!rows.length && <p className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</p>}
+          {!rows.length && <p className="fd-empty">{witch ? 'Nada no estoque ainda. Toque em + Produto para guardar ervas, incensos, velas e cristais.' : 'Nenhum produto no estoque ainda. Toque em + Produto.'}</p>}
         </>
       )}
       {view === 'list' && (
@@ -1149,10 +1155,10 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'aliment
         </GroupList>
       )}
       {view === 'list' && !rows.length && <p className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</p>}
-      {cats && <MarketCatsDialog food={food} onClose={() => setCats(false)} />}
+      {cats && <MarketCatsDialog food={food} witch={witch} onClose={() => setCats(false)} />}
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
       {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}
-      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: scope === 'casa' ? 'produto' : 'ingrediente', ...(where && where !== '!' ? { location: where } : {}) }} />
+      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={witch ? { kind: 'produto', marketCat: food.marketCats.find((c) => c.label === where)?.id ?? food.marketCats.find((c) => c.group === 'bruxaria')!.id } : { kind: 'ingrediente', ...(where && where !== '!' ? { location: where } : {}) }} />
     </>
   )
 }

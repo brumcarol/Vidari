@@ -3,8 +3,9 @@ import { ChevronLeft, ChevronRight, ImageUp, Plus, RotateCcw, X } from 'lucide-r
 import { MediaError, uploadFile, uploadPhoto } from '@/data/media'
 import { toast } from '@/design-system/components/Toaster'
 import { hasIcon, Icon } from '@/design-system/icons/Icon'
-import { colorOfWord, newBlock, newItem, type SheetBlock } from '@/domain/sheet'
+import { newBlock, newItem, type SheetBlock } from '@/domain/sheet'
 import { cn } from '@/lib/cn'
+import { CapChip } from './CapChip'
 import { AutoText, PHOTOS } from './ui'
 
 /** A folha em fichário: a ficha à esquerda, as abas à direita (28/12). Serve às celebrações, às cartas e às propriedades. */
@@ -139,18 +140,9 @@ export function SheetBlocks({ blocks, onChange, kinds, addLabel, suggest, childr
               <AutoText className="shb-text" label={b.title} value={b.text ?? ''} placeholder="escreva aqui" onSave={(text) => set(b.id, { text })} />
             ) : b.kind === 'caps' ? (
               <div className="caps">
-                {items.map((x) => {
-                  const c = colorOfWord(x.t)
-                  return (
-                    <span key={x.id} className={cn('cap-chip', c && 'is-color')} style={c ? ({ '--c': c } as CSSProperties) : undefined}>
-                      {c && <i aria-hidden />}
-                      {x.t}
-                      <button type="button" aria-label={`Tirar ${x.t}`} onClick={() => set(b.id, { items: items.filter((y) => y.id !== x.id) })}>
-                        <X aria-hidden />
-                      </button>
-                    </span>
-                  )
-                })}
+                {items.map((x) => (
+                  <CapChip key={x.id} x={x} group={b.title} onDrop={() => set(b.id, { items: items.filter((y) => y.id !== x.id) })} onChange={(p) => set(b.id, { items: items.map((y) => (y.id === x.id ? { ...y, ...p } : y)) })} />
+                ))}
                 <AddLine label={b.title} suggest={suggest?.[b.id]} onAdd={(t) => set(b.id, { items: [...items, ...t.split(',').filter((x) => x.trim()).map(newItem)] })} />
               </div>
             ) : (
