@@ -367,13 +367,13 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
     return it?.stock != null && it.stock < n.need
   })
   const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !['casa', 'bruxaria'].includes(food.marketCatOf(i.marketCat)?.group ?? '') && ['acabando', 'acabou'].includes(stockState(i)))
-  const toGet = food.shop.filter((s) => s.kind === 'mercado' && food.isFood(s) && s.status !== 'comprado' && s.status !== 'cancelado')
+  const toGet = food.toBuy.filter((s) => s.kind === 'mercado' && food.isFood(s))
   const pending = toGet.length
   const cost = toGet.reduce((n, s) => n + (s.priceEst ?? 0), 0)
   const ready = makeNow(food)
   const recipes = food.items.filter(isRecipe).length
-  const td = food.meals.filter((m) => m.day === today && m.items.length)
-  const week = food.meals.filter((m) => m.items.length && m.day >= weekStart(today) && m.day < addDays(weekStart(today), 7)).length
+  const td = food.planned.filter((m) => m.day === today)
+  const week = food.planned.filter((m) => m.day >= weekStart(today) && m.day < addDays(weekStart(today), 7)).length
   return (
     <>
       <SubpageHub

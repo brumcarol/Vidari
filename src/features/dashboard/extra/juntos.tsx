@@ -19,6 +19,7 @@ import { HardBook } from '@/features/books/HardBook'
 import { useReadPages } from '@/features/books/useReadPages'
 import { usePoemsData } from '@/features/poems/data'
 import { poemHref } from '@/features/poems/cards'
+import { CoverArt } from '@/features/poems/look'
 import { chapterHref, lastJourney, useDiaryData } from '@/features/diary/data'
 import { useDayMarks, useOpenMark } from '@/features/calendar/useDayMarks'
 import { HomeCard } from './inicio'
@@ -107,7 +108,7 @@ export function Continuar() {
     rows.push({
       at: p.editedAt, key: p.id,
       el: (
-        <Item key={p.id} page="poemas" name={p.title || 'Sem título'} sub={`rascunho, mexi ${ago(p.editedAt, today)}`} cover={<span className="ct-page">{p.body.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4).join('\n') || 'Ainda em branco.'}</span>} onOpen={go}>
+        <Item key={p.id} page="poemas" name={p.title || 'Sem título'} sub={`rascunho, mexi ${ago(p.editedAt, today)}`} cover={p.cover ? <span className="ct-art"><CoverArt cover={p.cover} fallbackTitle={p.title ?? ''} size="sm" /></span> : <span className="ct-page">{p.body.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4).join('\n') || 'Ainda em branco.'}</span>} onOpen={go}>
           <button type="button" className="chip" aria-label={`Escrever ${p.title || 'o poema sem título'}`} onClick={go}>
             <Feather aria-hidden /> Escrever
           </button>

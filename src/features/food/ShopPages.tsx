@@ -662,7 +662,7 @@ function ShopHome({ food, g }: { food: Food; g: General }) {
   // comprar agora: o selecionado, a prioridade alta e o que tem prazo mais perto
   const rank = (r: GRow) => (r.status === 'selecionado' ? 0 : r.priority === 'alta' ? 1 : r.due ? 2 : 3)
   const now = [...pend].sort((a, b) => rank(a) - rank(b) || (a.due ?? '9').localeCompare(b.due ?? '9')).slice(0, 5)
-  const market = food.shop.filter((s) => s.kind === 'mercado' && s.status !== 'comprado' && s.status !== 'cancelado')
+  const market = food.toBuy.filter((s) => s.kind === 'mercado')
   const open = food.lists.filter((l) => l.status === 'aberta')
   const bought = food.shop.filter((s) => s.status === 'comprado' && s.boughtOn?.startsWith(ym))
   const boughtMonth = round(bought.reduce((t, s) => t + (s.paid ?? 0), 0), 2)

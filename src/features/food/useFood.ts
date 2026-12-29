@@ -49,6 +49,11 @@ export function useFood() {
   const moves = movesQ.data ?? []
   const lists = useMemo(() => [...(listsQ.data ?? [])].sort((a, b) => (a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === 'aberta' ? -1 : 1)), [listsQ.data])
   const shop = shopQ.data ?? []
+  // o que ainda falta comprar de verdade: solto ou numa lista aberta (o de lista apagada ou já fechada não conta)
+  const openLists = new Set(lists.filter((l) => l.status === 'aberta').map((l) => l.id))
+  const toBuy = shop.filter((s) => s.status !== 'comprado' && s.status !== 'cancelado' && (!s.listId || openLists.has(s.listId)))
+  // refeição planejada tem pelo menos uma coisa que ainda existe na Biblioteca
+  const planned = meals.filter((m) => m.items.some((x) => byId.has(x.id)))
   const foodCats = cats.value.list?.length ? cats.value.list : DEFAULT_FOOD_CATS
   const marketCats = withWitchCats(mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS)
   const ownShopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
@@ -201,7 +206,7 @@ export function useFood() {
 
   return {
     loading: itemsQ.isLoading || shopQ.isLoading,
-    items, byId, meals, moves, lists, shop,
+    items, byId, meals, planned, moves, lists, shop, toBuy,
     foodCats, marketCats, shopCats, catOf, marketCatOf, isFood,
     saveFoodCats: (list: FoodCat[]) => cats.save({ list }),
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),

@@ -237,7 +237,7 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
     })
     .filter((r) => r.lack > 0)
   const send = (rows: typeof missing) => food.addToMarket(rows, food.nextList?.id ?? null)
-  const inMarket = (id: string) => food.shop.some((s) => s.itemId === id && s.status !== 'comprado' && s.status !== 'cancelado')
+  const inMarket = (id: string) => food.toBuy.some((s) => s.itemId === id)
   const toSend = missing.filter((m) => !inMarket(m.itemId))
   if (!it.ingredients.length)
     return (
