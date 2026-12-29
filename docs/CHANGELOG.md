@@ -1563,3 +1563,12 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 ## Sabás, Esbás e propriedades dentro dos livros (29/12) ✔
 - Cada Sabá e Esbá abre a folha dele no Grimório e no Livro das Sombras, e cada propriedade, a folha dela no Grimório.
 - Botõezinhos entre a folha, o outro livro e a Roda do Ano (ou Propriedades).
+
+## Altar de hoje e Espiritualidade (29/12) ✔
+- Página inicial: floresta com altar e caldeirão; Lua com todas as fases; “Fechar o dia” pequeno.
+- Altar de hoje: Lua, próxima Lua, Sabá e Esbá na ordem de quem vem primeiro, atalhos para os Grimórios e Livros das Sombras, Boas para hoje e Feito hoje.
+- Vela: escolher uma prática, ritual ou folha dos Livros das Sombras, ou só um momento de conexão.
+- Botões do canto: ela escolhe a ordem.
+- Espiritualidade: estoque com prateleiras, tabela e lista; partes do Tarô e do Baralho Cigano; Grimório e Livro das Sombras de cada baralho; lanternas, Lua de hoje, Para comprar que anda para o lado e Roda do Ano com a roda de oito raios.
+- Produtos de beleza: tabela e lista como as do estoque.
+- Correção: no Livro das Sombras dos baralhos, os tipos de tiragem voltaram a aparecer na tiragem.

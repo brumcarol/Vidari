@@ -9,7 +9,7 @@ export type Facts<T> = { label: string; of: (x: T) => string | number | null | u
  * Agrupar, Filtrar e Ordenar em cima de cartões e listas próprios de uma página (27/12), com os mesmos botões das tabelas.
  * `id` guarda a escolha de cada página; o desenho continua sendo o da página (`children`).
  */
-export function GroupList<T>({ id, items, name, facts, rowKey, count, children }: { id: string; items: T[]; name: (x: T) => string; facts: Facts<T>; rowKey: (x: T) => string; count: [string, string]; children: (list: T[]) => ReactNode }) {
+export function GroupList<T>({ id, items, name, facts, rowKey, count, group, children }: { id: string; /** já vem agrupada por esta ficha */ group?: string; items: T[]; name: (x: T) => string; facts: Facts<T>; rowKey: (x: T) => string; count: [string, string]; children: (list: T[]) => ReactNode }) {
   const pref = usePreference<{ s: NotionSettings }>(`agrupar:${id}`, { s: {} })
   const columns: NCol<T>[] = [
     { key: 'name', label: 'Nome', fixed: true, sort: (x) => name(x).toLocaleLowerCase('pt-BR'), cell: name },
@@ -21,5 +21,5 @@ export function GroupList<T>({ id, items, name, facts, rowKey, count, children }
       return { key: label, label, sort: (x) => of(x) ?? '', group: by, filter: by, cell: (x) => of(x) ?? '—' }
     }),
   ]
-  return <NotionTable layout="cards" label="Cartões" rows={items} columns={columns} rowKey={rowKey} searchText={name} countLabel={(n) => `${n} ${count[n === 1 ? 0 : 1]}`} stored={pref.value.s} onStore={(s) => pref.save({ s })} renderCards={children} />
+  return <NotionTable layout="cards" label="Cartões" rows={items} columns={columns} rowKey={rowKey} searchText={name} countLabel={(n) => `${n} ${count[n === 1 ? 0 : 1]}`} defaults={group ? { group } : undefined} stored={pref.value.s} onStore={(s) => pref.save({ s })} renderCards={children} />
 }

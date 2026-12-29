@@ -27,6 +27,7 @@ import { PlayedLog } from '@/features/music/played'
 import { OpenFromIcon } from './OpenFromIcon'
 import { PageKeyContext } from '@/design-system/icons/OrnamentView'
 import { MusicDock } from '@/features/music/MusicDock'
+import { AltarHost } from '@/features/spirituality/AltarHost'
 import { PlanReturn } from '@/features/planning/PlanReturn'
 import { PeekDialog } from '@/features/item/PeekDialog'
 import { MiniDialog } from '@/features/routine/MiniDialog'
@@ -197,6 +198,7 @@ export function AppShell() {
         <CopyReminder />
       </Suspense>
       <MusicDock />
+      <AltarHost />
       <PeekDialog />
       <PlanReturn />
       <MiniDialog />

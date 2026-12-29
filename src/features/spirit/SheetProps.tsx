@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { CalendarDays, CircleDot, FlaskConical, Gem, Moon, Sparkles, SquareCheck, Star, Tag, Type } from 'lucide-react'
 import type { NoteProp, SpiritField, SpiritNode } from '@/domain/entities'
+import { candleLeaves } from '@/domain/altar'
 import { DOUBT_STATUS, PRACTICE_STATUS, STUDY_STATE } from '@/domain/spirit'
 import { WEEKDAY_SHORT } from '@/domain/tasks'
 import { MOON_PHASE_NAMES } from '@/lib/moon'
@@ -59,6 +60,8 @@ export function SheetProps({ n, data, actions }: { n: SpiritNode; data: SpiritDa
   const field = (id: string, p: Partial<SpiritField>) => actions.patch(n, { fields: n.fields.map((f) => (f.id === id ? { ...f, ...p } : f)) })
   const when = n.meta as When
   const isPractice = n.kind === 'pratica'
+  // a Lua e o dia bons para a folha: é o que o Altar mostra em “Boas para hoje” (29/12)
+  const timed = isPractice || candleLeaves([n]).length > 0
   const loose = n.kind === 'duvida' || n.kind === 'fonte'
   const magic = data.of('propriedade').map((x) => ({ k: x.id, l: x.title }))
   return (
@@ -75,11 +78,15 @@ export function SheetProps({ n, data, actions }: { n: SpiritNode; data: SpiritDa
           ) : (
             <Pick Ico={CircleDot} name="Status" label={`Status de ${n.title}`} value={n.study} options={STUDY_STATE} onChange={(v) => actions.patch(n, { study: v as SpiritNode['study'] })} />
           )}
+          {timed && (
+            <>
+              <Many Ico={CalendarDays} name="Dias" all={WEEKDAY_SHORT.map((l, i) => ({ k: String(i), l }))} value={(when.weekdays ?? []).map(String)} onChange={(v) => meta({ weekdays: v.map(Number) })} />
+              <Many Ico={Moon} name="Lua" all={MOON_PHASE_NAMES.map((l) => ({ k: l, l }))} value={when.phases ?? []} onChange={(phases) => meta({ phases })} />
+            </>
+          )}
           {isPractice && (
             <>
               <Pick Ico={Tag} name="Tipo de prática" value={n.typeId ?? ''} options={{ '': { label: 'Sem tipo' }, ...Object.fromEntries(data.of('tipo').map((t) => [t.id, { label: t.title, color: t.color ?? '#6b4c9a' }])) }} onChange={(v) => actions.patch(n, { typeId: v || null })} />
-              <Many Ico={CalendarDays} name="Dias" all={WEEKDAY_SHORT.map((l, i) => ({ k: String(i), l }))} value={(when.weekdays ?? []).map(String)} onChange={(v) => meta({ weekdays: v.map(Number) })} />
-              <Many Ico={Moon} name="Lua" all={MOON_PHASE_NAMES.map((l) => ({ k: l, l }))} value={when.phases ?? []} onChange={(phases) => meta({ phases })} />
               <Many Ico={Star} name="Sabás e Esbás" all={data.of('celebracao').map((x) => ({ k: x.id, l: x.title }))} value={when.celebrationIds ?? []} onChange={(celebrationIds) => meta({ celebrationIds })} />
               <Pick Ico={Sparkles} name="De onde veio" value={when.own ?? ''} options={{ '': { label: 'Não informado' }, propria: { label: 'Criação própria', color: '#9b3f96' }, fonte: { label: 'Aprendida de uma fonte', color: '#4778d0' } }} onChange={(v) => meta({ own: v || undefined })} />
               <Row Ico={FlaskConical} name="Materiais" top>

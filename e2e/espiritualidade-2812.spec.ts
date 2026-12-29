@@ -10,7 +10,7 @@ const index = async (page: Page) => {
 }
 const side = (page: Page) => page.getByRole('complementary', { name: /^Menu de/ })
 
-test('a estrutura nasce uma vez só: 6 livros, 78 cartas, 8 Sabás, 12 Esbás e as rotinas', async ({ page }) => {
+test('a estrutura nasce uma vez só: 8 livros, 78 cartas, 8 Sabás, 12 Esbás e as rotinas', async ({ page }) => {
   await page.goto(R)
   await expect(page.getByRole('link', { name: 'Abrir Grimório de Bruxaria' })).toBeVisible()
   await expect.poll(async () => (await alive(page, 'routine_blocks')).filter((b) => b.spiritArea).length).toBe(11)
@@ -19,7 +19,7 @@ test('a estrutura nasce uma vez só: 6 livros, 78 cartas, 8 Sabás, 12 Esbás e 
     return [n.filter((x) => x.kind === 'livro').length, n.filter((x) => x.kind === 'carta' && x.book === 'taro').length, n.filter((x) => x.kind === 'celebracao').length, n.length]
   }
   const first = await count()
-  expect(first.slice(0, 3)).toEqual([6, 78, 20])
+  expect(first.slice(0, 3)).toEqual([8, 78, 20])
   await page.reload()
   await expect(page.getByRole('link', { name: 'Abrir Grimório de Pombagira' })).toBeVisible()
   expect(await count()).toEqual(first)

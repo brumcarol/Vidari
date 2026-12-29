@@ -30,7 +30,7 @@ export function QuickExpense() {
       title="Anotar um gasto"
       sub="escreva do seu jeito, eu separo"
       trigger={
-        <button type="button" aria-label="Gasto rápido" title="Gasto rápido" className="fab fab-mid fixed right-4 z-40 tablet:right-6">
+        <button type="button" aria-label="Gasto rápido" title="Gasto rápido" className="fab fab-gasto fixed right-4 z-40 tablet:right-6">
           <Wallet className="h-5 w-5" />
         </button>
       }

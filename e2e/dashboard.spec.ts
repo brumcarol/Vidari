@@ -73,7 +73,9 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   // a vela no canto, acima dos botões redondos, abre o registro (o indicador não tem mais "+")
   await expect(page.getByRole('button', { name: 'Registrar conexão espiritual' })).toHaveCount(1)
   await page.locator('.candle').click()
-  const dlg = page.getByRole('dialog')
+  const dlg = page.getByRole('dialog', { name: 'Acender a vela' })
+  await dlg.getByRole('button', { name: 'Momento de conexão' }).click()
+  await dlg.getByRole('button', { name: 'Mais detalhes' }).click()
   await dlg.getByLabel('Tipo de conexão').selectOption('Tarô')
   await dlg.getByLabel('Nome ou título (opcional)').fill('Leitura da semana')
   await dlg.getByRole('button', { name: '15 min' }).click()
@@ -83,6 +85,10 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   await dlg.getByRole('button', { name: 'Adicionar' }).click()
   await expect(dlg.getByLabel('Tipo de conexão')).toHaveValue('Banho de ervas')
   await dlg.getByRole('button', { name: 'Registrar' }).click()
+  // a vela acesa aparece no Altar
+  const altar = page.getByRole('dialog', { name: 'Altar de hoje' })
+  await expect(altar.getByRole('region', { name: 'Feito hoje' }).getByText('Leitura da semana')).toBeVisible()
+  await altar.getByRole('button', { name: 'Fechar' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(indicator(page, 'Conexão espiritual')).toHaveAccessibleName('Conexão espiritual: 1 registro hoje')
   // o mini calendário mostra o registro na mini página do dia
@@ -92,6 +98,8 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   // o novo tipo continua disponível
   await page.keyboard.press('Escape')
   await page.locator('.candle').click()
+  await dlg.getByRole('button', { name: 'Momento de conexão' }).click()
+  await dlg.getByRole('button', { name: 'Mais detalhes' }).click()
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Banho de ervas' })).toHaveCount(1)
 })
 

@@ -523,3 +523,6 @@ main:has(.sb) { background: #fff; }
 .dk-prog, .dk-ways { justify-content: flex-start; gap: .75rem; }
 @media (min-width: 640px) { .sp-mas .is-leaves:not(.is-two) .lf-name small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
 @media (max-width: 639px) { .dk-reads { grid-template-columns: 1fr 1fr; } }
+
+/* 29/12: Para comprar anda para o lado, com o dedo ou arrastando com o mouse */
+.is-two .tobuy { display: flex; gap: .8rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; } .is-two .tobuy::-webkit-scrollbar { display: none; } .is-two .tobuy > li { flex: 0 0 8rem; scroll-snap-align: start; } .is-two .tobuy.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; } .is-two .tobuy.is-dragging * { cursor: grabbing; }

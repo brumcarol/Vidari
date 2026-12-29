@@ -18,12 +18,13 @@ const DURATIONS = [5, 10, 15, 30, 60]
 export function SpiritualConnectionDialog({ open, edit, onOpenChange }: { open: boolean; /** um momento já guardado, para mudar ou excluir */ edit?: SpiritualConnection | null; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={edit ? 'Momento de conexão' : 'Registrar conexão espiritual'} description="Pode ser uma oração, uma leitura, um ritual ou só um momento de conexão.">
-      {open && <Form key={edit?.id ?? 'novo'} edit={edit ?? null} onDone={() => onOpenChange(false)} />}
+      {open && <MomentForm key={edit?.id ?? 'novo'} edit={edit ?? null} onDone={() => onOpenChange(false)} />}
     </Dialog>
   )
 }
 
-function Form({ edit, onDone }: { edit: SpiritualConnection | null; onDone: () => void }) {
+/** `onDone(true)` quando guardou. */
+export function MomentForm({ edit, onDone }: { edit: SpiritualConnection | null; onDone: (saved?: boolean) => void }) {
   const old = unpackMoment(edit?.extraNotes)
   const update = useUpdate('spiritual_connections')
   const remove = useRemove('spiritual_connections')
@@ -69,7 +70,7 @@ function Form({ edit, onDone }: { edit: SpiritualConnection | null; onDone: () =
     if (edit) update.mutate({ id: edit.id, patch: row })
     else insert.mutate(row)
     toast({ message: edit ? 'Momento guardado.' : 'Conexão espiritual registrada.' })
-    onDone()
+    onDone(true)
   }
 
   return (
@@ -112,7 +113,7 @@ function Form({ edit, onDone }: { edit: SpiritualConnection | null; onDone: () =
             <Trash2 aria-hidden /> Excluir
           </Button>
         )}
-        <Button type="button" variant="secondary" onClick={onDone}>
+        <Button type="button" variant="secondary" onClick={() => onDone()}>
           Cancelar
         </Button>
         <Button type="submit">{edit ? 'Salvar' : 'Registrar'}</Button>

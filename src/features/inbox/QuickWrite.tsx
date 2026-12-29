@@ -19,7 +19,7 @@ export function QuickWrite() {
       title="Escreva do seu jeito"
       sub="eu mostro o que entendi antes de guardar"
       trigger={
-        <button type="button" aria-label="Escreva do seu jeito" title="Escreva do seu jeito" className="fab fab-mid fab-write fixed right-4 z-40 tablet:right-6">
+        <button type="button" aria-label="Escreva do seu jeito" title="Escreva do seu jeito" className="fab fab-write fixed right-4 z-40 tablet:right-6">
           <Sparkles className="h-5 w-5" />
         </button>
       }

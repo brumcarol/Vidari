@@ -4,7 +4,7 @@ import { Button } from '@/design-system/components'
 import type { NoteBlock, SpiritCard, SpiritNode, SpiritRecord } from '@/domain/entities'
 import { cardArt } from '@/domain/cards'
 import { DECK_BOOKS } from '@/domain/spirit-catalog'
-import { newNode } from '@/domain/spirit'
+import { byOrder, newNode } from '@/domain/spirit'
 import { newId } from '@/lib/id'
 import { dateFriendly, todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
@@ -60,7 +60,8 @@ export function ReadingSheet({ r, deck, data, actions, onOpen, onGone, onTurn }:
   const put = (p: Partial<SpiritRecord>) => actions.patchRecord(r.id, p)
   const note = (p: Record<string, unknown>) => put({ data: { ...r.data, ...p } })
   const setCard = (id: string, p: Partial<SpiritCard>) => put({ cards: r.cards.map((c) => (c.id === id ? { ...c, ...p } : c)) })
-  const methods = data.of('metodo', deck)
+  // pelo índice: no Livro das Sombras, `of` só traz o que é dele, e os tipos moram no Grimório
+  const methods = useMemo(() => [...data.byId.values()].filter((n) => n.kind === 'metodo' && n.book === deck).sort(byOrder), [data.byId, deck])
   const cards = useMemo(() => data.cards(deck), [data, deck])
   const all = readingsOf(data, deck)
   const i = all.findIndex((x) => x.id === r.id)

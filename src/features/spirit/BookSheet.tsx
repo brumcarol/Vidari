@@ -54,7 +54,7 @@ function CoverArt({ v, n, y = 50, card }: { v: string | undefined; n: SpiritNode
     </span>
   )
 }
-const CardArt = ({ n }: { n: SpiritNode }) => <CoverArt card v={cardOf(n)} n={n} y={lookOf(n).card ? lookOf(n).cardY : lookOf(n).y} />
+export const CardArt = ({ n }: { n: SpiritNode }) => <CoverArt card v={cardOf(n)} n={n} y={lookOf(n).card ? lookOf(n).cardY : lookOf(n).y} />
 
 /* ---------- Aparência ---------- */
 

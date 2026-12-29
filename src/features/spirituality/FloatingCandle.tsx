@@ -1,13 +1,13 @@
-import { useState } from 'react'
 import { useMatches } from '@tanstack/react-router'
 import { todayISO } from '@/lib/format'
 import { Candle } from '../dashboard/Candle'
 import { useDashPrefs } from '../dashboard/prefs'
-import { SpiritualConnectionDialog } from './SpiritualConnectionDialog'
+import { DockOrder } from '../inbox/DockOrder'
+import { useAltar } from './altarState'
 import { useSpiritualDone } from './useSpiritualDone'
 
 /**
- * A vela fica acima dos botões redondos (22/12, escolha dela). Sempre, apagada ou acesa, e igual em
+ * A vela fica com os botões do canto, na ordem que ela escolher (29/12). Sempre, apagada ou acesa, e igual em
  * todas as páginas (24/12); só na principal dá para esconder, em Personalizar.
  */
 export function FloatingCandle() {
@@ -15,15 +15,17 @@ export function FloatingCandle() {
   const pageKey = [...matches].reverse().find((m) => m.staticData?.pageKey)?.staticData.pageKey ?? null
   const lit = useSpiritualDone(todayISO())
   const { value: prefs } = useDashPrefs()
-  const [open, setOpen] = useState(false)
+  const openVela = useAltar((s) => s.openVela)
   const home = pageKey === 'dashboard'
-  if (home && !prefs.showMoon) return null
+  const shown = !(home && !prefs.showMoon)
   return (
     <>
-      <div className="floating-candle">
-        <Candle lit={lit} onClick={() => setOpen(true)} />
-      </div>
-      <SpiritualConnectionDialog open={open} onOpenChange={setOpen} />
+      <DockOrder candle={shown} />
+      {shown && (
+        <div className="floating-candle">
+          <Candle lit={lit} onClick={() => openVela()} />
+        </div>
+      )}
     </>
   )
 }

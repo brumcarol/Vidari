@@ -52,7 +52,7 @@ function useBook(book: SpiritBook, grimoire: boolean) {
     const kids = new Map(all.kids).set(`raiz:${book}`, home ? root.filter((n) => n.kind !== 'metodo') : root)
     if (home) kids.set(home.id, [...root.filter((n) => n.kind === 'metodo').map(place), ...(all.kids.get(home.id) ?? [])])
     const of: SpiritData['of'] = (...a) => all.of(...a).filter((n) => n.book !== book || mine(n)).map(place)
-    return { ...all, of, nodes, kids, byId: new Map(nodes.map((n) => [n.id, n])) }
+    return { ...all, of, nodes, kids, byId: new Map([...all.byId, ...nodes.map((n) => [n.id, n] as const)]) }
   }, [all, book, cards, grimoire])
   const base = useSpiritActions(data)
   const actions: SpiritActions = cards ? { ...base, addInside: (p, b, k, t, more = {}) => base.addInside(p, b, k, t, { ...more, meta: { ...more.meta, [grimoire ? 'grimorio' : 'sombras']: true } }) } : base
@@ -85,7 +85,8 @@ function BookPage({ book, grimoire = false }: { book: SpiritBook; /** o Grimóri
   const openReading = (id: string) => (setMenu(false), setQ(''), go({ r: id }), window.scrollTo({ top: 0 }))
   const addReading = () => deck && openReading(actions.addRecord(newReading(deck)))
   const look = lookOf(cover)
-  const cur = search.p ? data.byId.get(search.p) : undefined
+  // o que é do outro livro do baralho continua achado pelos links, mas não abre dentro deste
+  const cur = search.p ? data.nodes.find((n) => n.id === search.p) : undefined
   const open = (n: SpiritNode) => {
     setMenu(false)
     setQ('')

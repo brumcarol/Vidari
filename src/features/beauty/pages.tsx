@@ -24,6 +24,7 @@ import { SubpageHub } from '../common/SubpageHub'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
 import { SearchBox } from '../common/SearchBox'
 import { CountChips, PillSelect, ToolbarRow, ToolbarTop, useOwnViews } from '../common/Toolbar'
+import { GroupList } from '../catalog/GroupList'
 import { LevelBar, Shelf, ShelfItem, ShelfRow, Vessel, type VesselShape } from '../common/Shelf'
 import { useOpenItem } from '../item/useOpenItem'
 import { SpaceCatalog } from '../house/CatalogPage'
@@ -417,7 +418,7 @@ export function BeautyProductsPage() {
         <ToolbarRow>
           <CountChips label="Status dos produtos" value={status} onChange={setStatus} options={chips} />
           <span className="flex flex-wrap items-center gap-2">
-            <PillSelect label="Agrupar" value={group} onChange={(x) => by.save({ by: x })} options={[{ value: 'area', label: 'área' }, { value: 'category', label: 'categoria' }, { value: 'brand', label: 'marca' }, { value: 'nada', label: 'sem agrupar' }]} />
+            {v.view !== 'table' && v.view !== 'list' && <PillSelect label="Agrupar" value={group} onChange={(x) => by.save({ by: x })} options={[{ value: 'area', label: 'área' }, { value: 'category', label: 'categoria' }, { value: 'brand', label: 'marca' }, { value: 'nada', label: 'sem agrupar' }]} />}
             {beauty.areas.length > 0 && <PillSelect label="Área" neutral="todas" value={areaId} onChange={setAreaId} options={[{ value: 'todas', label: 'todas' }, ...beauty.areas.map((a) => ({ value: a.id, label: areaLabel(a) })), { value: 'sem', label: 'Sem área' }]} />}
             <PillSelect label="Ordem" value={sort} onChange={setSort} options={[{ value: 'acabando', label: 'acaba antes' }, { value: 'nome', label: 'nome' }, { value: 'usos', label: 'mais usados' }, { value: 'preco', label: 'preço' }]} />
             <button type="button" className="chip" onClick={() => setNewArea(true)}>
@@ -443,6 +444,18 @@ export function BeautyProductsPage() {
               </Shelf>
             ))}
           </div>
+        ) : v.view === 'list' ? (
+          <GroupList id="beleza-lista" items={list} name={(p) => p.name} rowKey={(p) => p.id} count={['produto', 'produtos']} group="Área" facts={[{ label: 'Área', of: (p) => areaLabel(areaOf(beauty, p.areaId)) }, { label: 'Categoria', of: (p) => p.category }, { label: 'Marca', of: (p) => p.brand }, { label: 'Status', of: (p) => BEAUTY_PRODUCT_STATUS_LABELS[p.status] }]}>
+            {(rows) => (
+              <ul className="shf-list" aria-label="Lista de produtos">
+                {rows.map((p) => (
+                  <ShelfRow key={p.id} {...lookOf(p)} place={[p.brand, areaLabel(areaOf(beauty, p.areaId))].filter(Boolean).join(' · ')}>
+                    {act(p)}
+                  </ShelfRow>
+                ))}
+              </ul>
+            )}
+          </GroupList>
         ) : (
           groups.map((g) => (
             <section key={g.key} className="flex flex-col gap-3" aria-label={g.label}>
@@ -451,13 +464,6 @@ export function BeautyProductsPage() {
                   {g.label} <small>{g.items.length}</small>
                 </h2>
               )}
-              {v.view === 'list' ? (
-                <ul className="shf-list" aria-label="Lista de produtos">
-                  {g.items.map((p) => (
-                    <ShelfRow key={p.id} {...lookOf(p)} place={[p.brand, areaLabel(areaOf(beauty, p.areaId))].filter(Boolean).join(' · ')} />
-                  ))}
-                </ul>
-              ) : (
                 <ul className="bp-cards" aria-label="Produtos">
                   {g.items.map((p) => (
                     <ShelfItem key={p.id} {...lookOf(p)}>
@@ -465,7 +471,6 @@ export function BeautyProductsPage() {
                     </ShelfItem>
                   ))}
                 </ul>
-              )}
             </section>
           ))
         )}
@@ -514,5 +519,5 @@ function ProductTable({ items, beauty, onOpen }: { items: BeautyProduct[]; beaut
     { key: 'usos', label: 'Usos', sort: (p) => beauty.stats.get(p.id)?.uses ?? 0, cell: (p) => beauty.stats.get(p.id)?.uses ?? 0 },
     { key: 'acaba', label: 'Acaba', sort: (p) => beauty.stats.get(p.id)?.endsOn ?? '9', cell: (p) => { const s = beauty.stats.get(p.id); return p.status === 'em_uso' && s?.endsOn ? dateShort(s.endsOn) : '—' } },
   ]
-  return <NotionTable label="Produtos de beleza" rows={items} columns={columns} rowKey={(p) => p.id} icon={(p) => (p.photo ? <img src={p.photo} alt="" /> : undefined)} searchText={(p) => `${p.name} ${store(p) ?? ''}`} countLabel={(n) => (n === 1 ? '1 produto' : `${n} produtos`)} />
+  return <NotionTable label="Produtos de beleza" rows={items} columns={columns} rowKey={(p) => p.id} defaults={{ group: 'area' }} icon={(p) => <span className="stk-thumb"><Photo src={p.photo} alt="" fallback={beautyLook(p, beauty.stats.get(p.id)).pic} /></span>} searchText={(p) => `${p.name} ${store(p) ?? ''}`} countLabel={(n) => (n === 1 ? '1 produto' : `${n} produtos`)} />
 }

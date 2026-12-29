@@ -6,7 +6,7 @@ const rows = (page: Page, t: string) => page.evaluate((k) => JSON.parse(localSto
 test('Tarô: as partes são subpáginas e a tiragem vira folha no Livro das Sombras', async ({ page }) => {
   await page.goto(`${R}/taro`)
   const hub = page.getByRole('navigation', { name: 'Partes de Tarô' })
-  await expect(hub.getByRole('link')).toHaveCount(7)
+  await expect(hub.getByRole('link')).toHaveCount(8)
   await hub.getByRole('link', { name: /Naipes/ }).click()
   await expect(page).toHaveURL(/taro\/naipes$/)
   // o endereço antigo continua valendo

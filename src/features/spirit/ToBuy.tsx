@@ -6,6 +6,7 @@ import { useCollection } from '@/data/hooks'
 import { wishOpen, type WishlistItem } from '@/domain/entities'
 import { spiritWishCats, wishAreaOfCat } from '@/domain/wishlist'
 import { formatCurrency } from '@/lib/format'
+import { useDragScroll } from '@/lib/useDragScroll'
 import { Photo } from '../explore/PhotoField'
 import { WitchPic } from '../food/WitchVessels'
 import { WishDialog } from '../house/WishDialog'
@@ -18,12 +19,13 @@ export function ToBuy({ wide }: { wide?: boolean }) {
   const all = (useCollection('wishlist_items').data ?? []) as WishlistItem[]
   const areas = new Set(cats.map((c) => wishAreaOfCat(c.id)))
   const list = all.filter((w) => w.area && areas.has(w.area) && wishOpen(w)).sort((a, b) => a.position - b.position)
+  const row = useDragScroll<HTMLUListElement>()
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   return (
     <Card className={wide ? 'is-two' : undefined} icon="shopping-bag" label="Para comprar" title={<>Para comprar {list.length > 0 && <span className="card-count">{list.length}</span>}</>} headExtra={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus aria-hidden /> Item</Button>} action={{ label: 'Ver tudo', to: pageByKey('wishlist')!.path }}>
       {list.length ? (
-        <ul className="tobuy">
+        <ul ref={row} className="tobuy">
           {list.map((w) => (
             <li key={w.id}>
               <button type="button" onClick={() => setOpen(w.id)}>

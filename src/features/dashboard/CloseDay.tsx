@@ -70,12 +70,10 @@ export function CloseDayStrip({ now }: { now: Date }) {
   const left = useMissing(day).filter((a) => value.day !== day || !value.seen.includes(a.key)).length
   if (loading || hour < 18 || !left) return null
   return (
-    <button type="button" className="close-strip" onClick={() => open(day)}>
+    <button type="button" className="close-strip" aria-label={`Fechar o dia: ${left === 1 ? 'falta uma coisa' : `faltam ${left} coisas`}`} onClick={() => open(day)}>
       <MoonStar aria-hidden />
-      <span>
-        <b>Fechar o dia</b>
-        <small>{left === 1 ? 'falta uma coisa' : `faltam ${left} coisas`}, uma pergunta por vez</small>
-      </span>
+      Fechar o dia
+      <i aria-hidden>{left}</i>
     </button>
   )
 }

@@ -43,7 +43,7 @@ export function QuickCapture() {
       title="O que está na sua cabeça?"
       sub={n ? `${n} ${n === 1 ? 'anotação esperando' : 'anotações esperando'} você organizar` : 'guarde agora, organize depois'}
       trigger={
-        <button type="button" aria-label="Captura rápida" title="Captura rápida" className="fab fixed right-4 z-40 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] tablet:bottom-6 tablet:right-6">
+        <button type="button" aria-label="Captura rápida" title="Captura rápida" className="fab fixed right-4 z-40 tablet:right-6">
           <Feather className="h-5 w-5" />
         </button>
       }
