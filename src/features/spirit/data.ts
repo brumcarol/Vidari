@@ -167,7 +167,7 @@ export function useNodeBlocks(n: SpiritNode, actions: SpiritActions, key: 'block
   return useAutosave<NoteBlock[]>(n[key], save, 700)
 }
 
-export type SpiritSearch = { p?: string; r?: string; parte?: string; v?: string; ano?: number }
+export type SpiritSearch = { p?: string; r?: string; parte?: string; v?: string; ano?: number; /** o dia aberto nos Registros */ d?: string }
 /** O que está aberto fica no endereço: dá para voltar e para guardar o link. */
 export function useSpiritSearch(): [SpiritSearch, (s: SpiritSearch, replace?: boolean) => void] {
   const search = useSearch({ strict: false }) as SpiritSearch

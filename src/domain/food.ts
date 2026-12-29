@@ -90,6 +90,9 @@ export const RECIPE_TYPES: RecipeType[] = [
   { id: 'entrada', label: 'Entrada', group: 'entrada', groupLabel: 'Entradas', color: '#7a5a34', slots: ['almoco', 'jantar'] },
   { id: 'principal', label: 'Prato principal', group: 'principal', groupLabel: 'Pratos principais', color: '#8a4a36', slots: ['almoco', 'jantar'] },
   { id: 'salada', label: 'Salada', group: 'salada', groupLabel: 'Saladas', color: '#3d6b45', slots: ['almoco', 'jantar'] },
+  { id: 'proteina', label: 'Proteína', group: 'proteina', groupLabel: 'Proteínas', color: '#8a5a2e', slots: ['almoco', 'jantar'] },
+  { id: 'acompanhamento', label: 'Acompanhamento', group: 'acompanhamento', groupLabel: 'Acompanhamentos', color: '#8f4436', slots: ['almoco', 'jantar'] },
+  { id: 'massa', label: 'Massa', group: 'massa', groupLabel: 'Massas', color: '#8a5a34', slots: ['almoco', 'jantar'] },
   { id: 'sobremesa-gelada', label: 'Sobremesa gelada', group: 'sobremesa', groupLabel: 'Sobremesas', sub: 'Geladas', color: '#96406a', slots: ['sobremesa'] },
   { id: 'sobremesa-quente', label: 'Sobremesa quente', group: 'sobremesa', groupLabel: 'Sobremesas', sub: 'Quentes', color: '#8c3f50', slots: ['sobremesa'] },
   { id: 'vitamina', label: 'Vitamina', group: 'vitamina', groupLabel: 'Vitaminas', color: '#a8446c', slots: ['cafe', 'lanche'], drink: true },
@@ -147,6 +150,32 @@ export function intoStock(qty: number, unit: string | null | undefined, item: Pi
   return { qty: c ?? (/^(mg|g|kg|ml|l)$/i.test(u) ? packs : qty) }
 }
 
+/** Produto ou ingrediente (29/12): o que se compra. Não é receita nem tem ingredientes ou modo de fazer, mesmo o que foi cadastrado antes como preparo. */
+export const isProduct = (it: Pick<FoodItem, 'kind' | 'category' | 'ingredients' | 'parts' | 'steps'>) => it.kind === 'ingrediente' || it.kind === 'produto' || (it.kind === 'preparo' && !isRecipe(it) && !it.ingredients.length && !it.parts.length && !it.steps.length)
+
+/** Quantas porções rende cada unidade comprada (1 kg de frango = 8 porções). Fica escrito no rendimento: “8 porções por kg”. */
+export function portionsPer(it: Pick<FoodItem, 'yieldText'>): number | null {
+  const n = Number(/^([\d.,]+) porç(?:ão|ões) por /.exec(it.yieldText ?? '')?.[1]?.replace(',', '.'))
+  return n > 0 ? n : null
+}
+export const portionsText = (n: number, unit: string | null | undefined) => `${String(round(n, 2)).replace('.', ',')} ${n === 1 ? 'porção' : 'porções'} por ${unit || 'un'}`
+/** N porções de um produto na medida em que ele é comprado. Sem o rendimento, o que é por peso ou volume não é adivinhado (0). */
+export function portionsToQty(it: Pick<FoodItem, 'yieldText' | 'unit'>, portions: number): number {
+  const per = portionsPer(it)
+  if (per) return round(portions / per, 3)
+  return /^(mg|g|kg|ml|l)$/i.test(it.unit ?? '') ? 0 : portions
+}
+
+/** Que parte do prato uma receita pode ser: pelo tipo dela (molho, legume, massa…). Prato principal e os tipos dela valem o prato inteiro. */
+export function recipeRole(it: Pick<FoodItem, 'category'>): string | null {
+  const t = recipeTypeOf(it)
+  if (!t) return 'inteiro'
+  if (['proteina', 'acompanhamento', 'legume', 'molho', 'massa'].includes(t.group)) return t.group
+  if (t.group === 'salada') return 'legume'
+  if (t.group === 'entrada') return 'extra'
+  return t.drink || ['sobremesa', 'lanche', 'vitamina', 'cafe', 'suco'].includes(t.group) ? null : 'inteiro'
+}
+
 /** Uma necessidade: quanto de uma coisa e para quê. */
 export interface Need { itemId: string; qty: number; unit: string | null; source: { t: string; id: string | null; label: string } }
 
@@ -156,19 +185,19 @@ export interface Need { itemId: string; qty: number; unit: string | null; source
  */
 export function needsOf(item: FoodItem, servings: number, byId: Map<string, FoodItem>, source: Need['source'], depth = 0): Need[] {
   if (depth > 4) return []
-  if (item.kind === 'ingrediente' || item.kind === 'produto') return [{ itemId: item.id, qty: servings, unit: item.unit ?? null, source }]
+  if (item.kind === 'ingrediente' || item.kind === 'produto' || (isProduct(item) && (item.stock != null || portionsPer(item)))) return [{ itemId: item.id, qty: portionsToQty(item, servings), unit: item.unit ?? null, source }]
   if (item.kind === 'montagem') {
     const factor = servings / (item.servings || 2)
     return item.parts.flatMap((p) => {
       const part = byId.get(p.id)
-      return part ? needsOf(part, (part.servings || 2) * factor, byId, source, depth + 1) : []
+      return part ? needsOf(part, isProduct(part) ? servings : (part.servings || 2) * factor, byId, source, depth + 1) : []
     })
   }
   return item.ingredients.flatMap((ing) => {
     const it = byId.get(ing.id)
     if (!it || ing.qty == null) return []
     const qty = scaleQty(ing.qty, item.servings || 2, servings) ?? 0
-    if (it.kind === 'preparo' || it.kind === 'montagem') return needsOf(it, qty, byId, source, depth + 1)
+    if ((it.kind === 'preparo' && !isProduct(it)) || it.kind === 'montagem') return needsOf(it, qty, byId, source, depth + 1)
     // na unidade do estoque (200 g de um produto guardado em kg = 0,2 kg), para comparar e dar baixa certo
     const own = it.unit ? convertQty(qty, ing.unit, it.unit) : null
     return [own != null ? { itemId: it.id, qty: own, unit: it.unit ?? null, source } : { itemId: it.id, qty, unit: ing.unit ?? it.unit ?? null, source }]
@@ -176,13 +205,13 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
 }
 
 /** O prato montado como receita (28/12): cada parte vira um ingrediente, com as porções dela, e o preparo junta o de cada uma. */
-export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'>, byId: Map<string, FoodItem>): Pick<FoodItem, 'kind' | 'category' | 'parts' | 'ingredients' | 'steps'> {
+export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'> & { servings?: number }, byId: Map<string, FoodItem>): Pick<FoodItem, 'kind' | 'category' | 'parts' | 'ingredients' | 'steps'> {
   const parts = it.parts.map((p) => byId.get(p.id)).filter((p): p is FoodItem => !!p)
   return {
     kind: 'preparo',
     category: 'receitas:principal',
     parts: [],
-    ingredients: parts.map((p) => ({ id: p.id, qty: p.servings || 2, unit: 'porções' })),
+    ingredients: parts.map((p) => (isProduct(p) ? { id: p.id, qty: portionsToQty(p, it.servings || 2) || null, unit: p.unit ?? null } : { id: p.id, qty: p.servings || 2, unit: 'porções' })),
     steps: it.steps.length ? it.steps : parts.flatMap((p) => p.steps.map((s) => `${p.name}: ${s}`)),
   }
 }
@@ -261,7 +290,7 @@ export function needsOfMeals(meals: FoodMeal[], byId: Map<string, FoodItem>, slo
     m.items.flatMap((mi) => {
       const it = byId.get(mi.id)
       if (!it) return []
-      const servings = mi.servings ?? (it.kind === 'ingrediente' || it.kind === 'produto' ? 1 : it.servings || 2)
+      const servings = mi.servings ?? (isProduct(it) ? 1 : it.servings || 2)
       return needsOf(it, servings, byId, { t: 'refeicao', id: m.id, label: `${it.name} (${slotLabel(m)} ${m.day.slice(8, 10)}/${m.day.slice(5, 7)})` })
     }),
   )

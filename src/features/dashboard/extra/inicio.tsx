@@ -1,12 +1,14 @@
-import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { Check } from 'lucide-react'
 import { Card, Checkbox } from '@/design-system/components'
 import { iconOf, pageIconColor, useGlobalTokens } from '@/design-system/theme/decor'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
-import type { ShopItem } from '@/domain/entities'
+import type { Book, ShopItem } from '@/domain/entities'
 import { eventsOn } from '@/domain/day'
 import { useToggleEvent } from '@/domain/calendar-hooks'
+import { monthName } from '@/domain/favorites'
 import { fmtBRL } from '@/domain/finance'
 import { avgUnitPrice, foodPath, fmtMoney, fmtQty, restockQty, stockState } from '@/domain/food'
 import { addDaysISO, formatHM, todayISO } from '@/lib/format'
@@ -148,11 +150,82 @@ export function ProximasContas() {
   const list = data.bills.filter((b) => !b.deletedAt && b.dueDate <= end && (b.status !== 'paga' || b.paidDate === today)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))
   return (
     <HomeCard page="financas" title="Próximas contas" to="/pilares/financas/despesas-fixas" count="15 dias">
-      {list.map((b) => (
-        <Li key={b.id} name={b.name} sub={b.status === 'paga' ? 'paga hoje' : dueLabel(b.dueDate, today)} done={b.status === 'paga'} checkLabel={`${b.name}: paga`} onCheck={(v) => update.mutate({ id: b.id, patch: v ? { status: 'paga', paidDate: today } : { status: 'pendente', paidDate: null } })} onOpen={() => open('conta', b.id)} right={<b className="hb-v">{fmtBRL(b.amount)}</b>} />
-      ))}
+      <div className="hb-bills">
+      {list.map((b) => {
+        const paid = b.status === 'paga'
+        return (
+          <div key={b.id} className={cn('hb-bill', paid && 'is-paid', !paid && b.dueDate <= today && 'is-late')}>
+            <span className="hb-day" aria-hidden>
+              <b>{Number(b.dueDate.slice(8))}</b>
+              <small>{monthName(b.dueDate.slice(0, 7)).slice(0, 3)}</small>
+            </span>
+            <button type="button" className="hb-go" onClick={() => open('conta', b.id)}>
+              <b>{b.name}</b>
+              <small>{paid ? 'paga hoje' : dueLabel(b.dueDate, today)}</small>
+            </button>
+            <b className="hb-v">{fmtBRL(b.amount)}</b>
+            {paid ? (
+              <button type="button" className="hb-pay is-paid" aria-label={`Desfazer: ${b.name} paga`} title="Desfazer" onClick={() => update.mutate({ id: b.id, patch: { status: 'pendente', paidDate: null } })}>
+                <Check aria-hidden /> Paga
+              </button>
+            ) : (
+              <button type="button" className="hb-pay" aria-label={`Pagar ${b.name}`} onClick={() => update.mutate({ id: b.id, patch: { status: 'paga', paidDate: today } })}>
+                Pagar
+              </button>
+            )}
+          </div>
+        )
+      })}
+      </div>
       {!list.length && <XEmpty>Nenhuma conta vence nos próximos 15 dias.</XEmpty>}
     </HomeCard>
+  )
+}
+
+/** As lombadas crescem até preencher a largura do bloco; quando não cabem, descem para outra prateleira. */
+function Shelves({ books, onOpen }: { books: Book[]; onOpen: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const measure = () => setWidth(el.clientWidth - 28)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  const size = (b: Book) => ({ w: Math.max(26, Math.min(44, Math.round((b.pages ?? 300) / 9))), h: 104 + ((b.pages ?? 300) % 7) * 6 })
+  const total = books.reduce((n, b) => n + size(b).w + 4, 0)
+  const k = width ? Math.min(1.75, Math.max(1.15, width / total)) : 1
+  const rows: Book[][] = [[]]
+  let used = 0
+  for (const b of books) {
+    const w = size(b).w * k + 4
+    if (width && used + w > width + 1 && rows.at(-1)!.length) {
+      rows.push([])
+      used = 0
+    }
+    rows.at(-1)!.push(b)
+    used += w
+  }
+  return (
+    <div ref={ref} className="hb-shelves">
+      {rows.map((row, i) => (
+        <div key={i} className="hb-shelf">
+          {row.map((b) => {
+            const w = Math.floor(size(b).w * k)
+            const h = Math.round(size(b).h * k)
+            return (
+              <button key={b.id} type="button" className="hb-spine" style={{ width: w, height: h }} onClick={() => onOpen(b.id)} aria-label={`Abrir ${b.title}`} title={b.title}>
+                <SpineFace book={b} w={w} h={h} />
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -165,17 +238,7 @@ export function EstanteDoMes() {
   return (
     <HomeCard page="biblioteca" icon="library" title={`Minha estante de ${month}`} to="/biblioteca/estante" count={books.length ? `${books.length} ${books.length === 1 ? 'livro' : 'livros'}` : null}>
       {books.length ? (
-        <div className="hb-shelf">
-          {books.map((b) => {
-            const w = Math.max(26, Math.min(44, Math.round((b.pages ?? 300) / 9)))
-            const h = 104 + ((b.pages ?? 300) % 7) * 6
-            return (
-              <button key={b.id} type="button" className="hb-spine" style={{ width: w, height: h }} onClick={() => peek({ tipo: 'livro', id: b.id })} aria-label={`Abrir ${b.title}`} title={b.title}>
-                <SpineFace book={b} w={w} h={h} />
-              </button>
-            )
-          })}
-        </div>
+        <Shelves books={books} onOpen={(id) => peek({ tipo: 'livro', id })} />
       ) : (
         <XEmpty>Os livros que você terminar em {month} aparecem aqui.</XEmpty>
       )}

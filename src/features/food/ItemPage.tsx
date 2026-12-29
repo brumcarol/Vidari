@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { avgUnitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { foodEmoji, isProduct, portionsPer, avgUnitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
@@ -16,7 +16,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
   const [edit, setEdit] = useState(false)
   const [put, setPut] = useState(false)
   const c = catInfo(food, it)
-  const stocky = it.kind === 'ingrediente' || it.kind === 'produto'
+  const stocky = isProduct(it)
   // o que se come vira prato; limpeza, higiene e o resto da casa não têm nada de cardápio
   const eats = stocky && food.isFood({ category: it.marketCat ?? null, itemId: it.id } as never)
   const [dish, setDish] = useState(false)
@@ -28,19 +28,19 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
       </button>
       <header className="fd-prod" style={{ '--c': c.color } as React.CSSProperties}>
         <div className="fd-prod-pic">
-          <Photo src={it.photo} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">{it.name.slice(0, 1)}</span>} />
+          <Photo src={it.photo} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">{foodEmoji(it.name, it.name.slice(0, 1).toUpperCase())}</span>} />
           <button type="button" className="fd-heart" aria-pressed={it.favorite} aria-label={it.favorite ? 'Tirar dos favoritos' : 'Pôr nos favoritos'} onClick={() => food.updateItem.mutate({ id: it.id, patch: { favorite: !it.favorite } })}>
             <Heart aria-hidden className="h-4 w-4" fill={it.favorite ? 'currentColor' : 'none'} />
           </button>
         </div>
         <div className="fd-prod-inf">
           <p className="fd-kind">
-            {KIND_LABELS[it.kind]} · {c.label}
+            {stocky && it.kind === 'preparo' ? 'Ingrediente' : KIND_LABELS[it.kind]} · {c.label}
           </p>
           <h2 className="fd-title">{it.name}</h2>
           <div className="flex flex-wrap gap-1">
             {it.difficulty && <Cap text={it.difficulty} color="#4e8a6a" />}
-            {it.yieldText && <Cap text={it.yieldText} color="#8a6248" />}
+            {it.yieldText && !stocky && <Cap text={it.yieldText} color="#8a6248" />}
             {it.glasses != null && <Cap text={`${it.glasses} copos`} color="#8b6bb8" />}
             {stocky && it.brand && <Cap text={it.brand} color="#7a5a86" />}
             {stocky && it.location && <Cap text={it.location} color="#3f8f8f" />}
@@ -404,6 +404,8 @@ function ProdFacts({ food, it, stocky }: { food: Food; it: FoodItem; stocky: boo
     ? [
         { I: ShoppingBasket, v: fmtQty(it.stock, it.unit), l: 'tem agora' },
         { I: Wallet, v: cost == null ? '—' : `${fmtMoney(cost)}/${it.unit ?? 'un'}`, l: 'preço médio' },
+        ...(portionsPer(it) ? [{ I: Users, v: `${fmtQty(portionsPer(it))} por ${it.unit ?? 'un'}`, l: 'porções que rende' }] : []),
+        ...(portionsPer(it) && cost != null ? [{ I: Utensils, v: fmtMoney(cost / portionsPer(it)!), l: 'cada porção' }] : []),
       ]
     : [
         { I: Clock, v: it.minutes != null ? `${it.minutes} min` : '—', l: 'tempo' },

@@ -15,7 +15,7 @@ export const HUB_DEFAULT_COLORS = ['var(--v-brand)', '#3f6fa8', '#3c8a5c', '#7a5
 /** Separa o primeiro número do texto de informação (para o estilo Número grande). */
 /** O desenho animado de cada bloco de Espiritualidade (29/12, `public/cenas/blocos`). As fotos que ela escolher ficam no lugar. */
 export function sceneOfPage(key: string): string | null {
-  const one: Record<string, string> = { bruxaria: 'bruxaria', pombagira: 'pombagira', 'calendario-espiritual': 'calendario', 'biblioteca-espiritual': 'biblioteca', 'conexao-espiritual': 'conexao', taro: 'taro', 'baralho-cigano': 'cigano', sonhos: 'sonhos', 'rota-do-ano': 'roda', 'propriedades-magicas': 'propriedades', 'estoque-espiritual': 'estoque', 'espiritual-praticas': 'praticas', 'espiritual-montar': 'montar' }
+  const one: Record<string, string> = { bruxaria: 'bruxaria', pombagira: 'pombagira', 'calendario-espiritual': 'calendario', 'biblioteca-espiritual': 'biblioteca', 'conexao-espiritual': 'conexao', taro: 'taro', 'baralho-cigano': 'cigano', sonhos: 'sonhos', 'rota-do-ano': 'roda', 'propriedades-magicas': 'propriedades', 'estoque-espiritual': 'estoque', 'espiritual-praticas': 'praticas', 'espiritual-montar': 'montar', 'espiritual-registros': 'sombras' }
   if (one[key]) return one[key]
   const part = key.slice(key.lastIndexOf('-') + 1)
   if (/^(bruxaria|pombagira)-(estudos|biblioteca|calendario|praticas|montar|propriedades)$/.test(key)) return key.startsWith('pombagira') ? `${part}-rubro` : part

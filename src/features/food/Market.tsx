@@ -7,10 +7,11 @@ import { UnitField, UnitSelect } from './UnitSelect'
 import { fold } from '@/lib/search'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Fragment, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, SprayCan, Flame, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, Heart, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, SprayCan, Flame, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
-import type { FoodMeal, MealSlot, ShopItem, ShopList } from '@/domain/entities'
-import { addDays, avgUnitPrice, consolidate, convertQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
+import { PickOrNew } from '../common/PickOrNew'
+import { wishOpen, type FoodMeal, type MealSlot, type ShopItem, type ShopList, type WishlistItem } from '@/domain/entities'
+import { addDays, avgUnitPrice, consolidate, isProduct, convertQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
 import { catsOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -51,6 +52,21 @@ export function usualPrice(food: Food, s: ShopItem): number | null {
     .sort((a, b) => (b.boughtOn ?? '').localeCompare(a.boughtOn ?? ''))
     .slice(0, 3)
   return same.length ? round(same.reduce((t, x) => t + x.paid! / (countOf(x) || 1), 0) / same.length, 2) : null
+}
+
+/** Quanto deve custar o que está na lista: o de costume vezes a quantidade ou, sem compra ainda, o preço que ela escreveu. */
+export function estimate(food: Food, s: ShopItem): number | null {
+  const u = usualPrice(food, s)
+  return u != null ? round(u * ((s.qty || 1) / packOf(s)), 2) : (s.priceEst ?? null)
+}
+
+/** Há quanto tempo comprou: pelo estoque ou pela última compra com o mesmo nome. */
+export function boughtAgo(food: Food, s: ShopItem, today: string): string {
+  const days = [s.itemId ? purchasesOf(food.moves, s.itemId)[0]?.day : null, ...food.shop.filter((x) => x.id !== s.id && x.status === 'comprado' && fold(x.name) === fold(s.name)).map((x) => x.boughtOn)].filter((d): d is string => !!d).sort()
+  const last = days.at(-1)
+  if (!last) return 'primeira vez'
+  const n = Math.max(0, Math.round((Date.parse(today) - Date.parse(last)) / 86400000))
+  return n === 0 ? 'comprou hoje' : n === 1 ? 'comprou ontem' : n < 60 ? `comprou há ${n} dias` : `comprou há ${Math.round(n / 30)} meses`
 }
 
 /** Peguei ou devolvi: o preço já vem com o que costuma custar; ela troca pelo de lá. */
@@ -857,27 +873,44 @@ export function ListDialog(props: { food: Food; list: ShopList | null; onClose: 
   )
 }
 
+const NO_WISHES: WishlistItem[] = []
 function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameters<typeof ListDialog>[0]) {
   const [f, setF] = useState({ name: list?.name ?? '', plannedFor: list?.plannedFor ?? '', category: list?.category ?? '', store: list?.store ?? '', notes: list?.notes ?? '' })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const flow = useCreateFlow()
-  const [items, setItems] = useState<{ name: string; qty: number; unit?: string }[]>([])
+  const [items, setItems] = useState<{ name: string; qty: number; unit?: string; /** veio da Wishlist: o mesmo registro, sem copiar */ wish?: WishlistItem }[]>([])
+  const [from, setFrom] = useState<null | 'estoque' | 'wishlist'>(null)
+  const [find, setFind] = useState('')
+  const [group, setGroup] = useState('')
+  const allWishes = useCollection('wishlist_items').data ?? NO_WISHES
+  const wishes = allWishes.filter((w) => wishOpen(w))
   const [item, setItem] = useState('')
-  const stockOf = (name: string) => food.items.find((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && fold(x.name) === fold(name))
+  const stockOf = (name: string) => food.items.find((x) => isProduct(x) && fold(x.name) === fold(name))
   const addNames = (txt: string) => {
     const names = txt.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
     if (names.length) setItems((l) => [...l, ...names.filter((n) => !l.some((x) => fold(x.name) === fold(n))).map((n) => { const it = stockOf(n); return { name: it?.name ?? n, qty: (it && restockQty(it)) || 1 } })])
     setItem('')
   }
   const addItem = () => addNames(item)
+  const stockAll = food.items.filter((x) => isProduct(x))
+  const catName = (x: FoodItem) => food.stockCatOf(x)?.label ?? 'Outros'
+  const groups = [...new Set(stockAll.map(catName))]
+  const stockPool = stockAll.filter((x) => (!group || catName(x) === group) && fold(x.name).includes(fold(find))).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  const wishPool = wishes.filter((w) => fold(w.title).includes(fold(find)))
   const low = food.items.filter((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && restockQty(x) > 0 && !items.some((i) => fold(i.name) === fold(x.name))).slice(0, 12)
   const save = () => {
     const data = { name: f.name.trim().slice(0, 120), plannedFor: f.plannedFor || null, category: f.category.trim() || null, store: f.store.trim() || null, notes: f.notes.trim() || null }
     if (list) food.updateList.mutate({ id: list.id, patch: data })
     else {
       const id = food.insertList.mutate({ ...data, status: 'aberta', position: Date.now() })
-      const all = item.trim() ? [...items, { name: item.trim(), qty: 1, unit: undefined }] : items
-      all.forEach(({ name, qty, unit }, i) => {
+      const all = item.trim() ? [...items, { name: item.trim(), qty: 1, unit: undefined, wish: undefined }] : items
+      all.forEach(({ name, qty, unit, wish }, i) => {
+        if (wish) {
+          const old = food.shop.find((s) => s.origin === 'wishlist' && s.originId === wish.id && s.status !== 'comprado')
+          if (old) food.updateShop.mutate({ id: old.id, patch: { status: 'pendente', listId: id, qty } })
+          else food.insertShop.mutate({ kind: 'geral', listId: id, name: wish.title, category: null, image: wish.image ?? null, qty, unit: unit ?? null, priceEst: wish.price ?? null, url: wish.url ?? null, store: wish.store ?? null, priority: wish.priority === 'alta' || wish.priority === 'baixa' ? wish.priority : wish.priority ? 'media' : null, dueDate: wish.plannedFor ?? null, origin: 'wishlist', originId: wish.id, sources: [], status: 'pendente', position: Date.now() + i } as never)
+          return
+        }
         // o que já existe no estoque vem com o cadastro; o resto entra só pelo nome
         const it = stockOf(name)
         if (it) food.addToMarket([{ itemId: it.id, unit: unit ?? it.unit ?? null, need: 0, buy: qty, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] }], id)
@@ -927,15 +960,48 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
                 ))}
               </datalist>
             </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Escolher o que já tenho cadastrado">
+              <Button variant={from === 'estoque' ? 'primary' : 'secondary'} size="sm" aria-expanded={from === 'estoque'} onClick={() => (setFrom(from === 'estoque' ? null : 'estoque'), setFind(''), setGroup(''))}>
+                <PackageOpen aria-hidden /> Escolher do estoque
+              </Button>
+              <Button variant={from === 'wishlist' ? 'primary' : 'secondary'} size="sm" aria-expanded={from === 'wishlist'} onClick={() => (setFrom(from === 'wishlist' ? null : 'wishlist'), setFind(''), setGroup(''))}>
+                <Heart aria-hidden /> Escolher da Wishlist
+              </Button>
+            </div>
+            {from && (
+              <div className="mk-from">
+                <SearchBox className="tb-search" label={from === 'estoque' ? 'Buscar no estoque' : 'Buscar na Wishlist'} value={find} onChange={setFind} />
+                {from === 'estoque' && groups.length > 1 && <CountChips label="Categorias do estoque" value={group} onChange={setGroup} options={[{ value: '', label: 'Todas' }, ...groups.map((g) => ({ value: g, label: g }))]} />}
+                <ul aria-label={from === 'estoque' ? 'Do estoque' : 'Da Wishlist'}>
+                  {(from === 'estoque' ? stockPool.map((x) => ({ id: x.id, name: x.name, image: x.photo, itemId: x.id, sub: x.stock == null ? x.unit : `tem ${fmtQty(x.stock, x.unit)}`, wish: undefined, qty: restockQty(x) || 1 })) : wishPool.map((w) => ({ id: w.id, name: w.title, image: w.image, itemId: undefined, sub: w.price != null ? fmtMoney(w.price) : w.store, wish: w, qty: 1 }))).map((x) => {
+                    const on = items.some((i) => (x.wish ? i.wish?.id === x.id : !i.wish && fold(i.name) === fold(x.name)))
+                    return (
+                      <li key={x.id}>
+                        <button type="button" aria-pressed={on} onClick={() => setItems((l) => (on ? l.filter((i) => (x.wish ? i.wish?.id !== x.id : i.wish || fold(i.name) !== fold(x.name))) : [...l, { name: x.name, qty: x.qty, wish: x.wish }]))}>
+                          <ShopPic food={food} s={{ name: x.name, itemId: x.itemId, category: null, image: x.image ?? null }} />
+                          <span>
+                            <b>{x.name}</b>
+                            {x.sub && <small>{x.sub}</small>}
+                          </span>
+                          {on && <Check aria-hidden />}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+                {!(from === 'estoque' ? stockPool : wishPool).length && <p className="m-0 text-sm text-muted">{find ? 'Nada com esse nome.' : from === 'estoque' ? 'Nada cadastrado no estoque ainda.' : 'Nada em aberto na Wishlist.'}</p>}
+              </div>
+            )}
             {items.length > 0 && (
               <ul className="mk-check" aria-label="Itens da lista nova">
                 {items.map((x) => {
-                  const it = stockOf(x.name)
+                  const it = x.wish ? undefined : stockOf(x.name)
                   return (
-                    <li key={x.name}>
-                      <ShopPic food={food} s={{ name: x.name, itemId: it?.id, category: null, image: null }} />
+                    <li key={x.wish?.id ?? x.name}>
+                      <ShopPic food={food} s={{ name: x.name, itemId: it?.id, category: null, image: x.wish?.image ?? null }} />
                       <span>
                         <b>{x.name}</b>
+                        {x.wish && <small>da Wishlist</small>}
                         {it && <small>{it.stock == null ? 'está no seu estoque' : `tem ${fmtQty(it.stock, it.unit)} em casa`}</small>}
                       </span>
                       <input aria-label={`Quantidade de ${x.name}`} inputMode="decimal" defaultValue={numIn(x.qty)} onBlur={(e) => { const v = num(e.target.value); setItems((l) => l.map((y) => (y.name === x.name ? { ...y, qty: v && v > 0 ? v : 1 } : y))) }} />
@@ -964,8 +1030,8 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
         )}
         <div className="grid gap-3 tablet:grid-cols-2">
           <TextField label="Data planejada" type="date" value={f.plannedFor} onChange={set('plannedFor')} />
-          <TextField label="Categoria" value={f.category} onChange={set('category')} placeholder="ex.: Mercado, Casa, Beleza" />
-          <TextField label="Estabelecimento" value={f.store} onChange={set('store')} />
+          <PickOrNew label="Categoria" value={f.category} onChange={(category) => setF((s) => ({ ...s, category }))} options={['Mercado', ...food.shopCats, ...food.lists.map((l) => l.category ?? '')]} newLabel="Outra categoria" />
+          <PickOrNew label="Estabelecimento" value={f.store} onChange={(store) => setF((s) => ({ ...s, store }))} options={[...food.lists.map((l) => l.store ?? ''), ...food.shop.flatMap((s) => [s.store ?? '', s.boughtStore ?? '']), ...food.moves.map((m) => m.store ?? '')]} newLabel="Outro estabelecimento" />
         </div>
         <TextArea label="Observações" value={f.notes} onChange={set('notes')} rows={2} />
         <div className="flex flex-wrap items-center justify-end gap-2">

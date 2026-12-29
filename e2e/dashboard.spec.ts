@@ -411,7 +411,7 @@ test('a página inicial começa com os 10 blocos: marcar treino, conta e o que a
   await expect(block('beleza-hoje').getByRole('radio', { name: 'Diária' })).toHaveAttribute('aria-checked', 'true')
   await expect(block('contas')).toContainText('vence em 3 dias')
   await expect(block('contas')).not.toContainText('Longe (teste)')
-  await block('contas').getByRole('checkbox', { name: 'Internet (teste): paga' }).click()
+  await block('contas').getByRole('button', { name: 'Pagar Internet (teste)' }).click()
   await expect(block('contas')).toContainText('paga hoje')
 
   // o que acaba: marcar abre a compra já preenchida, lança em Finanças e volta ao estoque

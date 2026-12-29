@@ -2,12 +2,12 @@ import { useMemo, useState, type ReactNode } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import * as Popover from '@radix-ui/react-popover'
 import { useNavigate } from '@tanstack/react-router'
-import { BookOpen, Flame, Sparkles, X } from 'lucide-react'
+import { BookOpen, Flame, NotebookTabs, Sparkles, X } from 'lucide-react'
 import { Button } from '@/design-system/components'
-import { candleLeaves, goodToday, weekdayName } from '@/domain/altar'
+import { candleLeaves, goodToday, leavesOfDate, weekdayName } from '@/domain/altar'
 import type { SpiritNode, SpiritRecord } from '@/domain/entities'
 import { useSpiritualForDay } from '@/domain/day'
-import { AREA_NAME, celebMeta, celebrationsOf, nodeRoute, pathOf, recordRoute } from '@/domain/spirit'
+import { AREA_NAME, celebMeta, celebrationsOf, isWritten, nodeRoute, pathOf, recordRoute } from '@/domain/spirit'
 import { BOOKS, DECK_BOOKS, DECK_GRIMOIRES } from '@/domain/spirit-catalog'
 import { formatLongDate, todayISO, toISODateInTZ } from '@/lib/format'
 import { moonInfo, upcomingPhases } from '@/lib/moon'
@@ -70,7 +70,20 @@ export default function AltarDialog() {
       ...([['Próximo Sabá', all.find((c) => !isEsba(c.node))], ['Próximo Esbá', all.find((c) => isEsba(c.node))]] as const).flatMap(([over, c]) => (c ? [{ over, name: c.node.title, date: c.date!, phase: undefined, node: c.node as SpiritNode | undefined }] : [])),
     ].sort((a, b) => a.date.localeCompare(b.date))
   }, [data.nodes, today, now])
-  const good = useMemo(() => candleLeaves(data.nodes).map((n) => ({ n, why: goodToday(n, moon.name, weekday) })).filter((x) => x.why.length).sort((a, b) => b.why.length - a.why.length).slice(0, 8), [data.nodes, moon.name, weekday])
+  const mine = useMemo(() => new Set(candleLeaves(data.nodes).map((n) => n.id)), [data.nodes])
+  /** boas para hoje: as da data (se for Sabá ou Esbá), depois as que combinam com a Lua e com o dia da semana */
+  const good = useMemo(() => {
+    const year = Number(today.slice(0, 4))
+    const why = new Map<string, string[]>()
+    for (const c of celebrationsOf(data.nodes, year).filter((x) => x.date === today)) for (const n of leavesOfDate(c.node, data.nodes, data.records, year)) why.set(n.id, [...(why.get(n.id) ?? []), c.node.title])
+    const dated = new Set(why.keys())
+    for (const n of data.nodes.filter((x) => mine.has(x.id) || (x.book.endsWith('-grimorio') && (x.kind === 'pagina' || x.kind === 'ficha') && isWritten(x)))) {
+      const w = goodToday(n, moon.name, weekday, n.propertyIds.flatMap((id) => data.byId.get(id)?.title ?? []))
+      if (w.length) why.set(n.id, [...(why.get(n.id) ?? []), ...w])
+    }
+    const score = (x: { n: SpiritNode; why: string[] }) => (dated.has(x.n.id) ? 10 : 0) + x.why.length + (mine.has(x.n.id) ? 0.5 : 0)
+    return [...why].flatMap(([id, w]) => (data.byId.has(id) ? [{ n: data.byId.get(id)!, why: [...new Set(w)] }] : [])).sort((a, b) => score(b) - score(a)).slice(0, 8)
+  }, [data.nodes, data.records, data.byId, mine, moon.name, weekday, today])
   const done = [
     ...data.records.filter((r) => r.date === today && (r.kind === 'tiragem' || (r.done && (r.kind === 'realizacao' || r.kind === 'ano')))).map((r) => ({ id: r.id, time: r.time ?? '', r: r as SpiritRecord | undefined, name: r.title, sub: '' })),
     ...moments.filter((m) => !m.deletedAt).map((m) => ({ id: m.id, time: m.time ?? '', r: undefined as SpiritRecord | undefined, name: m.title || m.type, sub: 'Conexão espiritual' })),
@@ -130,7 +143,7 @@ export default function AltarDialog() {
               {good.length ? (
                 <div className="alt-leaves">
                   {good.map(({ n: f, why }) => (
-                    <button key={f.id} type="button" onClick={() => openVela({ nodeId: f.id })}>
+                    <button key={f.id} type="button" onClick={() => (mine.has(f.id) ? openVela({ nodeId: f.id }) : go(nodeRoute(f)))}>
                       <CardArt n={f} />
                       <span>
                         <b>
@@ -143,7 +156,7 @@ export default function AltarDialog() {
                   ))}
                 </div>
               ) : (
-                <p className="alt-none">Nenhuma folha marcada para esta Lua ou este dia. A Lua e os dias se marcam nas propriedades de cada folha.</p>
+                <p className="alt-none">Nada ligado a esta Lua, a este dia ou a uma data de hoje ainda. A Lua e os dias se marcam nas propriedades de cada folha.</p>
               )}
             </section>
             <section aria-label="Feito hoje">
@@ -178,6 +191,9 @@ export default function AltarDialog() {
               </Button>
               <Button variant="secondary" onClick={() => openVela({ tab: 'momento' })}>
                 <Sparkles aria-hidden /> Só um momento de conexão
+              </Button>
+              <Button variant="secondary" onClick={() => go({ to: '/pilares/espiritualidade/registros' })}>
+                <NotebookTabs aria-hidden /> Caderno
               </Button>
             </div>
           </div>

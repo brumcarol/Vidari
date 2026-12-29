@@ -18,6 +18,7 @@ import { newId, nowISO } from '@/lib/id'
 import { cn } from '@/lib/cn'
 import { emptyConfig } from '@/views/types'
 import { ItemDialog, type ItemTarget } from '@/features/calendar/ItemDialog'
+import { useTaskIcons } from '@/features/house/taskIcons'
 import { DragHandle, useDragReorder } from '@/features/common/Reorder'
 import { useDayPeriods } from '@/features/calendar/useDayPeriods'
 import { canMoveInDay, placeAt, slotOfAnchor, sortPlaced } from '@/domain/day-order'
@@ -177,6 +178,7 @@ export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, e
     const roomId = taskId ? data.houseTasks?.find((t) => t.id === taskId)?.roomId : null
     return (roomId && data.houseRooms?.find((r) => r.id === roomId)) || null
   }
+  const taskIcon = useTaskIcons()
   /** a tarefa da Casa e a da Beleza abrem o cartão delas; o treino, o do treino; o resto, o da atividade */
   const open = (i: Pick<CalendarItem, 'kind' | 'id'>, date: string) => {
     const b = i.kind === 'routine' ? data.routine.find((x) => x.id === i.id) : undefined
@@ -214,12 +216,14 @@ export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, e
             const tag = day ? undefined : dayLabel(date, today)
             if (i.kind === 'workout') return <TrainCard key={`${date}:${i.key}`} i={i} date={date} today={today} tag={tag} session={data.fitSessions?.find((w) => w.id === i.id)} onToggle={(v) => toggle(i, date, v)} onOpen={() => open(i, date)} />
             const room = i.kind === 'routine' ? roomOf(i.id) : null
+            const icon = i.kind === 'routine' ? taskIcon(data.routine.find((x) => x.id === i.id)?.houseTaskId) : null
             const now = day && n === currentIdx
             const drag = day ? reorder.rowProps(i.id).className : undefined
             const meta = [tag, i.start && formatHM(i.start), room && roomLabel(room), i.kind === 'routine' ? timesOf(i.id, date) : null, i.kind === 'task' ? (day ? 'tarefa de hoje' : 'tarefa') : null].filter(Boolean).join(' · ')
             return (
               <div key={`${date}:${i.key}`} data-reorder-id={day ? i.id : undefined} className={cn('week-item house-item rt-item', i.done && 'is-done', now && 'is-now', drag)} style={{ '--p': room?.color ?? i.color ?? (i.pillar ? pillarVar(i.pillar) : 'var(--v-brand)') } as React.CSSProperties}>
                 {day && <DragHandle {...reorder.handleProps(i.id, i.title)} />}
+                {icon && <span className="rd-e" aria-hidden>{icon}</span>}
                 <Checkbox checked={i.done} disabled={date > today} onChange={(v) => toggle(i, date, v)} label={`Concluir: ${i.title}${tag ? `, ${tag}` : ''}`} />
                 <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
                   <button type="button" className="week-item-title text-left" onClick={() => open(i, date)}>

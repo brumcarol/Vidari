@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ExternalLink, Plus } from 'lucide-react'
+import { ExternalLink, House, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { wishOpen, PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
@@ -21,6 +21,7 @@ import { formatShortDate, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { LateToggle, useLateShown } from '../common/LateToggle'
 import { PickChip } from '../common/EditChips'
+import { useTaskIcons } from './taskIcons'
 import { HouseCheckItem, roomColor } from './HouseItem'
 import { useOpenItem } from '../item/useOpenItem'
 import { useHouse } from './useHouse'
@@ -115,10 +116,12 @@ export function HousePage() {
       ))}
     </ul>
   )
+  const taskIcon = useTaskIcons()
   const monthList = (
     <ul className="hs-list" aria-label="Tarefas do mês">
       {monthly.map(({ t, d }) => (
         <li key={`${t.id}-${d}`} className="hs-it">
+          {taskIcon(t.id) && <span className="rd-e" aria-hidden>{taskIcon(t.id)}</span>}
           <button type="button" onClick={() => openTask(t)}>
             {t.title}
           </button>
@@ -130,6 +133,7 @@ export function HousePage() {
   )
   const line = (p: { key: string; task: HouseTask; done: boolean; right: ReactNode; late?: boolean; onToggle: (v: boolean) => void }) => (
     <li key={p.key} className={cn('hs-it', p.done && 'is-done', p.late && 'is-late')} style={{ '--c': roomColor(house.rooms, p.task) ?? 'var(--v-brand)' } as React.CSSProperties}>
+      <span className="rd-e is-sm" aria-hidden>{taskIcon(p.task.id) ?? (house.rooms.find((r) => r.id === p.task.roomId)?.icon || <House />)}</span>
       <Checkbox checked={p.done} onChange={p.onToggle} label={`Concluir: ${p.task.title}`} />
       <button type="button" onClick={() => openTask(p.task)}>
         {p.task.title}
@@ -178,12 +182,12 @@ export function HousePage() {
       {items
         .filter((it) => (only === undefined || (it.task.roomId ?? null) === only) && (!freq || it.task.frequency === freq))
         .map((it) => (
-          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
+          <HouseCheckItem key={it.block.id} task={it.task} color={roomColor(house.rooms, it.task)} done={it.done} times={{ done: it.times, per: it.perDay }} onToggle={(v) => house.toggle(it.block.id, today, it.logId, v)} onOpen={() => openTask(it.task)} lead={house.rooms.find((r) => r.id === it.task.roomId)?.icon || <House />} meta={only === undefined ? roomLabel(house.rooms.find((r) => r.id === it.task.roomId)) : undefined} />
         ))}
       {(showLate ? late : [])
         .filter((l) => (only === undefined || (l.task.roomId ?? null) === only) && (!freq || l.task.frequency === freq))
         .map((l) => (
-          <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => openTask(l.task)} meta={`atrasada · ${lateLabel(l)}`} />
+          <HouseCheckItem key={l.block.id} task={l.task} color={roomColor(house.rooms, l.task)} done={false} late onToggle={(v) => house.toggle(l.block.id, today, null, v)} onOpen={() => openTask(l.task)} lead={house.rooms.find((r) => r.id === l.task.roomId)?.icon || <House />} meta={`atrasada · ${lateLabel(l)}`} />
         ))}
     </>
   )

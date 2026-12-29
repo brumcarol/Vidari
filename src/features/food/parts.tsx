@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { fmtQty, intoStock, isRecipe, recipeTypes, round, videoOf } from '@/domain/food'
+import { foodEmoji, avgUnitPrice, convertQty, fmtMoney, portionsPer, portionsText, fmtQty, intoStock, isProduct, isRecipe, recipeTypes, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -48,7 +48,7 @@ export function catInfo(food: Food, it: FoodItem) {
 }
 
 export function Thumb({ it, className }: { it: Pick<FoodItem, 'photo' | 'name'>; className?: string }) {
-  return <Photo src={it.photo} alt="" className={cn('fd-thumb', className)} fallback={<span className={cn('fd-thumb is-empty', className)}>{it.name.slice(0, 1).toUpperCase()}</span>} />
+  return <Photo src={it.photo} alt="" className={cn('fd-thumb', className)} fallback={<span className={cn('fd-thumb is-empty', className)}>{foodEmoji(it.name, it.name.slice(0, 1).toUpperCase())}</span>} />
 }
 
 /** Escolher coisas da Biblioteca (busca + categorias + fotos). Marca várias e devolve os ids. */
@@ -140,16 +140,101 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
 }
 
 /** Cadastrar ou editar qualquer coisa da Biblioteca (o mesmo registro serve ao estoque e às compras). */
-export function FoodItemDialog({ food, open, onClose, item, preset }: { food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem> }) {
-  return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} /> : null
+export function FoodItemDialog({ food, open, onClose, item, preset, stock }: { food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem>; /** abre com a parte do estoque à mostra (páginas de Estoque) */ stock?: boolean }) {
+  return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} stock={stock} /> : null
 }
 
-function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem> }) {
+function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem>; stock?: boolean }) {
   const { item, onClose } = props
+  const product = item ? isProduct(item) : ['ingrediente', 'produto'].includes(props.preset.kind ?? '')
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : 'Novo na Biblioteca'} wide>
-      <FoodItemFormBody {...props} />
+      {product ? <ProductFormBody {...props} /> : <FoodItemFormBody {...props} />}
     </Dialog>
+  )
+}
+
+/**
+ * Produto ou ingrediente (29/12): o que se compra, não o que se cozinha. Nome, categoria, foto, por quanto compra e quantas porções rende;
+ * o valor é calculado pelas compras dela. O que já estava escrito antes (descrição, observações) continua guardado.
+ */
+function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<typeof FoodItemForm>[0]) {
+  const flow = useCreateFlow()
+  const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
+  const home = base.kind === 'produto'
+  const [f, setF] = useState({ name: base.name ?? '', category: base.category ?? '', marketCat: base.marketCat ?? '', unit: base.unit ?? '', portions: numIn(portionsPer({ yieldText: base.yieldText ?? null })), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
+  const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const unit = f.unit || 'un'
+  const per = num(f.portions)
+  const avg = item ? avgUnitPrice(food.moves, item.id) : null
+  // o preço das compras é na medida guardada; se ela trocar kg por g no formulário, a conta acompanha
+  const price = avg != null && item ? avg * (convertQty(1, unit, item.unit) ?? 1) : null
+  const save = () => {
+    const data: Partial<FoodItem> = {
+      kind: home ? 'produto' : 'ingrediente',
+      name: f.name.trim().slice(0, 200),
+      category: f.category || null,
+      marketCat: f.marketCat || null,
+      photo: photo[0] ?? null,
+      unit: f.unit || null,
+      yieldText: per && per > 0 ? portionsText(per, unit) : null,
+      stockMin: num(f.stockMin),
+      stockIdeal: num(f.stockIdeal),
+      brand: f.brand.trim().slice(0, 120) || null,
+      location: f.location.trim().slice(0, 60) || null,
+    }
+    if (!item) return flow.after(food.insertItem.mutate({ ...data, stock: num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never), onClose)
+    food.updateItem.mutate({ id: item.id, patch: data })
+    onClose()
+  }
+  return (
+    <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
+      <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
+      <div className="grid gap-3 tablet:grid-cols-2">
+        {!home && <SelectField label="Categoria da Biblioteca" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.foodCats.filter((c) => c.id !== 'receitas').map((c) => ({ value: c.id, label: c.label }))]} />}
+        <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
+      </div>
+      <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
+      <div className="grid grid-cols-2 gap-3">
+        <UnitField label="Compro por" value={f.unit} onChange={(u) => setF((s) => ({ ...s, unit: u }))} />
+        {!home && <TextField label={`Porções que rende (1 ${unit})`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder="ex.: 8" />}
+      </div>
+      <p className="pf-price">
+        {price == null ? (
+          <small>O valor aparece aqui sozinho depois da primeira compra.</small>
+        ) : (
+          <>
+            <b>{fmtMoney(price)}</b> <small>por {unit}</small>
+            {per && per > 0 ? (
+              <>
+                <b>{fmtMoney(price / per)}</b> <small>cada porção</small>
+              </>
+            ) : null}
+            <small className="basis-full">Média das suas compras.</small>
+          </>
+        )}
+      </p>
+      <details className="pf-more" open={stock || home || undefined}>
+        <summary>Estoque em casa</summary>
+        <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
+          {!item && <TextField label="Tenho agora" value={f.stock} onChange={set('stock')} inputMode="decimal" />}
+          <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />
+          <TextField label="Ideal" value={f.stockIdeal} onChange={set('stockIdeal')} inputMode="decimal" />
+          <TextField label="Marca" value={f.brand} onChange={set('brand')} />
+          <TextField label="Onde guardo" value={f.location} onChange={set('location')} />
+        </div>
+      </details>
+      <div className="flex justify-end gap-2">
+        {!item && <FlowAnother flow={flow} />}
+        <Button variant="secondary" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button type="submit" disabled={!f.name.trim()}>
+          {item ? 'Salvar' : 'Criar'}
+        </Button>
+      </div>
+    </form>
   )
 }
 

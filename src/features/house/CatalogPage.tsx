@@ -16,6 +16,7 @@ import { PageHeader } from '../common/PageHeader'
 import { ForeignView } from '../catalog/ForeignView'
 import { allViewOptions, type AnyView } from '../catalog/options'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
+import { useTaskIcons } from './taskIcons'
 import { HouseTaskDialog, type HouseTaskDraft } from './HouseTaskDialog'
 import { RoomDialog } from './RoomDialog'
 import { LateToggle, useLateShown } from '../common/LateToggle'
@@ -436,7 +437,7 @@ function TaskRow({ task, house, status, showRoom, handle, onOpen, onEdit }: { ta
     <article className={cn('cr', status.state === 'feita' && 'is-done')} style={{ '--p': room?.color ?? 'var(--v-no-pillar)' } as React.CSSProperties}>
       {handle}
       <span className="cr-emo" aria-hidden>
-        {careEmoji(task.title, house.key)}
+        {useTaskIcons()(task.id) ?? careEmoji(task.title, house.key)}
       </span>
       <span className="cr-main">
         <span className="cr-name">

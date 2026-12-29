@@ -9,6 +9,7 @@ import { routineDueOn } from '@/domain/routine'
 import { addDaysISO, dateWithWeekday, relativeDay, todayISO } from '@/lib/format'
 import { HouseTaskDialog } from '../house/HouseTaskDialog'
 import { roomColor } from '../house/HouseItem'
+import { useTaskIcons } from '../house/taskIcons'
 import { useHouse } from '../house/useHouse'
 import { LooseStepsBox } from './StepsBoxes'
 import { RoutineSteps } from '../calendar/ItemDialog'
@@ -28,6 +29,7 @@ export function HouseTaskPage({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>('resumo')
   const [editing, setEditing] = useState(false)
   const specs = useRecordSpecs()
+  const icon = useTaskIcons()(id)
   const notes = usePreference<{ text: string }>(`notas:casa:${id}`, { text: '' })
   const today = todayISO()
   const task = house.tasks.find((t) => t.id === id) ?? null
@@ -72,7 +74,7 @@ export function HouseTaskPage({ id }: { id: string }) {
         back={{ label: 'Voltar', onClick: goBack }}
         kind={`Casa · ${roomLabel(room)}`}
         title={task.title}
-        media={<ItemBadge>{room?.icon ? <span className="item-badge-emoji">{room.icon}</span> : <House />}</ItemBadge>}
+        media={<ItemBadge>{icon ? <span className="item-badge-emoji">{icon}</span> : room?.icon ? <span className="item-badge-emoji">{room.icon}</span> : <House />}</ItemBadge>}
         facts={[
           { k: 'Quando', v: describeWhen(task) },
           ...(task.minutes ? [{ k: 'Leva', v: `${task.minutes} min` }] : []),

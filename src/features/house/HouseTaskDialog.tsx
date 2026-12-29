@@ -6,6 +6,11 @@ import { DAY_PERIOD_LABELS, HOUSE_EFFORT_LABELS, HOUSE_EFFORTS, type DayPeriod, 
 import { blockOfTask, describeWhen, lastDoneOf, nextDueOf, roomLabel } from '@/domain/house'
 import { dayMonth, todayISO } from '@/lib/format'
 import { newId } from '@/lib/id'
+import { careEmoji } from '@/domain/careEmoji'
+import { Icon } from '@/design-system/icons/Icon'
+import { IconPicker } from '../settings/DecorPanels'
+import { usePreference } from '../prefs/usePreference'
+import { TASK_ICONS } from './taskIcons'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { MonthDayPicker } from '../routine/RoutineDialog'
 import { RecordSpecEditor, useSpecDraft } from '../records/Records'
@@ -58,6 +63,10 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
   const [onRoutine, setOnRoutine] = useState(task ? !!block : true)
   const [error, setError] = useState<string | null>(null)
   const rec = useSpecDraft('casa', task?.id)
+  const icons = usePreference<Record<string, string>>(TASK_ICONS, {})
+  const [icon, setIcon] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+  const shown = icon ?? (task ? icons.value[task.id] : '') ?? ''
 
   const addProduct = () => {
     const p = product.trim()
@@ -105,6 +114,7 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
       onRoutine,
     )
     rec.commit(savedId)
+    if (icon !== null && savedId) icons.save({ [savedId]: icon })
     if (!task) return flow.after(savedId, onDone, 'Tarefa criada')
     onDone()
   }
@@ -116,6 +126,22 @@ function Form({ house, task, draft, onDone }: { house: House; task: HouseTask | 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
       <TextField label="Tarefa" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus={!task} required />
+      <div className="flex flex-col gap-2">
+        <div className="ti-field">
+          <span className="ti-pic" aria-hidden>
+            {shown ? <Icon name={shown} /> : careEmoji(title, 'casa')}
+          </span>
+          <Button variant="secondary" size="sm" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+            {picking ? 'Fechar ícones' : 'Escolher ícone'}
+          </Button>
+          {shown && (
+            <Button variant="ghost" size="sm" onClick={() => setIcon('')}>
+              Tirar
+            </Button>
+          )}
+        </div>
+        {picking && <IconPicker value={shown} color="var(--v-brand)" onPick={setIcon} />}
+      </div>
       <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
         <SelectField label="Cômodo" value={roomId} onChange={(e) => setRoomId(e.target.value)} options={roomOptions} />
         <SelectField label="Esforço" value={effort} onChange={(e) => setEffort(e.target.value)} options={[{ value: '', label: 'Sem esforço marcado' }, ...HOUSE_EFFORTS.map((k) => ({ value: k, label: HOUSE_EFFORT_LABELS[k] }))]} />

@@ -10,17 +10,11 @@ import { newId } from '@/lib/id'
 import { PhotoField } from '../explore/PhotoField'
 import type { SpiritActions, SpiritData } from './data'
 import { moreOfRecord } from '@/domain/connection'
+import { RECORD_TEXTS } from '@/domain/spirit-log'
 import { MomentFields } from '../spirituality/MomentFields'
 import { Materials, NodePick, PHOTOS, Resources } from './ui'
 
 export type RecordDraft = Partial<SpiritRecord> & Pick<SpiritRecord, 'kind'>
-type Text = [key: string, label: string, hint?: string]
-const TEXTS: Record<SpiritRecord['kind'], Text[]> = {
-  realizacao: [['preparo', 'Preparo'], ['alteracoes', 'O que mudei desta vez'], ['experiencia', 'Como foi a experiência'], ['observacoes', 'Observações'], ['resultados', 'Resultados percebidos'], ['diferente', 'O que faria diferente na próxima vez']],
-  ano: [['intencao', 'O que pretendo realizar'], ['como', 'Como foi realizada'], ['relato', 'Relato'], ['observacoes', 'Observações']],
-  tiragem: [['pergunta', 'Pergunta'], ['interpretacao', 'Interpretação'], ['resultado', 'Resultado'], ['relato', 'Relato']],
-  sonho: [['descricao', 'O sonho'], ['interpretacao', 'Interpretação pessoal']],
-}
 const TAGS: [string, string][] = [['pessoas', 'Pessoas'], ['animais', 'Animais'], ['lugares', 'Lugares'], ['emocoes', 'Emoções'], ['sensacoes', 'Sensações'], ['simbolos', 'Símbolos e elementos importantes']]
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
 
@@ -123,7 +117,7 @@ function Form({ rec, base, node, data, actions, onClose, onOpenNode }: { rec: Sp
         </>
       )}
       {kind === 'realizacao' && <Materials label="Ingredientes e quantidades que usei" value={materials} onChange={setMaterials} owner={rec ? { type: 'espirito_registro', id: rec.id } : null} name={title} />}
-      {TEXTS[kind].filter(([k]) => !(kind === 'tiragem' && k === 'pergunta')).map(([k, l]) => (
+      {RECORD_TEXTS[kind].filter(([k]) => !(kind === 'tiragem' && k === 'pergunta')).map(([k, l]) => (
         <TextArea key={k} label={l} value={text(k)} maxLength={40000} rows={k === 'descricao' ? 6 : 3} onChange={(e) => setD({ ...d, [k]: e.target.value })} />
       ))}
       {kind === 'realizacao' && <MomentFields value={moreOfRecord(d)} onChange={(m) => setD({ ...d, ...m })} />}
@@ -164,7 +158,7 @@ function Form({ rec, base, node, data, actions, onClose, onOpenNode }: { rec: Sp
             <Trash2 aria-hidden /> Excluir
           </Button>
         )}
-        {rec && (kind === 'sonho' || kind === 'realizacao') && <ToPoemButton variant="ghost" text={[title, ...TEXTS[kind].map(([k]) => text(k))].filter((x): x is string => typeof x === 'string' && !!x.trim()).join('\n\n')} tags={[kind === 'sonho' ? 'sonho' : 'espiritualidade']} from={{ type: 'espirito_registro', id: rec.id }} />}
+        {rec && (kind === 'sonho' || kind === 'realizacao') && <ToPoemButton variant="ghost" text={[title, ...RECORD_TEXTS[kind].map(([k]) => text(k))].filter((x): x is string => typeof x === 'string' && !!x.trim()).join('\n\n')} tags={[kind === 'sonho' ? 'sonho' : 'espiritualidade']} from={{ type: 'espirito_registro', id: rec.id }} />}
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancelar
         </Button>

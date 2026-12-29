@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FoodItem, FoodMeal, StockMove } from './entities'
-import { avgUnitPrice, canMake, consolidate, convertQty, isRecipe, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
+import { avgUnitPrice, canMake, consolidate, dishAsRecipe, isProduct, portionsPer, portionsText, recipeRole, convertQty, isRecipe, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -94,5 +94,28 @@ describe('reconhecer o produto comprado', () => {
     expect(sameProduct('Sabão em pó', 'sabao em po')).toBe(true)
     expect(sameProduct('Leite', 'Leite de coco')).toBe(false)
     expect(sameProduct('Creme de leite', 'Creme de cabelo')).toBe(false)
+  })
+})
+
+describe('produto da Biblioteca e Montar prato (29/12)', () => {
+  const src = { t: 'receita', id: null, label: 'x' }
+  const frango = item({ name: 'Frango', kind: 'preparo', category: 'proteinas', unit: 'kg', yieldText: portionsText(8, 'kg') })
+  const molho = item({ name: 'Molho', kind: 'preparo', category: 'receitas:molho', servings: 4 })
+  it('o que não é receita nem tem ingredientes é produto, e guarda as porções que rende', () => {
+    expect(isProduct(frango)).toBe(true)
+    expect(isProduct(molho)).toBe(false)
+    expect(frango.yieldText).toBe('8 porções por kg')
+    expect(portionsPer(frango)).toBe(8)
+    expect(portionsPer(item({ yieldText: '1 forma' }))).toBeNull()
+  })
+  it('porções viram a medida da compra; sem rendimento, peso não é adivinhado', () => {
+    expect(needsOf(frango, 2, new Map(), src)[0]).toMatchObject({ qty: 0.25, unit: 'kg' })
+    expect(needsOf(item({ unit: 'kg' }), 2, new Map(), src)[0]!.qty).toBe(0)
+    expect(needsOf(item({ unit: 'un' }), 2, new Map(), src)[0]!.qty).toBe(2)
+  })
+  it('a receita entra na parte do prato pelo tipo, e o prato vira receita com produto e receita juntos', () => {
+    expect(['molho', 'salada', 'principal', 'suco', 'massa'].map((t) => recipeRole({ category: `receitas:${t}` }))).toEqual(['molho', 'legume', 'inteiro', null, 'massa'])
+    const r = dishAsRecipe({ parts: [{ id: frango.id, role: 'proteina' }, { id: molho.id, role: 'molho' }], steps: [], servings: 4 }, new Map([[frango.id, frango], [molho.id, molho]]))
+    expect(r.ingredients).toEqual([{ id: frango.id, qty: 0.5, unit: 'kg' }, { id: molho.id, qty: 4, unit: 'porções' }])
   })
 })

@@ -20,9 +20,9 @@ describe('ícones e ornamentos por página', () => {
     expect(pageColor(pageByKey('casa')!)).toBe('var(--v-brand)')
   })
   it('Espiritualidade tem as páginas e o catálogo prontos, fora da lista principal do grupo', () => {
-    expect(childrenOf('espiritualidade').map((p) => p.label)).toEqual(['Bruxaria', 'Pombagira', 'Calendário espiritual', 'Biblioteca espiritual', 'Conexão espiritual', 'Tarô', 'Baralho Cigano', 'Sonhos', 'Roda do Ano', 'Propriedades e práticas', 'Estoque'])
+    expect(childrenOf('espiritualidade').map((p) => p.label)).toEqual(['Bruxaria', 'Pombagira', 'Calendário espiritual', 'Biblioteca espiritual', 'Conexão espiritual', 'Registros', 'Tarô', 'Baralho Cigano', 'Sonhos', 'Roda do Ano', 'Propriedades e práticas', 'Estoque'])
     expect(childrenOf('espiritualidade').some((p) => p.construction)).toBe(false)
-    expect(pagesInGroup('espiritualidade').map((p) => p.key)).toEqual(['bruxaria', 'pombagira', 'calendario-espiritual', 'biblioteca-espiritual', 'conexao-espiritual', 'taro', 'baralho-cigano', 'sonhos', 'rota-do-ano', 'propriedades-magicas', 'estoque-espiritual'])
+    expect(pagesInGroup('espiritualidade').map((p) => p.key)).toEqual(['bruxaria', 'pombagira', 'calendario-espiritual', 'biblioteca-espiritual', 'conexao-espiritual', 'espiritual-registros', 'taro', 'baralho-cigano', 'sonhos', 'rota-do-ano', 'propriedades-magicas', 'estoque-espiritual'])
     expect(pagesInGroup('organizacao').some((p) => p.parent)).toBe(false)
   })
   it('o catálogo tem os 11 ornamentos novos e todos existem', () => {

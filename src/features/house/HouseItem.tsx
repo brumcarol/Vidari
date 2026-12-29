@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Checkbox } from '@/design-system/components'
 import type { HouseRoom, HouseTask } from '@/domain/entities'
 import { cn } from '@/lib/cn'
+import { useTaskIcons } from './taskIcons'
 import { PeekPencil } from '../calendar/ItemPencil'
 
 export const HOUSE_STYLE = { '--p': 'var(--v-no-pillar)' } as React.CSSProperties
@@ -18,12 +19,13 @@ export function FreqTag({ frequency }: { frequency: HouseTask['frequency'] }) {
 
 /** Uma tarefa da casa com check (Casa e Rotina da casa). O nome abre a mini página da tarefa. */
 export function HouseCheckItem({ task, done, late, meta, color, onToggle, onOpen, compact, handle, row, times, lead, kind = 'casa' }: { /** o desenho no quadradinho (o ícone do cômodo) */ lead?: React.ReactNode; kind?: 'casa' | 'beleza'; task: Pick<HouseTask, 'id' | 'title' | 'frequency'>; done: boolean; late?: boolean; meta?: ReactNode; times?: { done: number; per: number }; color?: string | null; onToggle: (v: boolean) => void; onOpen: () => void; compact?: boolean; handle?: ReactNode; row?: { 'data-reorder-id': string; className: string | false | undefined } }) {
+  const pic = useTaskIcons()(task.id) ?? lead
   return (
     <div data-reorder-id={row?.['data-reorder-id']} className={cn('week-item house-item', done && 'is-done', late && 'is-late', compact && 'is-compact', row?.className)} style={color ? ({ '--p': color } as React.CSSProperties) : HOUSE_STYLE}>
       {handle}
-      {lead && (
+      {pic && (
         <span className="rd-e" aria-hidden>
-          {lead}
+          {pic}
         </span>
       )}
       <Checkbox checked={done} onChange={onToggle} label={`Concluir: ${task.title}`} />

@@ -1,6 +1,6 @@
 import { GroupList } from '../catalog/GroupList'
 import { useMemo, useState } from 'react'
-import { Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
+import { ChefHat, Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
 import { addDays, canMake, consolidate, convertQty, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart } from '@/domain/food'
@@ -16,6 +16,7 @@ import { Stars } from '../watch/parts'
 import { FoodItemDialog } from './parts'
 import { madeLabel, recipeRating } from './recipeUses'
 import { RecipeCover } from './Shapes'
+import { Builder } from './Builder'
 import type { Food } from './useFood'
 
 const WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -93,6 +94,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState(false)
   const [catsOpen, setCatsOpen] = useState(false)
+  const [build, setBuild] = useState(false)
   const v = useThingViews('comida-receitas', 'Receitas', 'cada receita num cartão, com a foto e a nota')
   const all = food.items.filter(isRecipe)
   const cats = recipeCats()
@@ -110,6 +112,9 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
       <ToolbarTop tabs={v.tabs}>
         <SearchBox className="tb-search" label="Buscar nas receitas" value={q} onChange={setQ} />
         {v.menu}
+        <Button size="sm" variant="secondary" onClick={() => setBuild(true)}>
+          <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
+        </Button>
         <Button size="sm" onClick={() => setAdding(true)}>
           <Plus aria-hidden className="h-4 w-4" /> Receita
         </Button>
@@ -172,6 +177,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
           onClose={() => setCatsOpen(false)}
         />
       )}
+      {build && <Builder food={food} onClose={() => setBuild(false)} onOpen={onOpen} />}
       <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: 'preparo', category: `receitas:${type.id}` }} />
     </>
   )
