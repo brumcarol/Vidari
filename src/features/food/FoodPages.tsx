@@ -448,7 +448,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
             </button>
           )}
         </Block>
-        <Block icon={ShoppingBasket} color="#2f7a55" title="Mercado" note={cost ? fmtMoney(cost) : toGet.length || undefined}>
+        <Block icon={ShoppingBasket} color="#2f7a55" title="Mercado" note={toGet.length ? [`${toGet.length} ${toGet.length === 1 ? 'item' : 'itens'}`, cost ? fmtMoney(cost) : null].filter(Boolean).join(', ') : undefined}>
           {toGet.length > 0 && (
             <ul className="mkb">
               {toGet.slice(0, 5).map((x) => {
@@ -459,7 +459,8 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
                     <ShopPic food={food} s={x} />
                     <button type="button" className="mkb-t" onClick={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })}>
                       <b>{x.name}</b>
-                      <small>{[x.qty ? fmtQty(x.qty, x.unit) : null, boughtAgo(food, x, today)].filter(Boolean).join(', ')}</small>
+                      <span>comprar {fmtQty(x.qty || 1, x.unit || 'un')}</span>
+                      <small>{boughtAgo(food, x, today)}</small>
                     </button>
                     <span className="mkb-v">
                       <b>{est == null ? 'sem preço' : fmtMoney(est)}</b>

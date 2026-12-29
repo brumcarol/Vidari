@@ -1581,8 +1581,9 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 ## 29/12: melhorias depois de preencher o app
 - Início: Próximas contas com dia, valor e botão Pagar; a estante do mês ocupa a largura do bloco.
 - Altar: Boas para hoje pela Lua, pelo dia da semana e pelo Sabá ou Esbá do dia; botão Caderno.
-- Espiritualidade › Registros: um dia por página, no modelo do fichário, com calendário por mês e ano e busca por nome ou data.
+- Conexão espiritual › Caderno: um dia por página, no modelo do fichário, com calendário por mês e ano e busca por nome ou data. O botão Caderno do Altar abre ali.
 - Casa: cada tarefa pode ter o ícone dela, também imagem ou GIF baixado.
-- Compras: a lista nova escolhe itens do estoque e da Wishlist, e a categoria e o estabelecimento entre os que já existem.
-- Alimentação: Mercado com há quanto tempo comprou e valor estimado; cartões com a parte das informações; cadastro de produto separado do de receita (por quanto compra, porções que rende, valor calculado).
+- Compras: a lista nova escolhe itens dos estoques (Alimentação, Casa, Espiritualidade), de Beleza, da Wishlist e de Compras gerais, e a categoria e o estabelecimento entre os que já existem.
+- Alimentação: Mercado com quanto comprar, há quanto tempo comprou e valor estimado; cartões com a parte das informações; cadastro de produto separado do de receita (por quanto compra, porções que rende, valor calculado).
 - Montar prato: junta Biblioteca e Receitas, tem Prato inteiro e abre também em Receitas.
+- Página do produto e da receita: “Receitas com…” mostra os jeitos de preparar, no que cada um vira e as receitas completas.

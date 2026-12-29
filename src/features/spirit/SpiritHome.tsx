@@ -109,7 +109,6 @@ function Body({ area, data }: { area?: SpiritArea; data: SpiritData }) {
         'calendario-espiritual': now ? plural(now, 'coisa hoje', 'coisas hoje') : 'nada para hoje',
         'biblioteca-espiritual': plural(books.length, 'livro', 'livros'),
         'conexao-espiritual': `${plural(lit, 'dia', 'dias')} na semana`,
-        'espiritual-registros': plural(new Set(data.records.filter((r) => r.date && (r.done || r.kind === 'tiragem' || r.kind === 'sonho')).map((r) => r.date)).size, 'dia', 'dias'),
         taro: plural(data.cards('taro').length, 'carta', 'cartas'),
         'baralho-cigano': plural(data.cards('cigano').length, 'carta', 'cartas'),
         sonhos: plural(dreams.length, 'sonho', 'sonhos'),

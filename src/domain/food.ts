@@ -204,6 +204,31 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
   })
 }
 
+/**
+ * O que dá para fazer com uma coisa (29/12): os preparos (frango em cubinhos) e as receitas completas, direto ou passando por um preparo
+ * (o estrogonofe que usa os cubinhos). Preparo é o que vira parte de um prato ou entra em outra receita.
+ */
+export function madeWith(id: string, items: FoodItem[]) {
+  const using = (x: string) => items.filter((r) => r.id !== x && !isProduct(r) && (r.ingredients.some((i) => i.id === x) || r.parts.some((p) => p.id === x)))
+  const prep: { it: FoodItem; into: FoodItem[] }[] = []
+  const full = new Map<string, { it: FoodItem; via: FoodItem | null }>()
+  const seen = new Set([id])
+  const walk = (x: string, via: FoodItem | null) => {
+    for (const r of using(x)) {
+      if (seen.has(r.id)) continue
+      seen.add(r.id)
+      const into = using(r.id).filter((u) => u.id !== id)
+      const role = r.kind === 'montagem' ? 'inteiro' : recipeRole(r)
+      if (into.length || (role && role !== 'inteiro')) {
+        prep.push({ it: r, into })
+        walk(r.id, r)
+      } else full.set(r.id, { it: r, via })
+    }
+  }
+  walk(id, null)
+  return { prep, full: [...full.values()] }
+}
+
 /** O prato montado como receita (28/12): cada parte vira um ingrediente, com as porções dela, e o preparo junta o de cada uma. */
 export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'> & { servings?: number }, byId: Map<string, FoodItem>): Pick<FoodItem, 'kind' | 'category' | 'parts' | 'ingredients' | 'steps'> {
   const parts = it.parts.map((p) => byId.get(p.id)).filter((p): p is FoodItem => !!p)

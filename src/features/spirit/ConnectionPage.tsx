@@ -28,6 +28,7 @@ import { useSpirit, useSpiritActions, useSpiritSearch } from './data'
 import { PickPractice } from './PickPractice'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
 import { practiceDraft } from './SpiritCalendarPage'
+import { SpiritLog } from './SpiritLog'
 import { Heading, Loading, recordText, WRAP } from './ui'
 
 const EMPTY: never[] = []
@@ -106,6 +107,8 @@ export function ConnectionPage() {
               </div>
               <Candle lit={lit} onClick={() => setMoment(true)} />
             </section>
+
+            <SpiritLog data={data} />
 
             <ConnectionCards rows={rows.filter((r) => r.done)} today={today} />
 

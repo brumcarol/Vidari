@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FoodItem, FoodMeal, StockMove } from './entities'
-import { avgUnitPrice, canMake, consolidate, dishAsRecipe, isProduct, portionsPer, portionsText, recipeRole, convertQty, isRecipe, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
+import { avgUnitPrice, canMake, consolidate, dishAsRecipe, isProduct, portionsPer, portionsText, recipeRole, convertQty, isRecipe, madeWith, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -117,5 +117,15 @@ describe('produto da Biblioteca e Montar prato (29/12)', () => {
     expect(['molho', 'salada', 'principal', 'suco', 'massa'].map((t) => recipeRole({ category: `receitas:${t}` }))).toEqual(['molho', 'legume', 'inteiro', null, 'massa'])
     const r = dishAsRecipe({ parts: [{ id: frango.id, role: 'proteina' }, { id: molho.id, role: 'molho' }], steps: [], servings: 4 }, new Map([[frango.id, frango], [molho.id, molho]]))
     expect(r.ingredients).toEqual([{ id: frango.id, qty: 0.5, unit: 'kg' }, { id: molho.id, qty: 4, unit: 'porções' }])
+  })
+  it('o que dá para fazer com o produto: os preparos e as receitas completas, também as que passam por um preparo', () => {
+    const cubinhos = item({ name: 'Cubinhos', kind: 'preparo', category: 'receitas:proteina', ingredients: [{ id: frango.id }] })
+    const estrogonofe = item({ name: 'Estrogonofe', kind: 'preparo', category: 'receitas:principal', ingredients: [{ id: cubinhos.id }] })
+    const torta = item({ name: 'Torta', kind: 'preparo', category: 'receitas:principal', ingredients: [{ id: frango.id }] })
+    const m = madeWith(frango.id, [frango, molho, cubinhos, estrogonofe, torta])
+    expect(m.prep.map((p) => [p.it.name, p.into.map((x) => x.name)])).toEqual([['Cubinhos', ['Estrogonofe']]])
+    expect(m.full.map((f) => [f.it.name, f.via?.name ?? null])).toEqual([['Estrogonofe', 'Cubinhos'], ['Torta', null]])
+    // uma receita que usa a outra, e a outra ela, não prende a conta
+    expect(madeWith(torta.id, [{ ...torta, ingredients: [{ id: cubinhos.id }] }, { ...cubinhos, ingredients: [{ id: torta.id }] }]).prep).toHaveLength(1)
   })
 })

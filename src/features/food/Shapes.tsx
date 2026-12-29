@@ -44,7 +44,7 @@ const SHAPES: [RegExp, Shape][] = [
   [/queijo|mucarela|mussarela|parmesao|ricota/, 'queijo'],
   [/azeite|oleo|vinagre|shoyu|ketchup|mostarda|detergente|amaciante|desinfetante|alvejante|sabonete liquido|shampoo|limpador|alcool|sabao liquido/, 'frasco'],
   [/arroz|farinha|acucar|pao|feijao|sal\b|racao|areia|sabao em po|macarrao|espaguete|batata palha|amido|fuba/, 'saco'],
-  [/maca\b|laranja|banana|limao|tomate|cebola|batata|manga|mamao|pera|uva|morango|abacate|cenoura|beterraba|kiwi|pessego|tangerina|aipim|abobora|alho/, 'cesta'],
+  [/maca\b|laranja|banana|limao|tomate|cebola|batata|manga|mamao|pera|uva|morango|abacate|cenoura|beterraba|kiwi|pessego|tangerina|aipim|abobora|\balho/, 'cesta'],
   [/brocolis|alface|couve|espinafre|rucula|salsinha|cebolinha|coentro|repolho|agriao|abobrinha|pepino/, 'verdura'],
 ]
 const BY_CAT: Record<string, Shape> = { frutas: 'cesta', verduras: 'verdura', laticinios: 'leite', frios: 'queijo', bebidas: 'jarra', limpeza: 'frasco', banheiro: 'frasco', lavanderia: 'frasco', gatos: 'saco', padaria: 'saco' }
@@ -75,6 +75,9 @@ export function stockLook(it: FoodItem) {
 }
 
 /** O produto na prateleira, na forma do que ele é (pote, saco, bandeja de ovos, jarra, caixa…) e cheio até onde tem. */
+/** Tem desenho próprio pelo nome? Sem ele, a embalagem genérica dá lugar ao desenho da comida. */
+export const hasShape = (name: string) => SHAPES.some(([r]) => r.test(plain(name)))
+
 export function StockShape({ it }: { it: FoodItem }) {
   const uid = useId()
   const n = plain(it.name)

@@ -2,16 +2,16 @@ import type { FoodItem } from '@/domain/entities'
 import { useCollection } from '@/data/hooks'
 import { ReviewWriter, type WriterTarget } from '../watch/ReviewWriter'
 import { purchaseTarget } from '../reviews/ReviewsHub'
-import { StockShape } from './Shapes'
+import { hasShape, StockShape } from './Shapes'
 import { UnitField, UnitSelect } from './UnitSelect'
 import { fold } from '@/lib/search'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Fragment, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, Heart, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, SprayCan, Flame, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft, ChevronRight, GripVertical, NotebookPen, PackageOpen, Pencil, Plus, Repeat, ShoppingBasket, Sparkles, SprayCan, Flame, StickyNote, Sun, Trash2, type LucideIcon } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { PickOrNew } from '../common/PickOrNew'
-import { wishOpen, type FoodMeal, type MealSlot, type ShopItem, type ShopList, type WishlistItem } from '@/domain/entities'
-import { addDays, avgUnitPrice, consolidate, isProduct, convertQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
+import { type FoodMeal, type MealSlot, type ShopItem, type ShopList } from '@/domain/entities'
+import { addDays, avgUnitPrice, consolidate, foodEmoji, convertQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
 import { catsOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -26,6 +26,7 @@ import { allViewOptions, type AnyView } from '../catalog/options'
 import type { GItem } from '../catalog/ItemViews'
 import { PartsHub } from '../common/SubpageHub'
 import { Photo } from '../explore/PhotoField'
+import { pickFrom, pickKey, PickPic, putPicks, SourcePicker, stockByName, type Picked } from './SourcePicker'
 import { toast } from '@/design-system/components/Toaster'
 import { TripDialog } from './TripDialog'
 import { usePurchase } from './purchase'
@@ -82,7 +83,8 @@ export function toggleCart(food: Food, s: ShopItem) {
 export function ShopPic({ food, s }: { food: Food; s: Pick<ShopItem, 'name' | 'itemId' | 'category' | 'image'> }) {
   const it = s.itemId ? food.byId.get(s.itemId) : undefined
   const src = s.image ?? it?.photo
-  const shape = <StockShape it={{ ...it, name: s.name, marketCat: it?.marketCat ?? s.category, stock: 6, stockIdeal: 6 } as Parameters<typeof StockShape>[0]['it']} />
+  const face = hasShape(s.name) ? '' : foodEmoji(s.name, '')
+  const shape = face ? <i>{face}</i> : <StockShape it={{ ...it, name: s.name, marketCat: it?.marketCat ?? s.category, stock: 6, stockIdeal: 6 } as Parameters<typeof StockShape>[0]['it']} />
   return <span className="mk-pic" aria-hidden>{src ? <Photo src={src} alt="" fallback={shape} /> : shape}</span>
 }
 
@@ -873,49 +875,29 @@ export function ListDialog(props: { food: Food; list: ShopList | null; onClose: 
   )
 }
 
-const NO_WISHES: WishlistItem[] = []
 function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameters<typeof ListDialog>[0]) {
   const [f, setF] = useState({ name: list?.name ?? '', plannedFor: list?.plannedFor ?? '', category: list?.category ?? '', store: list?.store ?? '', notes: list?.notes ?? '' })
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const flow = useCreateFlow()
-  const [items, setItems] = useState<{ name: string; qty: number; unit?: string; /** veio da Wishlist: o mesmo registro, sem copiar */ wish?: WishlistItem }[]>([])
-  const [from, setFrom] = useState<null | 'estoque' | 'wishlist'>(null)
-  const [find, setFind] = useState('')
-  const [group, setGroup] = useState('')
-  const allWishes = useCollection('wishlist_items').data ?? NO_WISHES
-  const wishes = allWishes.filter((w) => wishOpen(w))
+  const [items, setItems] = useState<Picked[]>([])
+  const [from, setFrom] = useState(false)
+  const toggle = (x: Picked) => setItems((l) => (l.some((y) => pickKey(y) === pickKey(x)) ? l.filter((y) => pickKey(y) !== pickKey(x)) : [...l, x]))
   const [item, setItem] = useState('')
-  const stockOf = (name: string) => food.items.find((x) => isProduct(x) && fold(x.name) === fold(name))
+  const stockOf = (name: string) => stockByName(food, name)
   const addNames = (txt: string) => {
     const names = txt.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean)
     if (names.length) setItems((l) => [...l, ...names.filter((n) => !l.some((x) => fold(x.name) === fold(n))).map((n) => { const it = stockOf(n); return { name: it?.name ?? n, qty: (it && restockQty(it)) || 1 } })])
     setItem('')
   }
   const addItem = () => addNames(item)
-  const stockAll = food.items.filter((x) => isProduct(x))
-  const catName = (x: FoodItem) => food.stockCatOf(x)?.label ?? 'Outros'
-  const groups = [...new Set(stockAll.map(catName))]
-  const stockPool = stockAll.filter((x) => (!group || catName(x) === group) && fold(x.name).includes(fold(find))).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  const wishPool = wishes.filter((w) => fold(w.title).includes(fold(find)))
   const low = food.items.filter((x) => (x.kind === 'ingrediente' || x.kind === 'produto') && restockQty(x) > 0 && !items.some((i) => fold(i.name) === fold(x.name))).slice(0, 12)
   const save = () => {
     const data = { name: f.name.trim().slice(0, 120), plannedFor: f.plannedFor || null, category: f.category.trim() || null, store: f.store.trim() || null, notes: f.notes.trim() || null }
     if (list) food.updateList.mutate({ id: list.id, patch: data })
     else {
       const id = food.insertList.mutate({ ...data, status: 'aberta', position: Date.now() })
-      const all = item.trim() ? [...items, { name: item.trim(), qty: 1, unit: undefined, wish: undefined }] : items
-      all.forEach(({ name, qty, unit, wish }, i) => {
-        if (wish) {
-          const old = food.shop.find((s) => s.origin === 'wishlist' && s.originId === wish.id && s.status !== 'comprado')
-          if (old) food.updateShop.mutate({ id: old.id, patch: { status: 'pendente', listId: id, qty } })
-          else food.insertShop.mutate({ kind: 'geral', listId: id, name: wish.title, category: null, image: wish.image ?? null, qty, unit: unit ?? null, priceEst: wish.price ?? null, url: wish.url ?? null, store: wish.store ?? null, priority: wish.priority === 'alta' || wish.priority === 'baixa' ? wish.priority : wish.priority ? 'media' : null, dueDate: wish.plannedFor ?? null, origin: 'wishlist', originId: wish.id, sources: [], status: 'pendente', position: Date.now() + i } as never)
-          return
-        }
-        // o que já existe no estoque vem com o cadastro; o resto entra só pelo nome
-        const it = stockOf(name)
-        if (it) food.addToMarket([{ itemId: it.id, unit: unit ?? it.unit ?? null, need: 0, buy: qty, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] }], id)
-        else food.insertShop.mutate({ kind: 'mercado', listId: id, itemId: null, name: name.slice(0, 200), category: null, qty, unit: unit ?? null, priceEst: null, origin: 'avulso', sources: [], status: 'pendente', position: Date.now() + i } as never)
-      })
+      const all: Picked[] = item.trim() ? [...items, { name: item.trim(), qty: 1 }] : items
+      putPicks(food, all, id)
       setItems([])
       setItem('')
       return flow.after(id, () => (onCreated?.(id, !all.length), onClose()), 'Lista criada')
@@ -960,53 +942,26 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
                 ))}
               </datalist>
             </div>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Escolher o que já tenho cadastrado">
-              <Button variant={from === 'estoque' ? 'primary' : 'secondary'} size="sm" aria-expanded={from === 'estoque'} onClick={() => (setFrom(from === 'estoque' ? null : 'estoque'), setFind(''), setGroup(''))}>
-                <PackageOpen aria-hidden /> Escolher do estoque
-              </Button>
-              <Button variant={from === 'wishlist' ? 'primary' : 'secondary'} size="sm" aria-expanded={from === 'wishlist'} onClick={() => (setFrom(from === 'wishlist' ? null : 'wishlist'), setFind(''), setGroup(''))}>
-                <Heart aria-hidden /> Escolher da Wishlist
-              </Button>
-            </div>
-            {from && (
-              <div className="mk-from">
-                <SearchBox className="tb-search" label={from === 'estoque' ? 'Buscar no estoque' : 'Buscar na Wishlist'} value={find} onChange={setFind} />
-                {from === 'estoque' && groups.length > 1 && <CountChips label="Categorias do estoque" value={group} onChange={setGroup} options={[{ value: '', label: 'Todas' }, ...groups.map((g) => ({ value: g, label: g }))]} />}
-                <ul aria-label={from === 'estoque' ? 'Do estoque' : 'Da Wishlist'}>
-                  {(from === 'estoque' ? stockPool.map((x) => ({ id: x.id, name: x.name, image: x.photo, itemId: x.id, sub: x.stock == null ? x.unit : `tem ${fmtQty(x.stock, x.unit)}`, wish: undefined, qty: restockQty(x) || 1 })) : wishPool.map((w) => ({ id: w.id, name: w.title, image: w.image, itemId: undefined, sub: w.price != null ? fmtMoney(w.price) : w.store, wish: w, qty: 1 }))).map((x) => {
-                    const on = items.some((i) => (x.wish ? i.wish?.id === x.id : !i.wish && fold(i.name) === fold(x.name)))
-                    return (
-                      <li key={x.id}>
-                        <button type="button" aria-pressed={on} onClick={() => setItems((l) => (on ? l.filter((i) => (x.wish ? i.wish?.id !== x.id : i.wish || fold(i.name) !== fold(x.name))) : [...l, { name: x.name, qty: x.qty, wish: x.wish }]))}>
-                          <ShopPic food={food} s={{ name: x.name, itemId: x.itemId, category: null, image: x.image ?? null }} />
-                          <span>
-                            <b>{x.name}</b>
-                            {x.sub && <small>{x.sub}</small>}
-                          </span>
-                          {on && <Check aria-hidden />}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-                {!(from === 'estoque' ? stockPool : wishPool).length && <p className="m-0 text-sm text-muted">{find ? 'Nada com esse nome.' : from === 'estoque' ? 'Nada cadastrado no estoque ainda.' : 'Nada em aberto na Wishlist.'}</p>}
-              </div>
-            )}
+            <Button variant="secondary" size="sm" className="justify-self-start" aria-expanded={from} onClick={() => setFrom(!from)}>
+              <PackageOpen aria-hidden /> Escolher do que já tenho
+            </Button>
+            {from && <SourcePicker food={food} picks={items} onToggle={toggle} />}
             {items.length > 0 && (
               <ul className="mk-check" aria-label="Itens da lista nova">
                 {items.map((x) => {
-                  const it = x.wish ? undefined : stockOf(x.name)
+                  const k = pickKey(x)
+                  const it = pickFrom(x) ? undefined : stockOf(x.name)
                   return (
-                    <li key={x.wish?.id ?? x.name}>
-                      <ShopPic food={food} s={{ name: x.name, itemId: it?.id, category: null, image: x.wish?.image ?? null }} />
+                    <li key={k}>
+                      <PickPic food={food} x={x} itemId={it?.id} />
                       <span>
                         <b>{x.name}</b>
-                        {x.wish && <small>da Wishlist</small>}
+                        {pickFrom(x) && <small>{pickFrom(x)}</small>}
                         {it && <small>{it.stock == null ? 'está no seu estoque' : `tem ${fmtQty(it.stock, it.unit)} em casa`}</small>}
                       </span>
-                      <input aria-label={`Quantidade de ${x.name}`} inputMode="decimal" defaultValue={numIn(x.qty)} onBlur={(e) => { const v = num(e.target.value); setItems((l) => l.map((y) => (y.name === x.name ? { ...y, qty: v && v > 0 ? v : 1 } : y))) }} />
-                      <UnitSelect label={`Medida de ${x.name}`} value={x.unit ?? it?.unit} onChange={(unit) => setItems((l) => l.map((y) => (y.name === x.name ? { ...y, unit } : y)))} />
-                      <button type="button" className="icon-btn-sm" aria-label={`Tirar ${x.name}`} onClick={() => setItems((l) => l.filter((y) => y.name !== x.name))}>
+                      <input aria-label={`Quantidade de ${x.name}`} inputMode="decimal" defaultValue={numIn(x.qty)} onBlur={(e) => { const v = num(e.target.value); setItems((l) => l.map((y) => (pickKey(y) === k ? { ...y, qty: v && v > 0 ? v : 1 } : y))) }} />
+                      <UnitSelect label={`Medida de ${x.name}`} value={x.unit ?? it?.unit} onChange={(unit) => setItems((l) => l.map((y) => (pickKey(y) === k ? { ...y, unit } : y)))} />
+                      <button type="button" className="icon-btn-sm" aria-label={`Tirar ${x.name}`} onClick={() => setItems((l) => l.filter((y) => pickKey(y) !== k))}>
                         ×
                       </button>
                     </li>
@@ -1067,7 +1022,7 @@ function AddMarketItem(props: { food: Food; scope: 'alimentacao' | 'tudo'; listI
 }
 
 function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof AddMarketItem>[0]) {
-  const [pick, setPick] = useState(false)
+  const [picks, setPicks] = useState<Picked[] | null>(null)
   const [name, setName] = useState('')
   const [qty, setQty] = useState('1')
   const [unit, setUnit] = useState('')
@@ -1085,9 +1040,17 @@ function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof A
   return (
     <>
       <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), name.trim() && save())}>
-        <Button variant="secondary" onClick={() => setPick(true)}>
-          Escolher da Biblioteca / estoque
+        <Button variant="secondary" aria-expanded={!!picks} onClick={() => setPicks(picks ? null : [])}>
+          <PackageOpen aria-hidden /> Escolher do que já tenho
         </Button>
+        {picks && (
+          <>
+            <SourcePicker food={food} picks={picks} only={scope === 'alimentacao' ? 'alimentacao' : listId ? undefined : 'estoques'} onToggle={(x) => setPicks((l) => (l!.some((y) => pickKey(y) === pickKey(x)) ? l!.filter((y) => pickKey(y) !== pickKey(x)) : [...l!, x]))} />
+            <Button disabled={!picks.length} onClick={() => (putPicks(food, picks, listId), onClose())}>
+              Pôr {picks.length || ''} na lista
+            </Button>
+          </>
+        )}
         <p className="m-0 text-center text-xs text-muted">ou um item novo</p>
         <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: Detergente, Papel higiênico, Leite" />
         <div className="grid gap-3 tablet:grid-cols-2">
@@ -1109,17 +1072,6 @@ function AddMarketItemBody({ food, scope, listId, onClose }: Parameters<typeof A
           </Button>
         </div>
       </form>
-      <ItemPicker
-        food={food}
-        open={pick}
-        onClose={() => setPick(false)}
-        title="Da Biblioteca"
-        filter={(i) => (i.kind === 'ingrediente' || i.kind === 'produto') && (scope === 'tudo' || !['casa', 'bruxaria'].includes(food.marketCatOf(i.marketCat)?.group ?? ''))}
-        onPick={(ids) => {
-          food.addToMarket(ids.map((id) => { const it = food.byId.get(id)!; return { itemId: id, unit: it.unit ?? null, need: 0, buy: restockQty(it) || 1, sources: [{ t: 'avulso', id: null, label: 'escolhido' }] } }), listId)
-          onClose()
-        }}
-      />
     </>
   )
 }

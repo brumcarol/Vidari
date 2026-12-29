@@ -12,6 +12,7 @@ import { ReviewDiary } from '../reviews/ReviewDiary'
 import { StarInput, Stars } from '../watch/parts'
 import { longDate } from '../reading/BookArea'
 import { FoodItemDialog, num, numIn } from './parts'
+import { MadeWith } from './MadeWith'
 import { PutInMeal, recipeCost } from './ItemPage'
 import { Dish, symbolOf } from './Shapes'
 import { phraseOf, recipeRating, shortDate, usesInOrder } from './recipeUses'
@@ -192,6 +193,7 @@ export function RecipePage({ food, it, onBack, onOpen, vez }: { food: Food; it: 
           )}
         </div>
       </div>
+      <MadeWith food={food} it={it} onOpen={onOpen} />
       <FoodItemDialog food={food} open={edit} onClose={() => setEdit(false)} item={it} />
       {put && <PutInMeal food={food} it={it} onClose={() => setPut(false)} />}
       {made && <MadeDialog food={food} it={it} use={made === 'nova' ? null : made} servings={servings} onClose={() => setMade(null)} onSaved={() => setTab('ficou')} />}

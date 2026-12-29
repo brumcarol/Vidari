@@ -1457,7 +1457,9 @@ No Livro das Sombras de um baralho, `useBook` filtra o que é listado, mas o ín
 ## D354. Cabeçalho dos blocos e contagens (29/12)
 O fundo do bloco e o do cabeçalho grudado usam a mesma variável (`--hb-bg`): `background: inherit` falha quando há um elemento sem fundo no meio. Em `useFood`, `toBuy` e `planned` são as únicas fontes dos números de Mercado e Cardápio.
 
-## D355. Registros, produtos e Montar prato (29/12)
-Sem SQL novo. Registros (`spirit-log.ts`) só lê `spirit_records` e `spiritual_connections`; nada é copiado. Os ícones das tarefas ficam na preferência `casa-icones` ({id da tarefa: ícone}).
+## D355. Caderno, produtos e Montar prato (29/12)
+Sem SQL novo. O Caderno (`SpiritLog`, dentro de Conexão espiritual, sem página própria a pedido dela) só lê `spirit_records` e `spiritual_connections`; nada é copiado. Os ícones das tarefas ficam na preferência `casa-icones` ({id da tarefa: ícone}).
 Produto (`isProduct`) é o que não é receita nem tem ingredientes, partes ou etapas, mesmo cadastrado antes como preparo; ao salvar vira `ingrediente`. As porções por unidade ficam em `yieldText` (“8 porções por kg”, `portionsPer`); sem esse número, o que é por peso ou volume não é adivinhado nas contas.
 Em Montar prato, a receita entra na parte pelo tipo (`recipeRole`); “Outra receita” deixa pôr qualquer uma em qualquer parte.
+Receitas com um produto (`madeWith`): segue os ingredientes de receita em receita. Preparo é o que vira parte de prato ou entra em outra receita; o resto é receita completa.
+Na lista de compras, o que vem de Beleza, Wishlist e Compras gerais continua ligado ao registro original (`putPicks`).

@@ -169,8 +169,8 @@ export function useNodeBlocks(n: SpiritNode, actions: SpiritActions, key: 'block
 
 export type SpiritSearch = { p?: string; r?: string; parte?: string; v?: string; ano?: number; /** o dia aberto nos Registros */ d?: string }
 /** O que está aberto fica no endereço: dá para voltar e para guardar o link. */
-export function useSpiritSearch(): [SpiritSearch, (s: SpiritSearch, replace?: boolean) => void] {
+export function useSpiritSearch(): [SpiritSearch, (s: SpiritSearch, replace?: boolean, /** troca sem voltar ao topo da página */ stay?: boolean) => void] {
   const search = useSearch({ strict: false }) as SpiritSearch
   const navigate = useNavigate()
-  return [search, (s, replace) => void navigate({ to: '.', search: s, replace } as never)]
+  return [search, (s, replace, stay) => void navigate({ to: '.', search: s, replace, ...(stay ? { resetScroll: false } : {}) } as never)]
 }

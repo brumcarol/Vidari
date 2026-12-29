@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
@@ -9,6 +9,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { useNavigate } from '@tanstack/react-router'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { Cap, catInfo, ConsumeDialog, DeleteButton, FoodItemDialog, KIND_LABELS, PurchaseDialog, StockStepper } from './parts'
+import { MadeWith } from './MadeWith'
 import type { Food } from './useFood'
 
 /** A página de cada coisa da Biblioteca: ingrediente/produto (estoque e compras) ou receita/montagem (porções × estoque). */
@@ -86,7 +87,8 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
           </div>
         </div>
       </header>
-      {stocky ? <StockSide food={food} it={it} /> : <RecipeSide food={food} it={it} onOpen={onOpen} />}
+      {stocky ? <StockSide food={food} it={it}>{eats && <MadeWith food={food} it={it} onOpen={onOpen} />}</StockSide> : <RecipeSide food={food} it={it} onOpen={onOpen} />}
+      {!stocky && <MadeWith food={food} it={it} onOpen={onOpen} />}
       {it.notes && (
         <section className="fd-sec">
           <h3>Observações</h3>
@@ -100,7 +102,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
   )
 }
 
-function StockSide({ food, it }: { food: Food; it: FoodItem }) {
+function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?: ReactNode }) {
   const [buy, setBuy] = useState(false)
   const st = stockState(it)
   const ps = purchasesOf(food.moves, it.id)
@@ -149,6 +151,7 @@ function StockSide({ food, it }: { food: Food; it: FoodItem }) {
           <ShoppingBasket aria-hidden className="h-4 w-4" /> {restock > 0 ? `Repor ${fmtQty(restock, it.unit)} no Mercado` : 'Estoque em dia'}
         </Button>
       </div>
+      {children}
       <section className="fd-sec">
         <h3>Entradas e saídas</h3>
         {moves.length ? (

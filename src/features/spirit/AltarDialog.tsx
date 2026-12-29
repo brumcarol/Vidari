@@ -59,7 +59,7 @@ export default function AltarDialog() {
   const weekday = new Date(`${today}T12:00:00Z`).getUTCDay()
   const moon = moonInfo(now)
   const { items: moments } = useSpiritualForDay(today)
-  const go = (r: { to: string; search?: object }) => (close(), void navigate(r as never))
+  const go = (r: { to: string; search?: object; hash?: string }) => (close(), void navigate(r as never))
   const coming = useMemo(() => {
     const y = Number(today.slice(0, 4))
     const all = [...celebrationsOf(data.nodes, y), ...celebrationsOf(data.nodes, y + 1)].filter((c) => c.date && c.date >= today)
@@ -192,7 +192,7 @@ export default function AltarDialog() {
               <Button variant="secondary" onClick={() => openVela({ tab: 'momento' })}>
                 <Sparkles aria-hidden /> Só um momento de conexão
               </Button>
-              <Button variant="secondary" onClick={() => go({ to: '/pilares/espiritualidade/registros' })}>
+              <Button variant="secondary" onClick={() => go({ to: '/pilares/espiritualidade/conexao-espiritual', hash: 'caderno' })}>
                 <NotebookTabs aria-hidden /> Caderno
               </Button>
             </div>
