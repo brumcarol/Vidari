@@ -183,7 +183,7 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), l�
     ['/palavras/diario-de-leitura', ['Citações guardadas']],
     ['/ouvir', ['Tocados há pouco', 'Favoritos', 'Ambiente do momento', 'Playlists', 'Frequências por intenção']],
     ['/explorar', ['Próximas visitas', 'Quero conhecer', 'Por onde andei']],
-    ['/pilares/espiritualidade', ['Lua de hoje', 'Próximas datas do calendário espiritual', 'Práticas da semana', 'Atalhos']],
+    ['/pilares/espiritualidade', ['Lua de hoje', 'Próximas datas', 'Conexão da semana', 'Estudando agora']],
   ] as const) {
     await page.goto(path)
     for (const name of names) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
@@ -193,7 +193,7 @@ test('Páginas principais como painel: blocos, Personalizar (mostrar, ordem), l�
   await page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /Visitado/ }).click()
   for (const name of ['Últimos visitados', 'Para avaliar']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
   await page.goto('/pilares/espiritualidade')
-  await page.getByRole('region', { name: 'Atalhos', exact: true }).getByRole('link', { name: 'Pombagira' }).click()
+  await page.getByRole('main').getByRole('link', { name: /^Pombagira/ }).first().click()
   await expect(page).toHaveURL(/pombagira/)
 })
 

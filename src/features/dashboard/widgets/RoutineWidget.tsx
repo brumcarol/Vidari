@@ -48,7 +48,7 @@ function useRoutinePeriod(area: AreaKey): [Period, (p: Period) => void] {
 }
 
 /** O que entra em cada bloco (28/12): cada coisa só no seu, com a rotina e as tarefas daquela página. */
-type AreaKey = 'rotina' | 'casa' | 'beleza' | 'espiritualidade' | 'treinos'
+type AreaKey = 'rotina' | 'casa' | 'beleza' | 'espiritualidade' | 'bruxaria' | 'pombagira' | 'treinos'
 const ofArea = (data: CalendarData, i: CalendarItem, area: AreaKey) => {
   if (i.kind === 'workout') return area === 'treinos'
   if (i.kind === 'task') return data.tasks.find((t) => t.id === i.id)?.area === area
@@ -57,7 +57,7 @@ const ofArea = (data: CalendarData, i: CalendarItem, area: AreaKey) => {
   return !!b && blockIn(b, area)
 }
 const blockIn = (b: RoutineBlock, area: AreaKey) =>
-  area === 'rotina' ? !hasOwnBlock(b) : area === 'casa' ? !!b.houseTaskId : area === 'beleza' ? inBeautyBlock(b) : area === 'espiritualidade' ? inSpiritBlock(b) : false
+  area === 'rotina' ? !hasOwnBlock(b) : area === 'casa' ? !!b.houseTaskId : area === 'beleza' ? inBeautyBlock(b) : area === 'espiritualidade' ? inSpiritBlock(b) : area === 'bruxaria' || area === 'pombagira' ? b.spiritArea === area : false
 type Row = { i: CalendarItem; date: string }
 const dedupe = (l: CalendarItem[]) => l.filter((x, n) => l.findIndex((y) => y.key === x.key) === n)
 /** O dia inteiro: o que é de hoje em qualquer nível, inclusive as “X vezes” que ainda faltam. */
@@ -139,7 +139,7 @@ function TrainCard({ i, session: s, date, today, onToggle, onOpen, tag }: { i: C
 }
 
 /** Um bloco de rotina da página inicial, igual em todas (28/12): Diária, Semanal e Mensal, com o check em cada linha. */
-function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMonth, ornament }: { area: AreaKey; title: string; icon: string; to: string; search?: (p: Period) => Record<string, string>; empty: string; emptyWeek: string; emptyMonth: string; ornament: 'laurel' | 'moon' | 'sprig' | 'blossom' }) {
+export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMonth, ornament }: { area: AreaKey; title: string; icon: string; to: string; search?: (p: Period) => Record<string, string>; empty: string; emptyWeek: string; emptyMonth: string; ornament: 'laurel' | 'moon' | 'sprig' | 'blossom' }) {
   const today = todayISO()
   const [period, setPeriod] = useRoutinePeriod(area)
   const { data, isLoading } = useCalendarData()

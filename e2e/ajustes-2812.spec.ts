@@ -65,7 +65,8 @@ test('Espiritualidade e Bruxaria: cada uma com o seu menu, e o livro esconde o m
   await openMenu()
   const spirit = page.getByRole('navigation', { name: 'Menu de Espiritualidade' })
   await expect(spirit.getByRole('link', { name: 'Tarô' })).toBeVisible()
-  await expect(spirit.getByRole('link', { name: 'Livro das Sombras' })).toHaveCount(2)
+  await spirit.getByRole('button', { name: /subpáginas de Bruxaria/ }).click()
+  await expect(spirit.getByRole('link', { name: 'Catálogo de práticas' })).toHaveCount(1)
   await spirit.getByRole('link', { name: 'Bruxaria', exact: true }).click()
   if (phone(page)) await openMenu()
   const witch = page.getByRole('navigation', { name: 'Menu de Bruxaria' })
@@ -111,7 +112,7 @@ test('Página inicial: sem nada para hoje, as atrasadas entram no lugar do desen
 
 test('menu encolhido: em Espiritualidade, Bruxaria e Estudos ficam os ícones de cada um', async ({ page }) => {
   test.skip(phone(page), 'no celular o menu abre inteiro')
-  for (const [path, menu, link] of [['espiritualidade/pombagira', 'Espiritualidade', 'Tarô'], ['espiritualidade/bruxaria', 'Bruxaria', 'Sobre a Bruxaria'], ['estudos', 'Estudos', 'Fichário']] as const) {
+  for (const [path, menu, link] of [['espiritualidade', 'Espiritualidade', 'Tarô'], ['espiritualidade/pombagira', 'Pombagira', 'Estudos'], ['espiritualidade/bruxaria', 'Bruxaria', 'Sobre a Bruxaria'], ['estudos', 'Estudos', 'Fichário']] as const) {
     await page.goto(`/pilares/${path}`)
     const edge = page.getByRole('button', { name: /^(Encolher|Expandir) menu$/ })
     if ((await edge.getAttribute('aria-expanded')) === 'true') await edge.click()

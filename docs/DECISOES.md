@@ -1419,3 +1419,9 @@ As cenas são SVG prontos em `public/cenas` e respeitam “movimento reduzido”
 
 ## D344. Cartas, sonhos, propriedades e conexão (28/12)
 As imagens do Tarô ficam em `public/cartas` (edição de 1909, domínio público); o Baralho Cigano usa símbolo até ela enviar imagens. Sonho, propriedade e momento guardam o que é novo em `data`/`meta`/`extraNotes`, sem SQL. `useMenuNarrow` (menuPlace) encolhe o menu só enquanto a página pede, sem mexer na escolha dela.
+
+## D345. Práticas, tradições e turnos (28/12)
+Prática espiritual é uma atividade da Rotina (`routine_blocks`, `spiritual`), com a tradição, os tipos e as Luas que já existiam: o Catálogo, os calendários e o Montar a rotina leem a mesma coisa (`domain/practices.ts`). As páginas de cada tradição nascem de `traditionPages`. O turno por dia fica na preferência `montar-turnos` (nada muda no banco); com horário marcado, o turno vem do horário. Em Espiritualidade todas as páginas têm a faixa colorida.
+
+## D346. Espaço no fim da página no celular (28/12)
+`main` tem `pb-72` no celular para o último item poder subir acima da coluna de botões flutuantes.

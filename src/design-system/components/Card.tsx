@@ -24,11 +24,13 @@ interface CardProps {
   className?: string
   /** cor de acento opcional (ex.: cor de um pilar) */
   accent?: string
+  /** nome do bloco para o leitor de tela */
+  label?: string
 }
 
-export function Card({ title, icon, action, tools, headExtra, children, className, accent }: CardProps) {
+export function Card({ title, icon, action, tools, headExtra, children, className, accent, label }: CardProps) {
   return (
-    <section className={cn('card', className)} style={accent ? ({ '--card-accent': accent } as React.CSSProperties) : undefined}>
+    <section aria-label={label} className={cn('card', className)} style={accent ? ({ '--card-accent': accent } as React.CSSProperties) : undefined}>
       {title && (
         <header className="card-head flex-wrap">
           {icon ? (

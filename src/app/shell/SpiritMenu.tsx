@@ -18,8 +18,8 @@ import { MenuRail, RailGroup, RailLink, RailPage } from './MenuRail'
 import { useSpiritPlace } from './menuPlace'
 
 /**
- * Os menus de Espiritualidade e de Bruxaria (28/12), na mesma lógica do de Estudos: dentro delas, o menu lateral vira o delas.
- * Espiritualidade traz todas as subpáginas; Bruxaria traz as partes dela e os capítulos dos dois livros. “Menu geral” volta ao de sempre.
+ * Os menus de Espiritualidade, de Bruxaria e de Pombagira (28/12), na mesma lógica do de Estudos: dentro delas, o menu lateral vira o delas.
+ * Espiritualidade traz todas as subpáginas; Bruxaria e Pombagira trazem as partes e os capítulos dos dois livros. “Menu geral” volta ao de sempre.
  */
 const useOpenState = create<{ seen: Record<string, boolean>; set: (k: string, open: boolean) => void }>()(
   persist((set) => ({ seen: {}, set: (k, open) => set((s) => ({ seen: { ...s.seen, [k]: open } })) }), { name: 'vidari:menu-espiritualidade' }),
@@ -42,14 +42,14 @@ function SpiritRail({ onNavigate, className }: { onNavigate?: () => void; classN
   const place = useSpiritPlace() ?? 'espiritualidade'
   const setSpiritMenu = useUI((s) => s.setSpiritMenu)
   const order = usePageOrder()
-  const kids = (key: string) => order.sorted(key, childrenOf(key).filter((p) => !p.hidden))
+  const kids = (key: string) => order.sorted(key, childrenOf(key).filter(inMenu))
   return (
     <MenuRail home={pageByKey(place)!} onGeneral={() => setSpiritMenu(false)} onNavigate={onNavigate} className={className}>
-      {place === 'bruxaria' ? (
-        <WitchRail onNavigate={onNavigate} />
+      {place !== 'espiritualidade' ? (
+        <TraditionRail area={place} onNavigate={onNavigate} />
       ) : (
         <RailGroup label="Páginas de Espiritualidade">
-          {kids('espiritualidade').flatMap((p) => [p, ...kids(p.key)]).map((p) => (
+          {kids('espiritualidade').flatMap((p) => [p, ...kids(p.key).filter((x) => !x.hidden)]).map((p) => (
             <RailPage key={p.key} page={p} onNavigate={onNavigate} />
           ))}
         </RailGroup>
@@ -58,22 +58,18 @@ function SpiritRail({ onNavigate, className }: { onNavigate?: () => void; classN
   )
 }
 
-function WitchRail({ onNavigate }: { onNavigate?: () => void }) {
-  const tokens = useGlobalTokens()
-  const home = pageByKey('bruxaria')!
+function TraditionRail({ area, onNavigate }: { area: Area; onNavigate?: () => void }) {
   const data = useSpirit()
   const search = useRouterState({ select: (s) => s.location.search }) as { p?: string }
   return (
     <>
-      <RailGroup label="Partes de Bruxaria">
+      <RailGroup label={`Partes de ${pageByKey(area)!.label}`}>
         <RailPage page={pageByKey('espiritualidade')!} onNavigate={onNavigate} />
-        {PARTS.map((p) => (
-          <RailLink key={p.id} to={home.path} search={{ parte: p.id }} label={p.label} exactSearch onNavigate={onNavigate}>
-            <DuoIcon name={p.icon} color={pageIconColor(home, tokens)} />
-          </RailLink>
+        {partsOf(area).map((p) => (
+          <RailPage key={p.key} page={p} onNavigate={onNavigate} />
         ))}
       </RailGroup>
-      {BOOKS.map(({ book, page }) => (
+      {booksOf(area).map(({ book, page }) => (
         <RailGroup key={book} label={pageByKey(page)!.label}>
           <RailPage page={pageByKey(page)!} exactSearch onNavigate={onNavigate} />
           {(data.kids.get(`raiz:${book}`) ?? [])
@@ -99,7 +95,7 @@ function SpiritFull({ onNavigate, className }: { onNavigate?: () => void; classN
   const setSpiritMenu = useUI((s) => s.setSpiritMenu)
   const tokens = useGlobalTokens()
   const iconOf = usePageIcon()
-  const witch = place === 'bruxaria'
+  const witch = place !== 'espiritualidade'
   const home = pageByKey(place)!
   return (
     <nav aria-label={`Menu de ${home.label}`} className={cn('menu-a study-menu flex h-full flex-col overflow-y-auto overflow-x-hidden px-2.5 py-4 text-menu-ink', className)} style={{ '--pillar-c': pageIconColor(home, tokens) } as CSSProperties}>
@@ -117,7 +113,7 @@ function SpiritFull({ onNavigate, className }: { onNavigate?: () => void; classN
         <DuoIcon name={iconOf(home)} color={pageIconColor(home, tokens)} />
         <span>{home.label}</span>
       </Link>
-      {witch ? <WitchParts onNavigate={onNavigate} /> : <SpiritPages onNavigate={onNavigate} />}
+      {place !== 'espiritualidade' ? <TraditionParts area={place} onNavigate={onNavigate} /> : <SpiritPages onNavigate={onNavigate} />}
     </nav>
   )
 }
@@ -137,12 +133,12 @@ function PageLink({ page, onNavigate, sub }: { page: PageDef; onNavigate?: () =>
 function SpiritPages({ onNavigate }: { onNavigate?: () => void }) {
   const order = usePageOrder()
   const { seen, set } = useOpenState()
-  const kids = (key: string) => order.sorted(key, childrenOf(key).filter((p) => !p.hidden))
+  const kids = (key: string) => order.sorted(key, childrenOf(key).filter(inMenu))
   return (
     <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label="Páginas de Espiritualidade">
       {kids('espiritualidade').map((p) => {
         const subs = kids(p.key)
-        const open = subs.length > 0 && (seen[p.key] ?? true)
+        const open = subs.length > 0 && (seen[p.key] ?? false)
         const id = `menu-espirito-${p.key}`
         return (
           <li key={p.key}>
@@ -168,21 +164,14 @@ function SpiritPages({ onNavigate }: { onNavigate?: () => void }) {
   )
 }
 
-const PARTS = [
-  { id: 'estudos', label: 'Estudos', icon: 'book-open' },
-  { id: 'biblioteca', label: 'Biblioteca', icon: 'library' },
-  { id: 'rotina', label: 'Rotina', icon: 'repeat' },
-]
-const BOOKS: { book: SpiritBook; page: string }[] = [
-  { book: 'bruxaria-grimorio', page: 'bruxaria-grimorio' },
-  { book: 'bruxaria-sombras', page: 'bruxaria-sombras' },
-]
+type Area = 'bruxaria' | 'pombagira'
+/** o que entra nestes menus: as páginas do menu geral e as que só têm bloco na página-mãe */
+const inMenu = (p: PageDef) => !p.hidden || !!p.inHub
+const partsOf = (area: Area) => childrenOf(area).filter((p) => p.inHub)
+const booksOf = (area: Area) => (['grimorio', 'sombras'] as const).map((b) => ({ book: `${area}-${b}` as SpiritBook, page: `${area}-${b}` }))
 
-/** Bruxaria: Estudos, Biblioteca, Rotina e os dois livros com os capítulos e, na setinha, o que tem dentro de cada um. */
-function WitchParts({ onNavigate }: { onNavigate?: () => void }) {
-  const tokens = useGlobalTokens()
-  const home = pageByKey('bruxaria')!
-  const color = pageIconColor(home, tokens)
+/** Bruxaria ou Pombagira: as partes e os dois livros com os capítulos e, na setinha, o que tem dentro de cada um. */
+function TraditionParts({ area, onNavigate }: { area: Area; onNavigate?: () => void }) {
   const { seen, set } = useOpenState()
   const data = useSpirit()
   const search = useRouterState({ select: (s) => s.location.search }) as { p?: string }
@@ -191,7 +180,7 @@ function WitchParts({ onNavigate }: { onNavigate?: () => void }) {
   const row = (n: SpiritNode, depth: number): ReactNode => {
     const kids = (data.kids.get(n.id) ?? []).filter((x) => TREE_KINDS.includes(x.kind))
     const open = kids.length > 0 && (seen[n.id] ?? trail.has(n.id))
-    const id = `menu-bruxaria-${n.id}`
+    const id = `menu-livro-${n.id}`
     const to = nodeRoute(n)
     return (
       <li key={n.id}>
@@ -216,17 +205,14 @@ function WitchParts({ onNavigate }: { onNavigate?: () => void }) {
   }
   return (
     <>
-      <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label="Partes de Bruxaria">
-        {PARTS.map((p) => (
-          <li key={p.id}>
-            <Link to={home.path as never} search={{ parte: p.id } as never} onClick={onNavigate} className="nav-item" activeOptions={{ exact: true, includeSearch: true }}>
-              <DuoIcon name={p.icon} color={color} />
-              <span className="truncate">{p.label}</span>
-            </Link>
+      <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label={`Partes de ${pageByKey(area)!.label}`}>
+        {partsOf(area).map((p) => (
+          <li key={p.key}>
+            <PageLink page={p} onNavigate={onNavigate} />
           </li>
         ))}
       </ul>
-      {BOOKS.map(({ book, page }) => {
+      {booksOf(area).map(({ book, page }) => {
         const p = pageByKey(page)!
         const open = seen[book] ?? true
         const id = `menu-${book}`

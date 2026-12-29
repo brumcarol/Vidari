@@ -81,6 +81,8 @@ export interface CalendarData {
   places?: Place[]
   /** consultas, exames e procedimentos marcados */
   healthItems?: HealthItem[]
+  /** cor de cada atividade, nos calendários da Espiritualidade (a do tipo da prática) */
+  routineColors?: Record<string, string>
   spiritNodes?: SpiritNode[]
   spiritRecords?: SpiritRecord[]
   favEditions?: FavEdition[]
@@ -285,6 +287,7 @@ export function calendarItemsOn(data: CalendarData, iso: string, view: CalendarV
   }
   const routineOrigin = (b: RoutineBlock) => (b.houseTaskId ? `Casa · ${describeRoutineFull(b)}` : b.beautyTaskId ? `Beleza · ${describeRoutineFull(b)}` : b.spiritArea ? `${AREA_NAME[b.spiritArea] ?? 'Espiritualidade'} · ${describeRoutine(b)}` : `Rotina · ${describeRoutine(b)}`)
   const roomColor = (b: RoutineBlock): string | null => {
+    if (data.routineColors?.[b.id]) return data.routineColors[b.id]!
     if (!b.houseTaskId) return originColor('rotina', b.pillar)
     const roomId = data.houseTasks?.find((t) => t.id === b.houseTaskId)?.roomId
     return (roomId && data.houseRooms?.find((r) => r.id === roomId)?.color) || originColor('casa', b.pillar)

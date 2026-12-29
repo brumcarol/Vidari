@@ -171,7 +171,7 @@ export function AppShell() {
             </button>
           </div>
         </div>
-        <main id="conteudo" className="relative flex-1 pb-24 tablet:pb-0" data-page={pageKey ?? undefined}>
+        <main id="conteudo" className="relative flex-1 pb-72 tablet:pb-0" data-page={pageKey ?? undefined}>
           {isTablet && <PageWidth key={widthKey} pageKey={widthKey} />}
           <PageKeyContext.Provider value={pageKey}>
             <Fragment key={regionSig}>

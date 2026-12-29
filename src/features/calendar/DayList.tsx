@@ -6,6 +6,7 @@ import { useCollection } from '@/data/hooks'
 import { Checkbox } from '@/design-system/components'
 import { isLinkedKind, type CalendarData, type CalendarItem } from '@/domain/calendar'
 import { canMoveInDay, groupDay, moveInDay, nowMarks, stepInDay, type DayMove, type DaySlot } from '@/domain/day-order'
+import { periodsOn } from '@/domain/practices'
 import { useDayPeriods } from './useDayPeriods'
 import { DragHandle } from '../common/Reorder'
 import type { DayPeriod, MiniRoutine, RoutineBlock, RoutineLog } from '@/domain/entities'
@@ -55,7 +56,9 @@ export function DayList({
   const minis = useMemo(() => minisData ?? [], [minisData])
   const toggleRoutine = useToggleRoutine()
   const future = date > today
-  const chosen = useDayPeriods()
+  const periods = useDayPeriods()
+  // o turno escolhido para este dia da semana (Montar a rotina) passa na frente do turno de sempre
+  const chosen = { ...periods, items: periodsOn(periods.items, date, data.routine) }
   const drag = useDayDrag(items, chosen.items, chosen.after, (m) => chosen.apply(m, data))
   const groups = groupDay(items, chosen.items, drag.active, chosen.after)
   const journalLink = useJournalRoutineLink()

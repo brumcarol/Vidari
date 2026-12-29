@@ -26,7 +26,7 @@ export const levelOf = (page: PageDef) => Math.min(3, crumbsOf(page).filter((c) 
 function useHeaderColor(page: PageDef) {
   const tokens = useGlobalTokens()
   const order = usePageOrder()
-  const chosen = chosenPageColor(page, tokens)
+  const chosen = chosenPageColor(page, tokens) ?? page.color
   if (chosen) return chosen
   if (page.parent) {
     const i = order.sorted(page.parent, [...childrenOf(page.parent), ...PAGES.filter((p) => p.linkedTo === page.parent)]).findIndex((p) => p.key === page.key)
@@ -69,7 +69,9 @@ export function PageHeader({ page, children, bare }: { page: PageDef; children?:
   const inStudies = useInStudies()
   const spirit = useSpiritPlace()
   const hasCity = useCity().value.lat != null
-  const level = levelOf(page)
+  const natural = levelOf(page)
+  // em Espiritualidade todas as páginas têm a faixa (28/12, prévia aprovada)
+  const level = page.group === 'espiritualidade' ? Math.min(natural, 2) as typeof natural : natural
   const crumbs = (
     <nav className="page-crumbs" aria-label="Onde você está">
       {crumbsOf(page).map((c, i) => (

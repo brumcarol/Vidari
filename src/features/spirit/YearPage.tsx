@@ -21,6 +21,39 @@ import { Loading, WRAP } from './ui'
 const PARTS = [{ id: 'tudo', label: 'Tudo' }, { id: 'sabas', label: 'Sabás', icon: Sun }, { id: 'esbas', label: 'Esbás', icon: Moon }]
 type Cel = { node: SpiritNode; date: string | null; year: number }
 
+/** Cada Sabá e Esbá na próxima vez em que acontece. */
+function comingOf(nodes: SpiritNode[], today: string): Cel[] {
+  const year = Number(today.slice(0, 4))
+  const at = (y: number): Cel[] => celebrationsOf(nodes, y).map((c) => ({ ...c, year: y }))
+  return [...at(year), ...at(year + 1)].filter((c, _, all) => (c.date ? c.date >= today : c.year === year) && !all.some((x) => x.node.id === c.node.id && x.year < c.year && x.date && x.date >= today)).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
+}
+const nextOf = (coming: Cel[]) => (['esba', 'saba'] as const).map((g) => coming.find((c) => c.date && (celebMeta(c.node).group ?? 'saba') === g)).filter((c): c is Cel => !!c).sort((a, b) => a.date!.localeCompare(b.date!))
+
+/** O próximo Esbá e o próximo Sabá, em cena grande. Também na inicial de Espiritualidade e de Bruxaria. */
+export function NextDates({ data, only }: { data: ReturnType<typeof useSpirit>; only?: 'saba' | 'esba' }) {
+  const navigate = useNavigate()
+  const [mini, setMini] = useState<Cel | null>(null)
+  const next = nextOf(comingOf(data.nodes, todayISO())).filter((c) => !only || (celebMeta(c.node).group ?? 'saba') === only)
+  if (!next.length) return null
+  return (
+    <>
+      <section className="nexts" aria-label="As próximas datas">
+        {next.map((c) => (
+          <button key={c.node.id} type="button" className="cel is-wide" onClick={() => setMini(c)}>
+            <Scene n={c.node} />
+            <small>
+              Próximo {kindOf(c.node)} · {leftFor(c.date)}
+            </small>
+            <b>{c.node.title}</b>
+            <small>{dayOf(c.date!, true)}</small>
+          </button>
+        ))}
+      </section>
+      {mini && <MiniCelebration c={mini} data={data} onClose={() => setMini(null)} onOpen={() => void navigate(nodeRoute(mini.node) as never)} />}
+    </>
+  )
+}
+
 /** Roda do Ano: os Sabás e os Esbás na ordem em que chegam, calculados para o Hemisfério Sul. */
 export function YearPage() {
   const data = useSpirit()
@@ -35,10 +68,9 @@ export function YearPage() {
 
   const at = (year: number): Cel[] => celebrationsOf(data.nodes, year).map((c) => ({ ...c, year }))
   // sem ano escolhido: cada uma na próxima vez em que acontece
-  const coming = [...at(thisYear), ...at(thisYear + 1)].filter((c, _, all) => (c.date ? c.date >= today : c.year === thisYear) && !all.some((x) => x.node.id === c.node.id && x.year < c.year && x.date && x.date >= today)).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
+  const coming = comingOf(data.nodes, today)
   const all = search.ano ? at(search.ano) : coming
   const list = all.filter((c) => part === 'tudo' || (celebMeta(c.node).group ?? 'saba') === (part === 'esbas' ? 'esba' : 'saba'))
-  const next = (['esba', 'saba'] as const).map((g) => coming.find((c) => c.date && (celebMeta(c.node).group ?? 'saba') === g)).filter((c): c is Cel => !!c).sort((a, b) => a.date!.localeCompare(b.date!))
 
   const rec = search.r ? data.records.find((r) => r.id === search.r) : undefined
   const cur = search.p ? data.byId.get(search.p) : undefined
@@ -90,20 +122,7 @@ export function YearPage() {
           <Loading data={data} />
         ) : (
           <>
-            {next.length > 0 && (
-              <section className="nexts" aria-label="As próximas datas">
-                {next.map((c) => (
-                  <button key={c.node.id} type="button" className="cel is-wide" onClick={() => setMini(c)}>
-                    <Scene n={c.node} />
-                    <small>
-                      Próximo {kindOf(c.node)} · {leftFor(c.date)}
-                    </small>
-                    <b>{c.node.title}</b>
-                    <small>{dayOf(c.date!, true)}</small>
-                  </button>
-                ))}
-              </section>
-            )}
+            <NextDates data={data} />
             <div className="page-toolbar">
               <ViewTabs label="Partes da Roda do Ano" options={PARTS as never} enabled={PARTS.map((p) => p.id)} value={part} onChange={(p) => go({ ...(search.ano ? { ano: search.ano } : {}), ...(p === 'tudo' ? {} : { parte: p }) })} />
               <span className="ml-auto flex items-center gap-2">

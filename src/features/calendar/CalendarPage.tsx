@@ -44,7 +44,7 @@ import { SearchBox } from '../common/SearchBox'
 import { matchesItem } from '@/lib/search'
 import { FolgaMenu } from './Folga'
 import { LevelMenu, levelsIn } from './LevelMenu'
-import { MONTH_LEVELS, WEEK_LEVELS } from '@/domain/calendar-rules'
+import { MONTH_LEVELS, WEEK_LEVELS, type CalLevel } from '@/domain/calendar-rules'
 
 const IDS = ['month', 'week', 'day', 'monthlist', 'weekhours', 'timeline', 'agenda', 'year', 'moonwheel', 'countdown', 'list', 'table'] as const
 type OwnView = (typeof IDS)[number]
@@ -94,6 +94,8 @@ export type CalendarScope = {
   label: string
   path: string
   filter: (d: CalendarData) => CalendarData
+  /** o que o mês e a semana mostram enquanto ela não escolher */
+  levels?: CalLevel[]
   /** botão de criar próprio (ex.: Sessão de estudo) no lugar do "+ Novo" */
   create?: (date: string) => React.ReactNode
   /** abrir um compromisso de um jeito próprio (ex.: a ficha da sessão de estudo) */
@@ -180,7 +182,7 @@ export function CalendarBoard({ scope }: { scope?: CalendarScope } = {}) {
 
   // mês e semana: mensal, semanal e diário, cada um ligado ou não (a escolha fica em cada visão); a diária mostra sempre os três
   const leveled = view === 'month' || view === 'monthlist' || view === 'week' || view === 'weekhours'
-  const levels = levelsIn(views.optionsOf(view), view === 'week' || view === 'weekhours' ? WEEK_LEVELS : MONTH_LEVELS)
+  const levels = levelsIn(views.optionsOf(view), scope?.levels ?? (view === 'week' || view === 'weekhours' ? WEEK_LEVELS : MONTH_LEVELS))
 
   return (
     <>

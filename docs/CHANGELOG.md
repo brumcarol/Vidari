@@ -1533,3 +1533,11 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - **Sonhos** virou um caderno: índice por mês, desenho montado com o que apareceu no sonho, três abas (O sonho, Significado, O que ele me diz), e o menu encolhe para a folha ficar maior.
 - **Propriedades e práticas:** folha com descrição, melhor momento (Lua, hora, dia), perguntas editáveis, Correspondências coloridas e o que há no Livro das Sombras.
 - **Conexão espiritual:** a vela do dia, o ano em velas, os momentos em linha ou cartões, como cheguei e como saí, o que usei e a intenção.
+
+## 28/12 (19) — Iniciais, bibliotecas, calendários, catálogo e Montar a rotina
+- Espiritualidade, Bruxaria e Pombagira com a página inicial da prévia: cartões coloridos, próximos Esbá e Sabá (não em Pombagira), Rotina de hoje, Lua, Estante do ano, Conexão da semana, Estudando agora, Carta para estudar, Último sonho, Próximas datas, Últimas páginas e os livros.
+- Cada tradição tem o seu menu e as suas páginas: Estudos, Biblioteca, Calendário, Catálogo de práticas, Montar a rotina e Propriedades e práticas.
+- Biblioteca espiritual, bruxa e de Pombagira em Estante, Capas e Livro (Lista, Tabela e Autor no olho).
+- Catálogo de práticas por Frequência, Tipo, Automáticas, Lua e Tabela; prática automática por dia da semana e Lua, com as próximas vezes.
+- Montar a rotina com Manhã, Tarde e Noite por dia em todas as páginas (geral, casa, beleza, estudos, treinos e espirituais).
+- Conserto: no celular, os botões flutuantes já não cobrem o que está no fim da página.

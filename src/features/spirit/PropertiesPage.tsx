@@ -18,23 +18,20 @@ const PARTS = [{ id: 'propriedades', label: 'Propriedades mágicas' }, { id: 'ti
 export function PropertiesPage() {
   const data = useSpirit()
   const actions = useSpiritActions(data)
-  const [search, go] = useSpiritSearch()
+  const [search] = useSpiritSearch()
   const part = search.parte === 'tipos' ? 'tipos' : 'propriedades'
   return (
     <>
       <PageHeader page={pageByKey('propriedades-magicas')!} />
       <div className={WRAP}>
-        <div className="page-toolbar">
-          <ViewTabs label="Catálogos" options={PARTS as never} enabled={PARTS.map((p) => p.id)} value={part} onChange={(p) => go({ parte: p })} />
-        </div>
-        {data.loading ? <Loading data={data} /> : <Properties kind={part === 'tipos' ? 'tipo' : 'propriedade'} part={part} data={data} actions={actions} />}
+        {data.loading ? <Loading data={data} /> : <Properties kind={part === 'tipos' ? 'tipo' : 'propriedade'} part={part} data={data} actions={actions} tabs />}
       </div>
     </>
   )
 }
 
 /** A mesma lista serve à página geral, à de Bruxaria e à de Pombagira: muda o que cada folha mostra ligado. */
-export function Properties({ kind, part, area, data, actions }: { kind: 'propriedade' | 'tipo'; part: string; area?: Area; data: SpiritData; actions: SpiritActions }) {
+export function Properties({ kind, part, area, data, actions, tabs }: { /** as duas abas em cima */ tabs?: boolean;  kind: 'propriedade' | 'tipo'; part: string; area?: Area; data: SpiritData; actions: SpiritActions }) {
   const [search, go] = useSpiritSearch()
   const [q, setQ] = useState('')
   const [name, setName] = useState<string | null>(null)
@@ -48,6 +45,12 @@ export function Properties({ kind, part, area, data, actions }: { kind: 'proprie
   if (cur) return <PropertySheet key={cur.id} n={cur} list={list} area={area} data={data} actions={actions} tab={search.v} onTab={(v) => go({ parte: part, p: cur.id, v }, true)} onOpen={(n) => open(n.id)} onBack={() => go({ parte: part })} />
   const what = kind === 'tipo' ? 'Tipo' : 'Propriedade'
   return (
+    <>
+    {tabs && (
+      <div className="page-toolbar">
+        <ViewTabs label="Catálogos" options={PARTS as never} enabled={PARTS.map((p) => p.id)} value={part} onChange={(p) => go({ parte: p })} />
+      </div>
+    )}
     <section aria-label={PARTS.find((p) => p.id === (kind === 'tipo' ? 'tipos' : 'propriedades'))!.label} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="st-find">
@@ -81,5 +84,6 @@ export function Properties({ kind, part, area, data, actions }: { kind: 'proprie
         })}
       </ul>
     </section>
+    </>
   )
 }

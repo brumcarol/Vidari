@@ -333,3 +333,58 @@
 .moments { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; } .moments:not(.is-cards) { padding-left: 1rem; border-left: 1.5px solid color-mix(in srgb, var(--v-brand) 30%, transparent); } .moments.is-cards { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); } .moments button { position: relative; width: 100%; height: 100%; padding: .85rem 3rem .9rem 1.1rem; border: 0; border-radius: 18px; background: var(--v-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 3px 12px rgb(50 30 80 / .06); } .moments button > svg { position: absolute; right: .9rem; top: .9rem; width: 1.6rem; height: 1.6rem; } .moments b { display: block; font: 500 1.15rem/1.25 var(--font-display); } .moments small { display: block; font-size: .8rem; color: var(--v-muted); } .moments span { display: block; font-size: .92rem; } .moments .sp-row-photos { display: flex; } .moments .is-plan button { opacity: .75; }
 
 .bnd-top .icon-btn svg { width: 1.1rem; height: 1.1rem; } .dream-sym .icon-btn svg { width: .85rem; height: .85rem; } .dream-sym .icon-btn { border: 0; background: none; box-shadow: none; opacity: .5; } .dream-sym .icon-btn:hover, .dream-sym .icon-btn:focus-visible { opacity: 1; } .bnd-dl { align-items: center; } .bnd-dl .pill-state { background: var(--v-surface); }
+
+/* iniciais (28/12): os blocos em colunas, e os livros soltos no fim */
+.sp-mas { columns: 3 18rem; column-gap: 1rem; }
+.sp-mas > * { break-inside: avoid; margin: 0 0 1rem; }
+.sp-books > h2 { margin: .4rem 0 1.1rem; font: 500 1.7rem/1.1 var(--font-display); text-align: center; }
+.sp-books .sp-shelf { gap: 1.6rem 2.2rem; }
+.sp-lines { list-style: none; margin: 0; padding: 0; }
+.sp-lines.card { padding: .5rem 1rem; }
+.sp-lines li + li { border-top: 1px solid color-mix(in srgb, var(--v-ink) 8%, transparent); }
+.sp-lines li, .sp-lines li > button { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; }
+.sp-lines li:not(:has(> button)), .sp-lines li > button { padding: .5rem 0; }
+.sp-lines li > button { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sp-lines li > button:hover span { color: var(--v-brand); }
+.sp-lines span { min-width: 0; font-size: .9rem; } .sp-lines small { flex: none; max-width: 60%; color: var(--v-muted); font-size: .76rem; text-align: right; }
+.sp-study { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.sp-study button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .35rem .6rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sp-study b { font-size: .9rem; } .sp-study small { color: var(--v-muted); font-size: .76rem; }
+.sp-study i { flex: 0 0 100%; height: .4rem; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--v-brand) 14%, transparent); } .sp-study i span { display: block; height: 100%; border-radius: 9px; background: var(--v-brand); }
+.sp-card1 { display: flex; gap: .9rem; align-items: flex-start; } .sp-card1 > img { width: 4.3rem; border-radius: 9px; }
+.sp-card1 > span { display: grid; justify-items: start; gap: .45rem; } .sp-card1 b { font: 500 1.15rem/1.2 var(--font-display); } .sp-card1 small { color: var(--v-muted); font-size: .82rem; line-height: 1.45; }
+.sp-dream1 { display: grid; gap: .2rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sp-dream1 > span { display: block; aspect-ratio: 2; margin-bottom: .4rem; border-radius: 14px; overflow: hidden; } .sp-dream1 .dream-art { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sp-dream1 b { font: 500 1.1rem/1.2 var(--font-display); } .sp-dream1 small { color: var(--v-muted); }
+
+/* a estante de tábua, igual à da prévia */
+.mini-shelf { display: grid; gap: 1.1rem; min-width: 0; overflow: hidden; }
+.mini-shelf-row { display: flex; align-items: flex-end; padding: 0 12px; border-bottom: 9px solid #b98a68; border-radius: 0 0 5px 5px; box-shadow: 0 5px 8px -5px rgb(60 30 20 / .45); }
+.sp-lib-book { width: 100%; }
+
+/* Catálogo de práticas (28/12) */
+.pra-cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; }
+.pra-col { display: grid; gap: .5rem; } .pra-col > .chip { justify-self: start; margin-top: .2rem; }
+.pra-col h2, .pra-h { display: flex; align-items: center; gap: .55rem; margin: 0 0 .35rem; font: 500 1.25rem/1.2 var(--font-display); }
+.pra-col h2 > span { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: color-mix(in srgb, var(--v-brand) 13%, transparent); color: var(--v-brand); } .pra-col h2 svg { width: 1.05rem; height: 1.05rem; }
+.pra-col h2 small { margin-left: auto; color: var(--v-muted); font: 500 .8rem var(--font-body); }
+.pra-hd { display: flex; align-items: center; justify-content: space-between; gap: .8rem; } .pra-hd .pra-h { margin: 0; }
+.pra { display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 0; padding: .5rem .7rem; border: 0; border-radius: 13px; background: color-mix(in srgb, var(--c) 9%, var(--v-surface)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pra:hover { background: color-mix(in srgb, var(--c) 16%, var(--v-surface)); }
+.pra > span:nth-child(2) { display: grid; gap: .1rem; min-width: 0; flex: 1; } .pra b { font-size: .9rem; font-weight: 600; line-height: 1.3; } .pra small { color: var(--v-muted); font-size: .76rem; line-height: 1.35; }
+.pra em { font: 600 .74rem var(--font-body); color: color-mix(in srgb, var(--c) 70%, var(--v-ink)); }
+.pra-i { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--c); color: #fff; } .pra-i svg { width: 1.05rem; height: 1.05rem; }
+.pra-moons { flex: none; display: flex; gap: .2rem; align-self: flex-start; } .pra-moons svg { width: 1.05rem; height: 1.05rem; }
+.pra-auto { display: grid; gap: .6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.pra-types { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: .45rem; }
+.pra-types li { display: inline-flex; align-items: center; padding: .1rem .2rem .1rem .8rem; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, var(--v-surface)); }
+.pra-types input { width: 9rem; field-sizing: content; min-width: 4rem; max-width: 14rem; border: 0; background: none; color: inherit; font: 600 .84rem var(--font-body); } .pra-types input:focus { outline: none; text-decoration: underline; }
+.pra-sheet { display: grid; gap: 1.1rem; }
+.pra-name { width: 100%; padding: 0; border: 0; background: none; color: inherit; font: 500 1.5rem/1.25 var(--font-display); } .pra-name:focus { outline: none; } .pra-name::placeholder { color: color-mix(in srgb, var(--v-ink) 32%, transparent); }
+.pra-f h3 { margin: 0 0 .45rem; font: 600 .82rem var(--font-body); color: var(--v-muted); }
+.pra-f .chip svg { width: 1rem; height: 1rem; }
+.pra-time { display: inline-flex; align-items: center; gap: .35rem; } .pra-time input { width: 5.6rem; border: 0; background: none; color: inherit; font: inherit; } .pra-time.is-on { background: var(--v-brand); color: var(--v-brand-ink, #fff); color-scheme: dark; }
+.pra-link { display: inline-flex; align-items: center; gap: .2rem; padding: .1rem .25rem .1rem .9rem; border-radius: 99px; background: color-mix(in srgb, var(--v-brand) 12%, transparent); } .pra-link > button:first-child { padding: 0; border: 0; background: none; color: inherit; font: 600 .86rem var(--font-body); cursor: pointer; }
+.pra-next { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; }
+.pra-next li { display: grid; justify-items: center; padding: .5rem .2rem; border-radius: 13px; background: color-mix(in srgb, var(--v-brand) 9%, var(--v-surface)); color: var(--v-muted); font-size: .74rem; } .pra-next b { font: 500 1.3rem/1.15 var(--font-display); color: var(--v-ink); }
+@media (min-width: 768px) { .hub-ten .sub-hub { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); } }

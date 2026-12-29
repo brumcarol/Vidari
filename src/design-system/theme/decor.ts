@@ -30,7 +30,7 @@ export const chosenPageColor = (page: Pick<PageDef, 'key'>, tokens: TokenValues)
   return typeof v === 'string' && HEX.test(v) ? v : null
 }
 /** Cor do ícone: a escolhida para a página, ou a padrão (pilar ou cor principal). */
-export const pageIconColor = (page: Pick<PageDef, 'key' | 'pillar'>, tokens: TokenValues) => chosenPageColor(page, tokens) ?? pageColor(page)
+export const pageIconColor = (page: Pick<PageDef, 'key' | 'pillar' | 'color'>, tokens: TokenValues) => chosenPageColor(page, tokens) ?? page.color ?? pageColor(page)
 
 /** Cor do ícone duotom: a do pilar nas páginas de pilar; malva (cor principal da paleta) nas outras. */
 export const pageColor = (page: Pick<PageDef, 'pillar'>) => (page.pillar ? pillarVar(page.pillar) : 'var(--v-brand)')

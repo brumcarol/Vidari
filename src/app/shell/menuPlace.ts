@@ -7,10 +7,10 @@ const OWN_MENU = ['/pilares/estudos/fichario', `${SPIRIT}/bruxaria/grimorio`, `$
 const usePath = () => useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, '') })
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`)
 
-/** Está em Espiritualidade ou em Bruxaria (cada uma tem o seu menu)? */
-export function useSpiritPlace(): 'espiritualidade' | 'bruxaria' | null {
+/** Está em Espiritualidade, em Bruxaria ou em Pombagira (cada uma tem o seu menu)? */
+export function useSpiritPlace(): 'espiritualidade' | 'bruxaria' | 'pombagira' | null {
   const path = usePath()
-  return under(path, `${SPIRIT}/bruxaria`) ? 'bruxaria' : under(path, SPIRIT) ? 'espiritualidade' : null
+  return under(path, `${SPIRIT}/bruxaria`) ? 'bruxaria' : under(path, `${SPIRIT}/pombagira`) ? 'pombagira' : under(path, SPIRIT) ? 'espiritualidade' : null
 }
 
 /** Nestas páginas o menu lateral some e só aparece com a seta na beirada (28/12). */

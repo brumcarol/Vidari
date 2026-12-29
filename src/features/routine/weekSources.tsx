@@ -14,6 +14,7 @@ import type { RoutineBlock } from '@/domain/entities'
 import { durationLabel as minutesText, miniStepCount, stepTree } from '@/domain/mini-routines'
 import { newId } from '@/lib/id'
 import type { Space, SpaceTask } from '../house/space'
+import { isPractice, moonsOf, whenOf, type SpiritArea } from '@/domain/practices'
 import { StudyAdder } from './StudyAdder'
 import type { WeekItem, WeekSource } from './WeekPlanner'
 
@@ -43,12 +44,11 @@ export function useSpaceWeek(space: Space, label: string, color: string): WeekSo
   const base = currentDraft(tasks, isIn)
   const draft = pref.value.draft ?? { week: {}, month: {}, daily: {} }
   const items: WeekItem[] = tasks
-    .filter((t) => t.frequency === 'semanal' || t.frequency === 'diario')
     .map((t) => {
       const days = draftDays(draft, base, t)
       const room = space.rooms.find((r) => r.id === t.roomId)
-      const common = { id: t.id, title: t.title, sub: room?.name ?? space.w.noRoom, color: roomColor(space.rooms, t) ?? color, minutes: t.minutes ?? null }
-      return t.frequency === 'diario' ? { ...common, days: [], times: 0, daily: true, dailyOn: draft.daily[t.id] ?? base.daily[t.id] ?? false } : { ...common, days, times: Math.max(timesPerPeriod(t), days.length) }
+      const common = { slot: `tarefa:${t.id}`, at: t.timeOfDay ?? null, period: t.period ?? null, id: t.id, title: t.title, sub: room?.name ?? space.w.noRoom, color: roomColor(space.rooms, t) ?? color, minutes: t.minutes ?? null }
+      return t.frequency === 'diario' ? { ...common, days: [], times: 0, daily: true, dailyOn: draft.daily[t.id] ?? base.daily[t.id] ?? false } : { ...common, month: t.frequency === 'mensal', days, times: Math.max(timesPerPeriod(t), days.length) }
     })
   const changes = planChanges(tasks, isIn, draft)
   return {
@@ -56,7 +56,7 @@ export function useSpaceWeek(space: Space, label: string, color: string): WeekSo
     label,
     color,
     items,
-    setDays: (id, days) => pref.save({ draft: { ...draft, week: { ...draft.week, [id]: days } } }),
+    setDays: (id, days) => pref.save({ draft: tasks.find((t) => t.id === id)?.frequency === 'mensal' ? { ...draft, month: { ...draft.month, [id]: days } } : { ...draft, week: { ...draft.week, [id]: days } } }),
     toggleDaily: (id) => pref.save({ draft: { ...draft, daily: { ...draft.daily, [id]: !(draft.daily[id] ?? base.daily[id] ?? false) } } }),
     dirty: changes.length,
     hasDraft: !!pref.value.draft,
@@ -69,35 +69,49 @@ export function useSpaceWeek(space: Space, label: string, color: string): WeekSo
   }
 }
 
-/** Rotina: as atividades de toda semana (e as de todo dia, na faixa de cima). As da Casa e da Beleza ficam nas fontes delas. */
-export function useRoutineWeek(color: string): WeekSource {
-  const blocks = (useCollection('routine_blocks').data ?? EMPTY).filter((b) => !b.deletedAt && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && b.frequency !== 'mensal' && !miniOf(b))
-  const pref = usePreference<{ draft: Record<string, number[]> | null }>('montar-rotina', { draft: null })
+/** Rotina e Espiritual: as atividades de toda semana e de todo mês (as de todo dia, na faixa de cima). As da Casa e da Beleza ficam nas fontes delas. */
+function useBlocksWeek({ key, label, color, keep, empty }: { key: string; label: string; color: string; keep: (b: RoutineBlock) => boolean; empty: string }): WeekSource {
+  const blocks = (useCollection('routine_blocks').data ?? EMPTY).filter((b) => !b.deletedAt && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && !miniOf(b) && keep(b))
+  const pref = usePreference<{ draft: Record<string, number[]> | null }>(`montar-${key}`, { draft: null })
   const update = useUpdate('routine_blocks')
   const draft = pref.value.draft ?? {}
+  const baseOf = (b: RoutineBlock) => (b.frequency === 'mensal' ? (b.monthDays ?? EMPTY) : b.weekdays)
   const items: WeekItem[] = blocks.map((b) => {
-    const daily = (b.frequency ?? 'diario') === 'diario' && !b.weekdays.length
-    const days = draft[b.id] ?? b.weekdays
-    const minutes = b.startTime && b.endTime ? Math.max(0, Number(b.endTime.slice(0, 2)) * 60 + Number(b.endTime.slice(3)) - (Number(b.startTime.slice(0, 2)) * 60 + Number(b.startTime.slice(3)))) : null
-    return { id: b.id, title: b.title, sub: b.startTime ? b.startTime : undefined, days: daily ? [] : days, times: daily ? 0 : Math.max(b.target ?? b.weekdays.length ?? 1, days.length, 1), minutes, daily, dailyOn: daily }
+    // com a Lua, ela entra sozinha: aparece nos dias dela e não se arrasta
+    const auto = !!b.moonPhases?.length
+    const month = b.frequency === 'mensal' && !auto
+    const daily = !auto && (b.frequency ?? 'diario') === 'diario' && !b.weekdays.length
+    const days = auto ? b.weekdays : (draft[b.id] ?? baseOf(b))
+    const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
+    const minutes = b.startTime && b.endTime ? Math.max(0, min(b.endTime) - min(b.startTime)) : null
+    const moons = moonsOf(b).map((m) => m.toLowerCase()).join(', ')
+    return { id: b.id, slot: `r:${b.id}`, at: b.startTime ?? null, title: b.title, brief: auto ? moons : undefined, sub: auto ? whenOf(b) : (b.startTime ?? undefined), month, auto, days: daily ? [] : days, times: daily ? 0 : Math.max(b.target ?? baseOf(b).length, days.length, 1), minutes, daily, dailyOn: daily }
   })
-  const changed = blocks.filter((b) => draft[b.id] && !same(draft[b.id]!, b.weekdays))
+  const changed = blocks.filter((b) => draft[b.id] && !same(draft[b.id]!, baseOf(b)))
+  // cada página limpa só o que é dela (Bruxaria e Pombagira usam o mesmo rascunho)
+  const clear = () => {
+    const rest = Object.fromEntries(Object.entries(draft).filter(([id]) => !blocks.some((b) => b.id === id)))
+    pref.save({ draft: Object.keys(rest).length ? rest : null })
+  }
   return {
-    key: 'rotina',
-    label: 'Rotina',
+    key,
+    label,
     color,
     items,
     setDays: (id, days) => pref.save({ draft: { ...draft, [id]: days } }),
     dirty: changed.length,
-    hasDraft: !!pref.value.draft,
+    hasDraft: blocks.some((b) => !!draft[b.id]),
     confirm: () => {
-      for (const b of changed) update.mutate({ id: b.id, patch: { weekdays: sorted(draft[b.id]!) } })
-      pref.save({ draft: null })
+      for (const b of changed) update.mutate({ id: b.id, patch: b.frequency === 'mensal' ? { monthDays: sorted(draft[b.id]!) } : { weekdays: sorted(draft[b.id]!) } })
+      clear()
     },
-    reset: () => pref.save({ draft: null }),
-    empty: 'Nenhuma atividade de toda semana na Rotina.',
+    reset: clear,
+    empty,
   }
 }
+export const useRoutineWeek = (color: string) => useBlocksWeek({ key: 'rotina', label: 'Rotina', color, keep: (b) => !isPractice(b), empty: 'Nenhuma atividade de toda semana na Rotina.' })
+/** As práticas da Espiritualidade, ou só as de uma tradição. */
+export const useSpiritWeek = (color: string, area?: SpiritArea) => useBlocksWeek({ key: 'espiritual', label: 'Espiritual', color, keep: (b) => isPractice(b, area), empty: 'Nenhuma prática ainda. Crie no Catálogo de práticas.' })
 
 /** Uma atividade que é só uma mini rotina posta na semana (sem horário nem outros passos): aparece na fonte das mini rotinas. */
 const miniOf = (b: Pick<RoutineBlock, 'steps' | 'frequency' | 'startTime' | 'houseTaskId' | 'beautyTaskId' | 'onlyDate'>) => (b.frequency === 'semanal' && !b.startTime && !b.houseTaskId && !b.beautyTaskId && !b.onlyDate && b.steps?.length === 1 && b.steps[0]!.miniId ? b.steps[0]!.miniId : null)
@@ -118,7 +132,7 @@ export function useMiniWeek(color: string): WeekSource {
     .sort((a, b) => a.position - b.position)
     .map((m) => {
       const days = draft[m.id] ?? base(m.id)
-      return { id: m.id, title: m.title, color: m.pillar ? (m.pillar === 'saude' ? '#4f8f6f' : pillarVar(m.pillar)) : undefined, sub: [`${miniStepCount(m, minis)} passos`, minutesText(stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? 0)].filter(Boolean).join(' · '), days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
+      return { id: m.id, slot: `mini:${m.id}`, title: m.title, color: m.pillar ? (m.pillar === 'saude' ? '#4f8f6f' : pillarVar(m.pillar)) : undefined, sub: [`${miniStepCount(m, minis)} passos`, minutesText(stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? 0)].filter(Boolean).join(' · '), days, times: days.length, optional: true, minutes: stepTree([{ id: 'x', title: '', miniId: m.id }], minis)[0]?.minutes ?? null }
     })
   const changed = minis.filter((m) => draft[m.id] && !same(draft[m.id]!, base(m.id)))
   return {
@@ -151,7 +165,7 @@ export function useFitWeek(color: string): WeekSource {
   const setDays = useFitDays()
   const items: WeekItem[] = sessions.map((s) => {
     const days = s.weekdays
-    return { id: s.id, title: s.name, sub: s.focus ?? s.modality ?? undefined, color: s.color ?? undefined, days, times: Math.max(s.weekdays.length, days.length, 1), minutes: s.durationMin ?? null }
+    return { id: s.id, slot: `w:${s.id}`, at: s.time ?? null, period: s.period ? ({ manhã: 'manha', tarde: 'tarde', noite: 'noite' } as const)[s.period.toLowerCase() as 'tarde'] ?? null : null, title: s.name, sub: s.focus ?? s.modality ?? undefined, color: s.color ?? undefined, days, times: Math.max(s.weekdays.length, days.length, 1), minutes: s.durationMin ?? null }
   })
   return {
     key: 'treinos',
@@ -213,6 +227,8 @@ export function useStudyWeek(color: string = STUDY_COLOR): WeekSource {
     const g = groupName(t.groupId)
     return {
       id: t.id,
+      slot: `estudo:${t.id}`,
+      at,
       title: t.title,
       brief: `${minutes} min`,
       sub: [g.label ?? AREA_LABELS[t.area], `${times}× na semana · ${minutes} min · ${at}`].join(' · '),

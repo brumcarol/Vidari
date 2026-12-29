@@ -1,3 +1,4 @@
+import type { DayPeriod } from '@/domain/entities'
 import { enqueue } from '@/data/write-queue'
 import type { CalendarData } from '@/domain/calendar'
 import { DAY_PERIODS_FALLBACK, type DayMove, type DayPeriodPrefs } from '@/domain/day-order'
@@ -28,5 +29,12 @@ export function useDayPeriods() {
     if (m.slot || (after[m.item.key] ?? null) !== m.anchor) save({ items, after: nextAfter })
     for (const p of m.positions) enqueue(p.item.kind === 'task' ? 'tasks' : 'routine_blocks', 'update', p.item.id, { position: p.position, updatedAt: now })
   }
-  return { items: value.items, after, apply }
+  /** muda o turno de várias coisas de uma vez (null = tira a escolha) */
+  const assign = (next: Record<string, DayPeriod | null>) => {
+    const items = { ...value.items }
+    for (const [k, v] of Object.entries(next)) if (v) items[k] = v
+      else delete items[k]
+    save({ items, after })
+  }
+  return { items: value.items, after, apply, assign }
 }

@@ -88,7 +88,7 @@ export function SubpageHub({ parent, info, stats, label, hide }: { parent: strin
       {pages.map((p, i) => {
         const num = stats?.[p.key] ? null : splitNumber(info?.[p.key])
         return (
-        <div key={p.key} className="sub-hub-card" style={{ '--c': chosenPageColor(p, tokens) ?? HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length] } as CSSProperties}>
+        <div key={p.key} className="sub-hub-card" style={{ '--c': chosenPageColor(p, tokens) ?? p.color ?? HUB_DEFAULT_COLORS[i % HUB_DEFAULT_COLORS.length] } as CSSProperties}>
           <Link to={p.path} className="sub-hub-link">
             <span className="sub-hub-photo" aria-hidden>
               <Photo src={tokens[DECOR.photo(p.key)] || null} alt="" fallback={<Icon name={iconOf(p, tokens)} />} />

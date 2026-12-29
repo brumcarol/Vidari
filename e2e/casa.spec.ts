@@ -264,12 +264,12 @@ test('Montar a rotina (Casa): a tarefa “2 vezes na semana” vai para os dias 
   await page.goto('/casa/montar-a-rotina')
   const plan = page.getByRole('region', { name: 'Montar a rotina' })
   // o desenho do Montar a rotina geral: o que falta, e as mini rotinas ao lado
-  await expect(plan.getByRole('region', { name: 'Para encaixar' })).toContainText('faltam 2')
+  await expect(plan.getByRole('region', { name: 'Para encaixar' })).toContainText('2 faltando')
   await expect(plan.getByRole('region', { name: 'Mini rotinas' }).getByRole('button', { name: 'Nova' })).toBeVisible()
   const pick = plan.getByRole('button', { name: /^Escolher Limpar a geladeira \(teste\)/ }).first()
   for (const day of ['Segunda', 'Quinta']) {
     await pick.click()
-    await plan.getByRole('region', { name: day }).getByRole('button', { name: '+ pôr aqui' }).click()
+    await plan.getByRole('region', { name: `${day}, manhã` }).getByRole('button', { name: '+ pôr aqui' }).click()
   }
   await plan.getByRole('button', { name: 'Confirmar rotina' }).click()
   await expect(plan.getByRole('status')).toContainText('Tudo confirmado')

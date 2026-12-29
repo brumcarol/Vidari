@@ -8,10 +8,10 @@ import type { SpiritData } from './data'
 import { NodeRow } from './ui'
 
 /** Escolher uma prática dos Livros das Sombras para registrar ou marcar. */
-export function PickPractice({ open, data, onClose, onPick }: { open: boolean; data: SpiritData; onClose: () => void; onPick: (n: SpiritNode) => void }) {
+export function PickPractice({ open, area, data, onClose, onPick }: { open: boolean; area?: 'bruxaria' | 'pombagira'; data: SpiritData; onClose: () => void; onPick: (n: SpiritNode) => void }) {
   const [q, setQ] = useState('')
   const navigate = useNavigate()
-  const all = data.nodes.filter((n) => n.kind === 'pratica' && n.status !== 'arquivado')
+  const all = data.nodes.filter((n) => n.kind === 'pratica' && n.status !== 'arquivado' && (!area || n.book.startsWith(`${area}-`)))
   const list = all.filter((n) => !q.trim() || matchesQuery(n.title, q)).slice(0, 60)
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()} title="Qual prática" eyebrow="Livro das Sombras" accent={SPIRIT_COLOR} side>
