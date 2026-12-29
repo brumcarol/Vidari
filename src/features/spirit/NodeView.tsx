@@ -1,7 +1,7 @@
 import { symbolFor } from '@/domain/topic-symbols'
 import { IconPicker } from '../studies/StudyIcons'
-import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, CalendarPlus, Check, CheckCheck, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useMemo, useState, type CSSProperties } from 'react'
+import { ArrowDown, ArrowUp, CalendarPlus, Check, CheckCheck, ChevronRight, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
@@ -18,14 +18,19 @@ import { Photo, PhotoField } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
 import { NoteEditor } from '../studies/NoteEditor'
 import { useNodeBlocks, type SpiritActions, type SpiritData } from './data'
+import { colorOf, Inside, SheetHead } from './BookSheet'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
 import { AutoText, CatalogPick, FavHeart, FieldEditor, Glyph, Heading, Materials, NodePick, NodeRow, PHOTOS, recordText, Resources, StatePill } from './ui'
 
 const EMPTY: never[] = []
-export type ViewProps = { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void; recordId?: string; onRecord: (id: string | null) => void }
+export type ViewProps = { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void; recordId?: string; onRecord: (id: string | null) => void; /** nos livros: a folha como no Notion (29/12) */ sheet?: boolean }
 
 /** Uma página, ficha, prática, carta, celebração… sempre o mesmo registro, com as partes que cada uma pede. */
 export function NodeView(props: ViewProps) {
+  return props.sheet ? <SheetView {...props} /> : <PlainView {...props} />
+}
+
+function PlainView(props: ViewProps) {
   const { n, data, actions, onOpen, onGone, recordId, onRecord } = props
   const [editing, setEditing] = useState(false)
   const [versions, setVersions] = useState(false)
@@ -111,7 +116,7 @@ export function NodeView(props: ViewProps) {
       {!study && n.kind !== 'duvida' && <Resources value={n.resources} onChange={(resources) => actions.patch(n, { resources })} />}
 
       <Appears n={n} data={data} onRecord={onRecord} />
-      {n.kind !== 'duvida' && n.kind !== 'fonte' && <Asked n={n} data={data} actions={actions} onOpen={onOpen} />}
+      {n.kind !== 'duvida' && n.kind !== 'fonte' && <Asked n={n} data={data} onOpen={onOpen} />}
       <section aria-label="Relações">
         <Heading title="Relações" />
         <LinksPanel me={{ type: 'espirito', id: n.id }} name={n.title} />
@@ -127,11 +132,77 @@ export function NodeView(props: ViewProps) {
   )
 }
 
-function Body({ n, actions, label, newChild, data, onOpen }: { n: SpiritNode; actions: SpiritActions; label: string; newChild: () => Promise<{ id: string; title: string }>; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
+/** A folha dos livros: capa, ícone, título e texto livre; o que é de ficha e de prática fica guardado embaixo. */
+function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: ViewProps) {
+  const [editing, setEditing] = useState(false)
+  const [versions, setVersions] = useState(false)
+  const [draft, setDraft] = useState<RecordDraft | null>(null)
+  const isPractice = n.kind === 'pratica'
+  const loose = n.kind === 'duvida' || n.kind === 'fonte'
+  const study = n.book.endsWith('-grimorio')
+  const rec = recordId ? data.records.find((r) => r.id === recordId) : undefined
+  const recs = data.records.filter((r) => r.nodeId === n.id || r.nodeIds.includes(n.id))
+  // já tem o que mostrar: vem aberto
+  const [more, setMore] = useState(() => loose || isPractice || recs.length > 0 || n.fields.some((f) => f.value.trim() || f.photos?.length) || n.propertyIds.length > 0 || n.studyBlocks.length > 0 || n.resources.length > 0)
+  const practice = { n, data, actions, onDraft: setDraft, onRecord }
+  return (
+    <article className="sp-node sb-sheet" aria-label={n.title} style={{ '--c': colorOf(n) } as CSSProperties}>
+      <SheetHead n={n} actions={actions} onEdit={() => setEditing(true)} onGone={onGone} onOpen={onOpen} onVersions={() => setVersions(true)}>
+        {n.summary && <p className="sp-summary">{n.summary}</p>}
+        {(isPractice || study || n.kind === 'duvida') && (
+          <div className="sp-node-tools">
+            {isPractice && <StatePill label="Status da prática" value={n.status ?? 'experimentar'} options={PRACTICE_STATUS} onChange={(status) => actions.patch(n, { status })} />}
+            {n.kind === 'duvida' && <StatePill label="Status da dúvida" value={n.status ?? 'pendente'} options={DOUBT_STATUS} onChange={(status) => actions.patch(n, { status })} />}
+            {study && !loose && <StatePill label="Estudo" value={n.study} options={STUDY_STATE} onChange={(v) => actions.patch(n, { study: v as SpiritNode['study'] })} />}
+          </div>
+        )}
+        {isPractice && <PracticeStart {...practice} />}
+      </SheetHead>
+      <div className="sh-body">
+        <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
+        <Inside n={n} data={data} actions={actions} onOpen={onOpen} />
+        <section aria-label="Mais desta folha" className="sh-more">
+          <button type="button" className="sh-more-btn" aria-expanded={more} onClick={() => setMore(!more)}>
+            <ChevronRight aria-hidden /> {isPractice ? 'Quando fazer, materiais e realizações' : 'Campos, propriedades e ligações'}
+          </button>
+          {more && (
+            <div className="sp-node">
+              {isPractice && <Practice {...practice} bare />}
+              {n.kind === 'fonte' && <Source n={n} actions={actions} />}
+              {(n.fields.length > 0 || n.kind === 'ficha' || isPractice) && <Fields key={`f-${n.id}`} n={n} data={data} actions={actions} />}
+              {!loose && <CatalogPick label="Propriedades mágicas" options={data.of('propriedade')} value={n.propertyIds} onChange={(propertyIds) => actions.patch(n, { propertyIds })} />}
+              {isPractice && <NodeLinks me={n} data={data} label="Ervas, cristais e outras fichas usadas" relation="usa" filter={(x) => x.kind === 'ficha' || x.kind === 'pagina'} onOpen={onOpen} />}
+              {n.kind === 'ficha' && <NodeLinks me={n} data={data} label="Práticas que usam esta ficha" relation="usa" filter={(x) => x.kind === 'pratica'} onOpen={onOpen} />}
+              {loose && <NodeLinks me={n} data={data} label={n.kind === 'duvida' ? 'Sobre o quê' : 'Usada em'} relation={n.kind} filter={(x) => x.book === n.book && !['duvida', 'fonte', 'modelo', 'livro'].includes(x.kind)} onOpen={onOpen} />}
+              {study && !loose ? <Study key={`s-${n.id}`} n={n} data={data} actions={actions} /> : n.kind !== 'duvida' && <Resources value={n.resources} onChange={(resources) => actions.patch(n, { resources })} />}
+              <Appears n={n} data={data} onRecord={onRecord} />
+              {!loose && <Asked n={n} data={data} onOpen={onOpen} />}
+              <section aria-label="Relações">
+                <Heading title="Relações" />
+                <LinksPanel me={{ type: 'espirito', id: n.id }} name={n.title} />
+              </section>
+            </div>
+          )}
+        </section>
+      </div>
+      <NodeDialog key={`${n.id}-${editing}`} n={editing ? n : null} data={data} actions={actions} onClose={() => setEditing(false)} />
+      <VersionsDialog n={versions ? n : null} actions={actions} onClose={() => setVersions(false)} />
+      <RecordDialog rec={rec} draft={rec ? null : draft} data={data} actions={actions} onOpenNode={onOpen} onClose={() => (setDraft(null), onRecord(null))} />
+    </article>
+  )
+}
+
+/** O texto livre da folha, com os blocos do Fichário (caixas, colunas, listas, tabelas, fotos, GIFs e subpáginas). */
+export function SheetText({ n, data, actions, onOpen }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void }) {
+  const newChild = async () => ({ id: actions.addInside(n, n.book, 'pagina', 'Nova folha', { templateId: null }), title: 'Nova folha' })
+  return <Body n={n} actions={actions} label="Texto" hideLabel newChild={newChild} data={data} onOpen={onOpen} />
+}
+
+function Body({ n, actions, label, hideLabel, newChild, data, onOpen }: { n: SpiritNode; actions: SpiritActions; label: string; hideLabel?: boolean; newChild: () => Promise<{ id: string; title: string }>; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
   const [blocks, setBlocks] = useNodeBlocks(n, actions)
   return (
     <section aria-label={label} className="sp-body">
-      <span className="field-label">{label}</span>
+      {!hideLabel && <span className="field-label">{label}</span>}
       <NoteEditor
         blocks={blocks}
         onChange={setBlocks}
@@ -274,39 +345,20 @@ export function NodeLinks({ me, data, label, relation, filter, onOpen }: { me: S
   )
 }
 
-/** As dúvidas e as fontes desta página. */
-function Asked({ n, data, actions, onOpen }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void }) {
+/** As dúvidas e as fontes que ela já tinha anotado nesta página (o caderno delas saiu dos livros em 29/12; nada foi apagado). */
+function Asked({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
   const links = useCollection('entity_links').data ?? EMPTY
-  const insert = useInsert('entity_links')
-  const [q, setQ] = useState('')
-  if (!n.book.includes('-')) return null
   const near = links.filter((l) => !l.deletedAt && l.fromType === 'espirito' && l.toType === 'espirito' && (l.fromId === n.id || l.toId === n.id)).map((l) => data.byId.get(l.fromId === n.id ? l.toId : l.fromId))
   const list = [...new Set(near)].filter((x): x is SpiritNode => !!x && (x.kind === 'duvida' || x.kind === 'fonte'))
-  const add = (kind: 'duvida' | 'fonte') => {
-    if (!q.trim()) return
-    const id = actions.add({ book: n.book, kind, title: q.trim(), status: kind === 'duvida' ? 'pendente' : null })
-    insert.mutate({ fromType: 'espirito', fromId: id, toType: 'espirito', toId: n.id, relation: kind, note: null } as never)
-    setQ('')
-  }
+  if (!list.length) return null
   return (
     <section aria-label="Dúvidas e fontes">
-      <Heading title="Dúvidas e fontes" count={list.length || undefined} />
-      {list.length > 0 && (
-        <ul className="sp-list">
-          {list.map((x) => (
-            <NodeRow key={x.id} n={x} data={data} onOpen={onOpen} sub={x.kind === 'duvida' ? `Dúvida · ${DOUBT_STATUS[x.status ?? 'pendente']?.label}` : ['Fonte', x.meta.author].filter(Boolean).join(' · ')} />
-          ))}
-        </ul>
-      )}
-      <div className="sp-ask">
-        <input className="input input-sm" aria-label="Nova dúvida ou fonte" placeholder="uma pergunta ou o nome de uma fonte" value={q} maxLength={300} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add('duvida'))} />
-        <Button size="sm" variant="secondary" type="button" onClick={() => add('duvida')}>
-          Dúvida
-        </Button>
-        <Button size="sm" variant="secondary" type="button" onClick={() => add('fonte')}>
-          Fonte
-        </Button>
-      </div>
+      <Heading title="Dúvidas e fontes" count={list.length} />
+      <ul className="sp-list">
+        {list.map((x) => (
+          <NodeRow key={x.id} n={x} data={data} onOpen={onOpen} sub={x.kind === 'duvida' ? `Dúvida · ${DOUBT_STATUS[x.status ?? 'pendente']?.label}` : ['Fonte', x.meta.author].filter(Boolean).join(' · ')} />
+        ))}
+      </ul>
     </section>
   )
 }
@@ -353,23 +405,29 @@ export function RecordList({ recs, onOpen, photos }: { recs: SpiritRecord[]; onO
 
 export type PracticeWhen = { weekdays?: number[]; phases?: string[]; celebrationIds?: string[]; own?: 'propria' | 'fonte' }
 
-function Practice({ n, data, actions, onDraft, onRecord }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onDraft: (d: RecordDraft) => void; onRecord: (id: string | null) => void }) {
+function PracticeStart({ n, onDraft }: { n: SpiritNode; onDraft: (d: RecordDraft) => void }) {
+  const area = areaOfBook(n.book)
+  const start = (done: boolean): RecordDraft => ({ kind: 'realizacao', nodeId: n.id, area, title: n.title, date: todayISO(), done, materials: n.materials.map((m) => ({ ...m, wishId: null })), data: {} })
+  return (
+    <div className="sp-do">
+      <Button onClick={() => onDraft(start(true))}>
+        <CheckCheck aria-hidden /> Registrar realização
+      </Button>
+      <Button variant="secondary" onClick={() => onDraft(start(false))}>
+        <CalendarPlus aria-hidden /> Marcar no calendário
+      </Button>
+    </div>
+  )
+}
+
+function Practice({ n, data, actions, onDraft, onRecord, bare }: { bare?: boolean; n: SpiritNode; data: SpiritData; actions: SpiritActions; onDraft: (d: RecordDraft) => void; onRecord: (id: string | null) => void }) {
   const when = n.meta as PracticeWhen
   const setMeta = (p: PracticeWhen) => actions.patch(n, { meta: { ...n.meta, ...p } })
   const flip = <T,>(xs: T[] | undefined, x: T) => (xs?.includes(x) ? xs.filter((y) => y !== x) : [...(xs ?? []), x])
-  const area = areaOfBook(n.book)
   const recs = data.records.filter((r) => r.nodeId === n.id).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-  const start = (done: boolean): RecordDraft => ({ kind: 'realizacao', nodeId: n.id, area, title: n.title, date: todayISO(), done, materials: n.materials.map((m) => ({ ...m, wishId: null })), data: {} })
   return (
     <>
-      <div className="sp-do">
-        <Button onClick={() => onDraft(start(true))}>
-          <CheckCheck aria-hidden /> Registrar realização
-        </Button>
-        <Button variant="secondary" onClick={() => onDraft(start(false))}>
-          <CalendarPlus aria-hidden /> Marcar no calendário
-        </Button>
-      </div>
+      {!bare && <PracticeStart n={n} onDraft={onDraft} />}
       <div className="sp-two">
         <SelectField label="Tipo de prática" value={n.typeId ?? ''} onChange={(e) => actions.patch(n, { typeId: e.target.value || null })} options={[{ value: '', label: 'Sem tipo' }, ...data.of('tipo').map((t) => ({ value: t.id, label: t.title }))]} />
         <SelectField label="De onde veio" value={when.own ?? ''} onChange={(e) => setMeta({ own: (e.target.value || undefined) as PracticeWhen['own'] })} options={[{ value: '', label: 'Não informado' }, { value: 'propria', label: 'Criação própria' }, { value: 'fonte', label: 'Aprendida de uma fonte' }]} />

@@ -1,59 +1,36 @@
 import { Fragment, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, CircleHelp, Heart, History, Library, Menu, MoreHorizontal, Pencil, Plus, Search, Settings, Trash2, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, Heart, Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Pencil, Plus, Search, Settings, X } from 'lucide-react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import '@fontsource/cormorant-garamond/500.css'
 import '@fontsource/cormorant-garamond/600.css'
 import { Button, ColorField, Dialog, Segmented, TextArea, TextField } from '@/design-system/components'
-import { useCollection } from '@/data/hooks'
+import { isGalleryIcon } from '@/data/iconGallery'
 import type { SpiritBook, SpiritNode } from '@/domain/entities'
 import { bookInfo, type BookInfo } from '@/domain/spirit-catalog'
-import { celebrationsOf, DOUBT_STATUS, isWritten, KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, STUDY_STATE, subtree } from '@/domain/spirit'
+import { celebrationsOf, KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
 import { cn } from '@/lib/cn'
-import { dateFriendly, dateWithWeekday, todayISO, toISODateInTZ } from '@/lib/format'
+import { dateWithWeekday, todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { CropButton } from '../common/CropButton'
-import { Photo, PhotoField } from '../explore/PhotoField'
+import { PhotoField } from '../explore/PhotoField'
 import { usePreference } from '../prefs/usePreference'
 
 import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
-import { FieldsSetup, NodeDialog, NodeView } from './NodeView'
+import { BookCover, bookVars, lookOf, type Look } from './BookCover'
+import { colorOf, iconOf, Inside, LeafCards, LeafList, SheetHead, TREE } from './BookSheet'
+import { FieldsSetup, NodeDialog, NodeView, SheetText } from './NodeView'
 import { AutoText, FavHeart, Glyph, Heading, Loading, NodeRow, PHOTOS } from './ui'
 
-type Look = { style?: 'moldura' | 'couro' | 'imagem' | 'liso'; c1?: string; c2?: string; paper?: string; motto?: string; size?: 'p' | 'm' | 'g' }
-const lookOf = (n: SpiritNode | undefined) => (n?.look ?? {}) as Look
-const TREE = new Set(['capitulo', 'pagina', 'ficha', 'pratica'])
-const day = (iso: string) => toISODateInTZ(new Date(iso))
 
 export const WitchGrimoire = () => <BookPage book="bruxaria-grimorio" />
 export const WitchShadows = () => <BookPage book="bruxaria-sombras" />
 export const PombagiraGrimoire = () => <BookPage book="pombagira-grimorio" />
 export const PombagiraShadows = () => <BookPage book="pombagira-sombras" />
 
-const bookVars = (info: BookInfo, look: Look) => ({ '--b1': look.c1 ?? info.c1, '--b2': look.c2 ?? info.c2, '--paper': look.paper ?? info.paper }) as CSSProperties
-
-/** A capa: a mesma na estante, no menu do livro (miniatura) e na abertura. */
-export function BookCover({ info, node, size = 'm', children }: { info: BookInfo; node?: SpiritNode; size?: 'p' | 'm' | 'g'; children?: ReactNode }) {
-  const look = lookOf(node)
-  return (
-    <span className={cn('sb-cover', `is-${size}`, `is-${look.style ?? 'moldura'}`, node?.image && 'has-img', info.area === 'pombagira' && 'is-rose')} style={bookVars(info, look)}>
-      {node?.image && <Photo src={node.image} alt="" className="sb-cover-img" />}
-      <span className="sb-cover-in">
-        <Glyph name={node?.icon ?? info.icon} className="sb-cover-sym" />
-        {size !== 'p' && <b>{node?.title ?? info.name}</b>}
-        {size !== 'p' && node?.subtitle && <small>{node.subtitle}</small>}
-      </span>
-      {children}
-    </span>
-  )
-}
-
-type Section = 'favoritos' | 'busca' | 'duvidas' | 'fontes' | 'historico' | 'configuracoes'
+type Section = 'favoritos' | 'configuracoes'
 const SECTIONS: { id: Section; label: string; icon: typeof Heart }[] = [
   { id: 'favoritos', label: 'Favoritos', icon: Heart },
-  { id: 'duvidas', label: 'Caderno de dúvidas', icon: CircleHelp },
-  { id: 'fontes', label: 'Fontes e bibliografia', icon: Library },
-  { id: 'historico', label: 'Histórico de alterações', icon: History },
   { id: 'configuracoes', label: 'Configurações', icon: Settings },
 ]
 
@@ -64,8 +41,12 @@ function BookPage({ book }: { book: SpiritBook }) {
   const [search, go] = useSpiritSearch()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
+  // o menu do livro encolhe para a página tomar a tela (29/12); fica lembrado
+  const small = usePreference<{ mini: boolean }>('livros-menu', { mini: false })
+  const finder = useRef<HTMLInputElement>(null)
   const [q, setQ] = useState('')
   const cover = data.of('livro', book)[0]
+  const area = info.area === 'bruxaria' ? 'Bruxaria' : 'Pombagira'
   const look = lookOf(cover)
   const cur = search.p ? data.byId.get(search.p) : undefined
   const open = (n: SpiritNode) => {
@@ -78,15 +59,37 @@ function BookPage({ book }: { book: SpiritBook }) {
   const section = (v?: string) => (setMenu(false), setQ(''), go(v ? { v } : {}))
   if (data.loading || !cover) return <Loading data={data} />
   return (
-    <div className={cn('sb', info.area === 'pombagira' && 'is-rose', `is-${info.part}`, `sz-${look.size ?? 'm'}`)} style={bookVars(info, look)}>
+    <div className={cn('sb', `sz-${look.size ?? 'm'}`, small.value.mini && 'is-mini')} style={bookVars(info, look)}>
       <button type="button" className="sb-open" aria-expanded={menu} onClick={() => setMenu(!menu)}>
         <Menu aria-hidden /> Índice do livro
       </button>
       {menu && <button type="button" className="sb-veil" aria-label="Fechar o índice" onClick={() => setMenu(false)} />}
       <aside className={cn('sb-side', menu && 'is-open')} aria-label={`Menu de ${cover.title}`}>
-        <Link to={`${SPIRIT_ROOT}/${info.area}` as never} className="sb-back">
-          <ArrowLeft aria-hidden /> {info.area === 'bruxaria' ? 'Bruxaria' : 'Pombagira'}
-        </Link>
+        <nav className="sb-mini" aria-label={`Menu encolhido de ${cover.title}`}>
+          <MiniBtn label="Abrir o menu do livro" onClick={() => small.save({ mini: false })}><PanelLeftOpen aria-hidden /></MiniBtn>
+          <Link to={`${SPIRIT_ROOT}/${info.area}` as never} aria-label={`Voltar para ${area}`} title={`Voltar para ${area}`}>
+            <ArrowLeft aria-hidden />
+          </Link>
+          <button type="button" className="is-cover" aria-label={`Abrir a capa de ${cover.title}`} title="Capa e sumário" onClick={() => section()}>
+            <BookCover info={info} node={cover} size="p" />
+          </button>
+          <MiniBtn label="Buscar neste livro" onClick={() => (small.save({ mini: false }), window.setTimeout(() => finder.current?.focus(), 60))}><Search aria-hidden /></MiniBtn>
+          {SECTIONS.map((s) => (
+            <MiniBtn key={s.id} label={s.label} on={search.v === s.id && !cur} onClick={() => section(s.id)}><s.icon aria-hidden /></MiniBtn>
+          ))}
+          <hr />
+          {(data.kids.get(`raiz:${book}`) ?? []).filter((n) => TREE.has(n.kind)).map((n) => (
+            <MiniBtn key={n.id} label={n.title} on={cur?.id === n.id || (!!cur && pathOf(cur, data.byId).some((x) => x.id === n.id))} onClick={() => open(n)}><Glyph name={iconOf(n)} /></MiniBtn>
+          ))}
+        </nav>
+        <div className="sb-side-top">
+          <Link to={`${SPIRIT_ROOT}/${info.area}` as never} className="sb-back">
+            <ArrowLeft aria-hidden /> {area}
+          </Link>
+          <button type="button" className="sb-shrink" aria-label="Encolher o menu do livro" title="Encolher o menu" onClick={() => small.save({ mini: true })}>
+            <PanelLeftClose aria-hidden />
+          </button>
+        </div>
         <button type="button" className="sb-brand" onClick={() => section()} aria-label={`Abrir a capa de ${cover.title}`}>
           <BookCover info={info} node={cover} size="p" />
           <span>
@@ -96,7 +99,7 @@ function BookPage({ book }: { book: SpiritBook }) {
         </button>
         <label className="sb-search">
           <Search aria-hidden />
-          <input type="search" aria-label={`Buscar em ${cover.title}`} placeholder="Buscar neste livro" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && setMenu(false)} />
+          <input ref={finder} type="search" aria-label={`Buscar em ${cover.title}`} placeholder="Buscar neste livro" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && setMenu(false)} />
         </label>
         {menu && q.trim() && (
           <button type="button" className="sb-see" onClick={() => setMenu(false)}>
@@ -130,17 +133,13 @@ function BookPage({ book }: { book: SpiritBook }) {
                 </span>
               ))}
             </nav>
-            {cur.kind === 'capitulo' ? <Chapter key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => section()} /> : <NodeView key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => (cur.parentId && data.byId.has(cur.parentId) ? go({ p: cur.parentId }) : section())} recordId={search.r} onRecord={(r) => go({ p: cur.id, ...(r ? { r } : {}) }, true)} />}
+            {cur.kind === 'capitulo' ? <Chapter key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => section()} /> : <NodeView sheet key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => (cur.parentId && data.byId.has(cur.parentId) ? go({ p: cur.parentId }) : section())} recordId={search.r} onRecord={(r) => go({ p: cur.id, ...(r ? { r } : {}) }, true)} />}
             <Turn n={cur} book={book} data={data} onOpen={open} />
           </>
         ) : search.p ? (
           <p className="item-empty">Esta página não está mais no livro. Se foi excluída há menos de 30 dias, ela está na Lixeira.</p>
         ) : search.v === 'favoritos' ? (
           <Favorites book={book} data={data} actions={actions} onOpen={open} />
-        ) : search.v === 'duvidas' || search.v === 'fontes' ? (
-          <Notebook key={search.v} kind={search.v === 'duvidas' ? 'duvida' : 'fonte'} book={book} data={data} actions={actions} onOpen={open} />
-        ) : search.v === 'historico' ? (
-          <Changes book={book} data={data} onOpen={open} />
         ) : search.v === 'configuracoes' ? (
           <BookSettings info={info} cover={cover} data={data} actions={actions} />
         ) : (
@@ -150,6 +149,12 @@ function BookPage({ book }: { book: SpiritBook }) {
     </div>
   )
 }
+
+const MiniBtn = ({ label, on, onClick, children }: { label: string; on?: boolean; onClick: () => void; children: ReactNode }) => (
+  <button type="button" aria-label={label} title={label} className={cn(on && 'is-on')} onClick={onClick}>
+    {children}
+  </button>
+)
 
 /* ---------- Menu em árvore ---------- */
 
@@ -163,7 +168,7 @@ function Tree({ book, data, actions, current, onOpen }: { book: SpiritBook; data
   const shadows = book.endsWith('-sombras')
   const roots = (data.kids.get(`raiz:${book}`) ?? []).filter((n) => TREE.has(n.kind))
   const create = (parent: SpiritNode | null, kind: 'capitulo' | 'pagina' | 'ficha' | 'pratica') => {
-    const id = actions.addInside(parent, book, kind, { capitulo: parent ? 'Novo subcapítulo' : 'Novo capítulo', pagina: 'Nova página', ficha: 'Nova ficha', pratica: 'Nova prática' }[kind])
+    const id = actions.addInside(parent, book, kind, { capitulo: parent ? 'Nova divisória' : 'Novo capítulo', pagina: 'Nova folha', ficha: 'Nova ficha', pratica: 'Nova prática' }[kind])
     if (parent) flip(parent.id, true)
     setRenaming(id)
   }
@@ -229,7 +234,7 @@ function Tree({ book, data, actions, current, onOpen }: { book: SpiritBook; data
             />
           ) : (
             <button type="button" className="sb-name" aria-current={current === n.id ? 'page' : undefined} onClick={() => onOpen(n)}>
-              {n.icon && <Glyph name={n.icon} />} <span>{n.title}</span>
+              <Glyph name={iconOf(n)} /> <span>{n.title}</span>
             </button>
           )}
           <RowMenu
@@ -287,10 +292,10 @@ function RowMenu({ n, shadows, onNew, onRename, onStep, onDelete }: { n: SpiritN
             {shadows ? 'Nova prática aqui' : 'Nova ficha aqui'}
           </button>
           <button type="button" onClick={act(() => ((keep.current = true), onNew('pagina')))}>
-            Nova página aqui
+            Nova folha aqui
           </button>
           <button type="button" onClick={act(() => ((keep.current = true), onNew('capitulo')))}>
-            Novo subcapítulo
+            Nova divisória
           </button>
           <hr />
           <button type="button" onClick={act(() => ((keep.current = true), onRename()))}>
@@ -314,54 +319,90 @@ function RowMenu({ n, shadows, onNew, onRename, onStep, onDelete }: { n: SpiritN
 /* ---------- Capa e sumário ---------- */
 
 function Opening({ info, cover, data, actions, onOpen, onSettings }: { info: BookInfo; cover: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onSettings: () => void }) {
-  const chapters = (data.kids.get(`raiz:${info.book}`) ?? []).filter((n) => TREE.has(n.kind))
+  const [edit, setEdit] = useState<string | null>(null)
+  const inTree = (id: string) => (data.kids.get(id) ?? []).filter((n) => TREE.has(n.kind))
+  const chapters = inTree(`raiz:${info.book}`)
   const motto = lookOf(cover).motto
+  const pen = (n: SpiritNode) => (
+    <button type="button" className="sb-toc-ed" aria-label={`Editar ${n.title}`} title="Editar" onClick={() => setEdit(n.id)}>
+      <Pencil aria-hidden />
+    </button>
+  )
   return (
-    <>
+    <div className="sb-sheet">
       <section className="sb-opening" aria-label="Capa">
         <BookCover info={info} node={cover} size="g">
           <span className="sb-cover-crop">
             <CropButton icon src={cover.image} folder={PHOTOS} onDone={(image) => actions.patch(cover, { image })} />
           </span>
         </BookCover>
-        <div className="sb-opening-tx">
-          <h1>{cover.title}</h1>
-          {cover.subtitle && <p className="sp-sub">{cover.subtitle}</p>}
-          <span className="sb-orn" aria-hidden />
-          {cover.summary && <p className="sb-desc">{cover.summary}</p>}
-          {motto && <blockquote className="sb-motto">{motto}</blockquote>}
-          <Button variant="secondary" size="sm" className="self-start" onClick={onSettings}>
-            <Pencil aria-hidden /> Personalizar a capa
-          </Button>
-        </div>
+        <h1>{cover.title}</h1>
+        {cover.subtitle && <p className="sp-sub">{cover.subtitle}</p>}
+        {cover.summary && <p className="sb-desc">{cover.summary}</p>}
+        {motto && <blockquote className="sb-motto">{motto}</blockquote>}
+        <Button variant="secondary" size="sm" onClick={onSettings}>
+          <Pencil aria-hidden /> Personalizar a capa
+        </Button>
       </section>
-      <section aria-label="Sumário">
-        <Heading title="Sumário" count={chapters.length}>
-          <Button size="sm" variant="ghost" onClick={() => onOpen({ ...cover, id: actions.addInside(null, info.book, 'capitulo', 'Novo capítulo'), kind: 'capitulo' })}>
+      <section aria-label="Sumário" className="sb-sum">
+        <Heading title="Sumário" count={`${chapters.length} ${chapters.length === 1 ? 'capítulo' : 'capítulos'}`}>
+          <Button size="sm" onClick={() => onOpen({ ...cover, id: actions.addInside(null, info.book, 'capitulo', 'Novo capítulo'), kind: 'capitulo' })}>
             <Plus aria-hidden /> Capítulo
           </Button>
         </Heading>
         <ol className="sb-toc">
           {chapters.map((c) => {
-            const inside = subtree(c.id, data.kids)
-            const done = inside.filter(isWritten).length
+            const topics = inTree(c.id)
             return (
               <li key={c.id}>
-                <button type="button" onClick={() => onOpen(c)}>
-                  <Glyph name={c.icon ?? '❧'} />
-                  <b>{c.title}</b>
-                  <i aria-hidden />
-                  <small>
-                    {inside.length} {inside.length === 1 ? 'tópico' : 'tópicos'}
-                    {done > 0 && ` · ${done} escritos`}
-                  </small>
-                </button>
+                <div className="sb-toc-ch">
+                  <button type="button" className="sb-toc-go" onClick={() => onOpen(c)}>
+                    <Glyph name={iconOf(c)} />
+                    <b>{c.title}</b>
+                    <i aria-hidden />
+                    <small>
+                      {topics.length} {topics.length === 1 ? 'tópico' : 'tópicos'}
+                    </small>
+                  </button>
+                  {pen(c)}
+                </div>
+                {topics.length > 0 && (
+                  <ul aria-label={`Tópicos de ${c.title}`}>
+                    {topics.map((t) => {
+                      const more = inTree(t.id)
+                      return (
+                        <li key={t.id}>
+                          <div className="sb-toc-ch">
+                            <button type="button" className="sb-toc-go" onClick={() => onOpen(t)}>
+                              <Glyph name={iconOf(t)} />
+                              <span>{t.title}</span>
+                            </button>
+                            {pen(t)}
+                          </div>
+                          {more.length > 0 && (
+                            <p>
+                              {more.map((m, i) => (
+                                <Fragment key={m.id}>
+                                  {i > 0 && ' · '}
+                                  <button type="button" onClick={() => onOpen(m)}>
+                                    {m.title}
+                                  </button>
+                                </Fragment>
+                              ))}
+                            </p>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
               </li>
             )
           })}
         </ol>
       </section>
-    </>
+      <NodeDialog key={edit ?? ''} n={edit ? (data.byId.get(edit) ?? null) : null} data={data} actions={actions} onClose={() => setEdit(null)} />
+    </div>
   )
 }
 
@@ -397,122 +438,21 @@ function Turn({ n, book, data, onOpen }: { n: SpiritNode; book: SpiritBook; data
 
 /* ---------- Capítulo ---------- */
 
-const ORNAMENTS = ['❦', '☾ ✦ ☽', '✦ ✧ ✦', '❧', '⚘', '⟡', '— ◈ —']
-
+/** Um capítulo ou divisória: a mesma folha das outras, com as divisórias e as folhas de dentro embaixo do texto. */
 function Chapter({ n, data, actions, onOpen, onGone }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; onGone: () => void }) {
   const [editing, setEditing] = useState(false)
-  const [q, setQ] = useState('')
-  const [tag, setTag] = useState('')
-  const [state, setState] = useState('')
-  const shadows = n.book.endsWith('-sombras')
   const kids = (data.kids.get(n.id) ?? []).filter((x) => TREE.has(x.kind))
-  const all = subtree(n.id, data.kids).filter((x) => TREE.has(x.kind))
-  const last = [n, ...all].reduce((m, x) => (x.updatedAt > m ? x.updatedAt : m), n.updatedAt)
-  const filtering = !!(q.trim() || tag || state)
-  const list = (filtering ? all : kids).filter((x) => (!q.trim() || matchesQuery(nodeText(x), q)) && (!tag || x.propertyIds.includes(tag)) && (!state || (state === 'favorito' ? x.favorite : x.study === state || x.status === state)))
-  const props = data.of('propriedade')
-  const used = new Set(all.flatMap((x) => x.propertyIds))
-  const orn = typeof n.look.ornament === 'string' ? n.look.ornament : '❦'
-  const add = (kind: 'capitulo' | 'pagina' | 'ficha' | 'pratica', more?: Partial<SpiritNode>) => {
-    const title = { capitulo: 'Novo subcapítulo', pagina: 'Nova página', ficha: 'Nova ficha', pratica: 'Nova prática' }[kind]
-    onOpen({ ...n, id: actions.addInside(n, n.book, kind, title, more), kind })
-  }
   return (
-    <article aria-label={n.title}>
-      <header className={cn('sb-chapter', n.image && 'has-img')}>
-        {n.image && (
-          <figure>
-            <Photo src={n.image} alt="" />
-            <CropButton icon src={n.image} folder={PHOTOS} onDone={(image) => actions.patch(n, { image })} />
-          </figure>
-        )}
-        <Glyph name={n.icon} className="sb-chapter-sym" />
-        <h1>{n.title}</h1>
-        {n.subtitle && <p className="sp-sub">{n.subtitle}</p>}
-        <button
-          type="button"
-          className="sb-chapter-orn"
-          aria-label="Trocar o ornamento"
-          title="Trocar o ornamento"
-          onClick={() => actions.patch(n, { look: { ...n.look, ornament: ORNAMENTS[(ORNAMENTS.indexOf(orn) + 1) % ORNAMENTS.length] } })}
-        >
-          {orn}
-        </button>
-        <div className="sb-desc">
-          <AutoText key={n.id} label="Descrição do capítulo" placeholder="Escreva a abertura deste capítulo" value={n.summary ?? ''} max={8000} onSave={(v) => actions.patch(n, { summary: v || null })} />
-        </div>
-        <p className="sb-meta">
-          {all.length} {all.length === 1 ? 'conteúdo' : 'conteúdos'} · {all.filter(isWritten).length} escritos · atualizado {dateFriendly(day(last))}
-        </p>
-        <span className="sp-node-acts">
-          <FavHeart on={n.favorite} label={n.title} onChange={(favorite) => actions.patch(n, { favorite })} />
-          <button type="button" className="icon-btn icon-btn-sm" aria-label={`Editar ${n.title}`} title="Editar" onClick={() => setEditing(true)}>
-            <Pencil aria-hidden />
-          </button>
-          <button type="button" className="icon-btn icon-btn-sm" aria-label={`Excluir ${n.title}`} title="Excluir" onClick={() => (actions.removeTree(n), onGone())}>
-            <Trash2 aria-hidden />
-          </button>
-        </span>
-      </header>
-
-      <Mirror n={n} data={data} onOpen={onOpen} />
-
-      <Heading title={shadows ? 'Práticas e páginas' : 'Páginas e fichas'} count={list.length}>
-        <Button size="sm" onClick={() => add(shadows ? 'pratica' : 'ficha')}>
-          <Plus aria-hidden /> {shadows ? 'Prática' : 'Ficha'}
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => add('pagina')}>
-          <Plus aria-hidden /> Página
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => add('capitulo')}>
-          <Plus aria-hidden /> Subcapítulo
-        </Button>
-      </Heading>
-      {all.length > 3 && (
-        <div className="sb-filters">
-          <input type="search" className="input input-sm" aria-label={`Buscar em ${n.title}`} placeholder="Buscar neste capítulo" value={q} onChange={(e) => setQ(e.target.value)} />
-          {used.size > 0 && (
-            <select className="select-sm" aria-label="Filtrar por propriedade" value={tag} onChange={(e) => setTag(e.target.value)}>
-              <option value="">Todas as propriedades</option>
-              {props.filter((p) => used.has(p.id)).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-          )}
-          <select className="select-sm" aria-label="Filtrar" value={state} onChange={(e) => setState(e.target.value)}>
-            <option value="">Tudo</option>
-            <option value="favorito">Favoritos</option>
-            {shadows
-              ? [['experimentar', 'Quero experimentar'], ['preparado', 'Preparado'], ['andamento', 'Em andamento'], ['realizado', 'Realizado'], ['arquivado', 'Arquivado']].map(([k, l]) => <option key={k} value={k}>{l}</option>)
-              : Object.entries(STUDY_STATE).map(([k, s]) => (
-                  <option key={k} value={k}>
-                    {s.label}
-                  </option>
-                ))}
-          </select>
-        </div>
-      )}
-      {n.meta.byProperty === true && !filtering ? (
-        <ByProperty n={n} kids={kids} props={props} data={data} onOpen={onOpen} onAdd={(p) => add('pratica', { propertyIds: [p.id], title: `Nova prática de ${p.title}` })} />
-      ) : (
-        <ul className="sb-cards">
-          {list.map((x) => (
-            <li key={x.id}>
-              <button type="button" onClick={() => onOpen(x)}>
-                {x.image ? <Photo src={x.image} alt="" /> : <Glyph name={x.icon ?? (x.kind === 'capitulo' ? '❧' : x.kind === 'pagina' ? '✎' : x.kind === 'pratica' ? '✦' : '❖')} />}
-                <span>
-                  <b>{x.title}</b>
-                  <small>{[KIND_LABEL[x.kind], x.kind === 'capitulo' ? `${subtree(x.id, data.kids).length} dentro` : isWritten(x) ? null : 'em branco', filtering ? pathOf(x, data.byId).at(-1)?.title : null].filter(Boolean).join(' · ')}</small>
-                </span>
-              </button>
-              {x.favorite && <Heart className="sb-card-fav" aria-label="Favorito" />}
-            </li>
-          ))}
-        </ul>
-      )}
-      {!list.length && !n.meta.byProperty && !n.meta.shows && <p className="text-muted">{filtering ? 'Nada com esse filtro.' : 'Este capítulo ainda está em branco.'}</p>}
+    <article aria-label={n.title} className="sb-sheet" style={{ '--c': colorOf(n) } as CSSProperties}>
+      <SheetHead n={n} actions={actions} onEdit={() => setEditing(true)} onGone={onGone} onOpen={onOpen}>
+        {n.summary && <AutoText key={n.id} className="sh-lead" label="Abertura" value={n.summary} max={8000} onSave={(v) => actions.patch(n, { summary: v || null })} />}
+      </SheetHead>
+      <div className="sh-body">
+        <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
+        <Mirror n={n} data={data} onOpen={onOpen} />
+        {n.meta.byProperty === true && <ByProperty n={n} kids={kids} props={data.of('propriedade')} data={data} onOpen={onOpen} onAdd={(p) => onOpen({ ...n, id: actions.addInside(n, n.book, 'pratica', `Nova prática de ${p.title}`, { propertyIds: [p.id] }), kind: 'pratica' })} />}
+        <Inside n={n} data={data} actions={actions} onOpen={onOpen} always={!n.meta.shows} />
+      </div>
       <NodeDialog key={String(editing)} n={editing ? n : null} data={data} actions={actions} onClose={() => setEditing(false)} />
     </article>
   )
@@ -571,34 +511,26 @@ function Mirror({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpen: 
   return (
     <section aria-label={`De ${where}`}>
       <Heading title={where} count={list.length} />
-      <ul className="sp-list is-2">
-        {list.map((x) => (
-          <NodeRow key={x.n.id} n={x.n} data={data} onOpen={onOpen} sub={x.sub} />
-        ))}
-      </ul>
+      <LeafCards label={where} items={list} onOpen={onOpen} />
     </section>
   )
 }
 
-/* ---------- Busca, favoritos, dúvidas, fontes, histórico ---------- */
+/* ---------- Busca e favoritos ---------- */
 
 function Results({ q, book, data, onOpen }: { q: string; book: SpiritBook; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
   const found = data.nodes.filter((n) => n.book === book && n.kind !== 'livro' && n.kind !== 'modelo' && matchesQuery(`${nodeText(n)} ${n.propertyIds.map((p) => data.byId.get(p)?.title ?? '').join(' ')} ${data.byId.get(n.typeId ?? '')?.title ?? ''}`, q))
   const inTitle = found.filter((n) => matchesQuery(n.title, q))
   const inText = found.filter((n) => !inTitle.includes(n))
   return (
-    <section aria-label="Resultados da busca">
+    <section aria-label="Resultados da busca" className="sb-sheet is-pad">
       <h1 className="sb-h1">Busca</h1>
       {[{ t: 'No título', xs: inTitle }, { t: 'No conteúdo', xs: inText }].map(
         (g) =>
           g.xs.length > 0 && (
             <div key={g.t}>
               <Heading title={g.t} count={g.xs.length} />
-              <ul className="sp-list">
-                {g.xs.slice(0, 80).map((n) => (
-                  <NodeRow key={n.id} n={n} data={data} onOpen={onOpen} sub={[[KIND_LABEL[n.kind], ...pathOf(n, data.byId).map((x) => x.title)].join(' › '), g.xs === inText ? snippet(nodeText(n), q) : null].filter(Boolean).join(' — ')} />
-                ))}
-              </ul>
+              <LeafList label={g.t} onOpen={onOpen} items={g.xs.slice(0, 80).map((n) => ({ n, sub: [[KIND_LABEL[n.kind], ...pathOf(n, data.byId).map((x) => x.title)].join(' › '), g.xs === inText ? snippet(nodeText(n), q) : null].filter(Boolean).join(' — ') }))} />
             </div>
           ),
       )}
@@ -610,99 +542,17 @@ function Results({ q, book, data, onOpen }: { q: string; book: SpiritBook; data:
 function Favorites({ book, data, actions, onOpen }: { book: SpiritBook; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void }) {
   const list = data.nodes.filter((n) => n.book === book && n.favorite)
   return (
-    <section aria-label="Favoritos">
+    <section aria-label="Favoritos" className="sb-sheet is-pad">
       <h1 className="sb-h1">Favoritos</h1>
-      <ul className="sp-list">
-        {list.map((n) => (
-          <NodeRow key={n.id} n={n} data={data} onOpen={onOpen} sub={[KIND_LABEL[n.kind], ...pathOf(n, data.byId).map((x) => x.title)].join(' › ')} end={<FavHeart on label={n.title} onChange={() => actions.patch(n, { favorite: false })} />} />
-        ))}
-      </ul>
-      {!list.length && <p className="text-muted">Toque no coração de um capítulo, página ou ficha e ele aparece aqui.</p>}
-    </section>
-  )
-}
-
-function Notebook({ kind, book, data, actions, onOpen }: { kind: 'duvida' | 'fonte'; book: SpiritBook; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void }) {
-  const [text, setText] = useState('')
-  const [st, setSt] = useState('')
-  const links = useCollection('entity_links').data ?? []
-  const all = data.of(kind, book)
-  const list = all.filter((n) => !st || (kind === 'duvida' ? (n.status ?? 'pendente') === st : (n.meta.type ?? 'livro') === st))
-  const near = (n: SpiritNode) => [...new Set(links.filter((l) => !l.deletedAt && l.fromType === 'espirito' && l.toType === 'espirito' && (l.fromId === n.id || l.toId === n.id)).map((l) => data.byId.get(l.fromId === n.id ? l.toId : l.fromId)?.title))].filter(Boolean).join(', ')
-  const add = () => {
-    if (!text.trim()) return
-    actions.add({ book, kind, title: text.trim(), status: kind === 'duvida' ? 'pendente' : null })
-    setText('')
-  }
-  const title = kind === 'duvida' ? 'Caderno de dúvidas' : 'Fontes e bibliografia'
-  return (
-    <section aria-label={title}>
-      <h1 className="sb-h1">{title}</h1>
-      <div className="sp-ask">
-        <input className="input" aria-label={kind === 'duvida' ? 'Nova pergunta' : 'Nova fonte'} placeholder={kind === 'duvida' ? 'Escreva a pergunta e Enter' : 'Nome do livro, autor, artigo, vídeo ou site e Enter'} value={text} maxLength={300} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), add())} />
-        <Button type="button" onClick={add}>
-          <Plus aria-hidden /> {kind === 'duvida' ? 'Pergunta' : 'Fonte'}
-        </Button>
-      </div>
-      {all.length > 0 && (
-        <select className="select-sm my-3" aria-label="Filtrar" value={st} onChange={(e) => setSt(e.target.value)}>
-          <option value="">Tudo ({all.length})</option>
-          {kind === 'duvida'
-            ? Object.entries(DOUBT_STATUS).map(([k, s]) => (
-                <option key={k} value={k}>
-                  {s.label}
-                </option>
-              ))
-            : [['livro', 'Livros'], ['artigo', 'Artigos'], ['pdf', 'PDFs'], ['video', 'Vídeos'], ['site', 'Sites'], ['pessoa', 'Pessoas'], ['outra', 'Outras']].map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-        </select>
-      )}
-      <ul className="sp-list">
-        {list.map((n) => (
-          <NodeRow key={n.id} n={n} data={data} onOpen={onOpen} sub={[kind === 'duvida' ? DOUBT_STATUS[n.status ?? 'pendente']?.label : n.meta.author, near(n) && `sobre ${near(n)}`].filter(Boolean).join(' · ') || 'sem ligação ainda'} />
-        ))}
-      </ul>
-      {!all.length && <p className="text-muted">{kind === 'duvida' ? 'As perguntas que você anotar numa página também aparecem aqui.' : 'As fontes que você anotar numa página também aparecem aqui.'}</p>}
-    </section>
-  )
-}
-
-function Changes({ book, data, onOpen }: { book: SpiritBook; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
-  const versions = useCollection('spirit_versions').data ?? []
-  const [max, setMax] = useState(60)
-  const nodes = data.nodes.filter((n) => n.book === book && n.kind !== 'livro' && n.kind !== 'modelo')
-  const first = Math.min(...nodes.map((n) => Date.parse(n.createdAt)))
-  const items = [
-    ...nodes.filter((n) => n.updatedAt > n.createdAt).map((n) => ({ at: n.updatedAt, n, what: 'Última mudança' })),
-    ...versions.filter((v) => !v.deletedAt && data.byId.get(v.nodeId)?.book === book).map((v) => ({ at: v.createdAt, n: data.byId.get(v.nodeId)!, what: 'Mudança, com a versão de antes guardada' })),
-    // o que nasceu junto com o livro não conta como criação dela
-    ...nodes.filter((n) => Date.parse(n.createdAt) - first > 60_000).map((n) => ({ at: n.createdAt, n, what: 'Criada' })),
-    ...data.records.filter((r) => r.kind === 'realizacao' && r.done && data.byId.get(r.nodeId ?? '')?.book === book).map((r) => ({ at: r.createdAt, n: data.byId.get(r.nodeId!)!, what: `Realização registrada${r.date ? `, de ${r.date.split('-').reverse().join('/')}` : ''}` })),
-  ].sort((a, b) => b.at.localeCompare(a.at))
-  return (
-    <section aria-label="Histórico de alterações">
-      <h1 className="sb-h1">Histórico de alterações</h1>
-      <ul className="sp-list">
-        {items.slice(0, max).map((x, i) => (
-          <NodeRow key={i} n={x.n} data={data} onOpen={onOpen} sub={`${x.what} · ${new Date(x.at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`} />
-        ))}
-      </ul>
-      {items.length > max && (
-        <Button variant="secondary" size="sm" onClick={() => setMax(max + 100)}>
-          Ver mais
-        </Button>
-      )}
-      {!items.length && <p className="text-muted">As mudanças que você fizer neste livro aparecem aqui. Para recuperar uma versão, abra a página e toque no relógio.</p>}
+      <LeafList label="Favoritos" onOpen={onOpen} items={list.map((n) => ({ n, sub: [KIND_LABEL[n.kind], ...pathOf(n, data.byId).map((x) => x.title)].join(' › ') }))} end={(n) => <FavHeart on label={n.title} onChange={() => actions.patch(n, { favorite: false })} />} />
+      {!list.length && <p className="text-muted">Toque no coração de um capítulo ou de uma folha e ele aparece aqui.</p>}
     </section>
   )
 }
 
 /* ---------- Configurações ---------- */
 
-const PAPERS = [{ hex: '#f7f2e6', name: 'Pergaminho' }, { hex: '#fbf1ec', name: 'Rosado' }, { hex: '#f3eee9', name: 'Linho' }, { hex: '#eef1ea', name: 'Sálvia' }, { hex: '#fbfaf7', name: 'Claro' }]
+const PAPERS = [{ hex: '#ffffff', name: 'Branco' }, { hex: '#f7f2e6', name: 'Pergaminho' }, { hex: '#fbf1ec', name: 'Rosado' }, { hex: '#f3eee9', name: 'Linho' }, { hex: '#eef1ea', name: 'Sálvia' }, { hex: '#fbfaf7', name: 'Claro' }]
 
 function BookSettings({ info, cover, data, actions }: { info: BookInfo; cover: SpiritNode; data: SpiritData; actions: SpiritActions }) {
   const look = lookOf(cover)
@@ -711,7 +561,7 @@ function BookSettings({ info, cover, data, actions }: { info: BookInfo; cover: S
   const models = data.of('modelo', info.book)
   const m = model ? data.byId.get(model) : undefined
   return (
-    <section aria-label="Configurações" className="sb-config">
+    <section aria-label="Configurações" className="sb-config sb-sheet is-pad">
       <h1 className="sb-h1">Configurações</h1>
       <div className="sb-config-grid">
         <div className="sb-config-cover">
@@ -724,7 +574,7 @@ function BookSettings({ info, cover, data, actions }: { info: BookInfo; cover: S
           <TextField label="Subtítulo" defaultValue={cover.subtitle ?? ''} maxLength={400} onBlur={(e) => e.target.value !== (cover.subtitle ?? '') && actions.patch(cover, { subtitle: e.target.value.trim() || null })} />
           <TextArea label="Descrição" defaultValue={cover.summary ?? ''} maxLength={8000} onBlur={(e) => e.target.value !== (cover.summary ?? '') && actions.patch(cover, { summary: e.target.value.trim() || null })} />
           <TextArea label="Dedicatória ou frase de abertura" rows={2} defaultValue={look.motto ?? ''} maxLength={2000} onBlur={(e) => e.target.value !== (look.motto ?? '') && set({ motto: e.target.value.trim() })} />
-          <TextField label="Símbolo (um emoji)" defaultValue={cover.icon && !/^[a-z-]+$/.test(cover.icon) ? cover.icon : ''} maxLength={20} hint="Em branco, fica o símbolo do livro." onBlur={(e) => actions.patch(cover, { icon: e.target.value.trim() || info.icon })} />
+          <TextField label="Símbolo (um emoji)" defaultValue={cover.icon && !/^[a-z-]+$/.test(cover.icon) && !isGalleryIcon(cover.icon) ? cover.icon : ''} maxLength={20} hint="Em branco, fica o símbolo do livro." onBlur={(e) => actions.patch(cover, { icon: e.target.value.trim() || info.icon })} />
           <div className="field">
             <span className="field-label">Estilo da capa</span>
             <Segmented label="Estilo da capa" value={look.style ?? 'moldura'} onChange={(style) => set({ style })} options={[{ value: 'moldura', label: 'Moldura' }, { value: 'couro', label: 'Couro' }, { value: 'imagem', label: 'Imagem' }, { value: 'liso', label: 'Liso' }]} />
@@ -734,8 +584,8 @@ function BookSettings({ info, cover, data, actions }: { info: BookInfo; cover: S
             <ColorField label="Cor da capa" value={look.c1 ?? info.c1} onChange={(c) => set({ c1: c ?? info.c1 })} />
           </div>
           <div className="field">
-            <span className="field-label">Cor do fundo da capa</span>
-            <ColorField label="Cor do fundo da capa" value={look.c2 ?? info.c2} onChange={(c) => set({ c2: c ?? info.c2 })} />
+            <span className="field-label">Cor de baixo do menu</span>
+            <ColorField label="Cor de baixo do menu" value={look.c2 ?? info.c2} onChange={(c) => set({ c2: c ?? info.c2 })} />
           </div>
           <div className="field">
             <span className="field-label">Papel</span>

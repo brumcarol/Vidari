@@ -1,4 +1,5 @@
 import { useRouterState } from '@tanstack/react-router'
+import { useUI } from '../ui-store'
 
 const SPIRIT = '/pilares/espiritualidade'
 /** As páginas que já têm o seu próprio menu ao lado: o Fichário e os quatro livros de Espiritualidade. */
@@ -13,10 +14,11 @@ export function useSpiritPlace(): 'espiritualidade' | 'bruxaria' | 'pombagira' |
   return under(path, `${SPIRIT}/bruxaria`) ? 'bruxaria' : under(path, `${SPIRIT}/pombagira`) ? 'pombagira' : under(path, SPIRIT) ? 'espiritualidade' : null
 }
 
-/** Nestas páginas o menu lateral some e só aparece com a seta na beirada (28/12). */
+/** O menu geral fica escondido em todas as páginas (29/12); com o alfinete ele fica aberto, menos onde a página já tem o menu dela. */
 export function useMenuAway() {
-  const path = usePath()
-  return OWN_MENU.includes(path)
+  const own = OWN_MENU.includes(usePath())
+  const pinned = useUI((s) => s.menuPinned)
+  return { away: own || !pinned, canPin: !own }
 }
 
 /** Nestas páginas o menu lateral já vem só com os ícones (28/12). */

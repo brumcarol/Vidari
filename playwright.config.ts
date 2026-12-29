@@ -22,7 +22,8 @@ const supabaseServer = {
   timeout: 120_000,
 }
 
-const local = { baseURL: 'http://localhost:4173' }
+// o menu começa escondido (29/12); nos testes que passam por ele, vem com o alfinete. O jeito de fábrica está em livros-2912.
+const local = { baseURL: 'http://localhost:4173', storageState: { cookies: [], origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'vidari:ui', value: JSON.stringify({ state: { menuPinned: true }, version: 0 }) }] }] } }
 
 export default defineConfig({
   testDir: './e2e',

@@ -13,7 +13,7 @@ import { useUI } from '../ui-store'
 import { MenuEdgeToggle, Sidebar } from './Sidebar'
 import { useInStudies } from './StudyMenu'
 import { useMenuAway, useMenuNarrow, useSpiritPlace } from './menuPlace'
-import { AwayMenu } from './AwayMenu'
+import { AwayMenu, MenuPin } from './AwayMenu'
 import { ResizeHandle, useStoredSize } from '@/features/common/Resize'
 import { MobileNav } from './MobileNav'
 import { ThemeApplier } from './ThemeApplier'
@@ -134,8 +134,8 @@ export function AppShell() {
   const inStudies = useInStudies()
   const spirit = useSpiritPlace()
   const baseW = (inStudies && studyMenu) || (spirit && spiritMenu) ? 256 : 224
-  // no Fichário e nos livros, que já têm menu próprio, este some e volta com a seta na beirada (28/12)
-  const away = useMenuAway()
+  // o menu some e volta com a seta na beirada; o alfinete deixa ele aberto (29/12)
+  const { away, canPin } = useMenuAway()
 
   return (
     <CapsuleColors>
@@ -146,11 +146,12 @@ export function AppShell() {
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Pular para o conteúdo
       </a>
-      {isTablet && away && <AwayMenu />}
+      {isTablet && away && <AwayMenu canPin={canPin} />}
       {isTablet && !away && (
         <aside className="app-aside sticky top-0 z-[35] h-dvh shrink-0" style={!collapsed && menuW.size ? ({ '--menu-w': `${menuW.size}px` } as React.CSSProperties) : undefined}>
           <Sidebar collapsed={collapsed} />
           <MenuEdgeToggle collapsed={collapsed} onToggle={onToggle} />
+          {!collapsed && <MenuPin />}
           {!collapsed && <ResizeHandle label="Largura do menu" size={menuW.size || baseW} setSize={(v) => menuW.setSize(Math.max(190, v))} reset={menuW.reset} min={190} max={480} className="menu-resize" />}
         </aside>
       )}

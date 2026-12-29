@@ -13642,6 +13642,10 @@ body:not(:has(.floating-candle)) .page-fabs.is-right { bottom: calc(18.8rem + en
 .app-aside.menu-away.is-open { visibility: visible; transform: none; }
 @media (prefers-reduced-motion: reduce) { .app-aside.menu-away { transition: none; } }
 
+/* o alfinete do menu (29/12) */
+.menu-pin { position: absolute; z-index: 3; top: 1.05rem; right: .85rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--v-muted); cursor: pointer; } .menu-pin svg { width: .95rem; height: .95rem; } .menu-pin:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--v-brand) 12%, transparent); color: var(--v-ink); }
+@media (hover: none) { .menu-away-edge { width: 18px; } }
+
 /* ============ 28/12: Ouvir › Artistas ============ */
 .at-fig { display: block; width: 100%; height: 100%; } .at-fig .a { stop-color: color-mix(in oklab, var(--c) 45%, #fff); } .at-fig .b { stop-color: color-mix(in oklab, var(--c) 85%, #1a1030); } .at-fig .f { fill: color-mix(in oklab, var(--c) 55%, #150c26); }
 .at-ph { position: relative; display: block; overflow: hidden; } .at-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }

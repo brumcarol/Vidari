@@ -1428,3 +1428,12 @@ Prática espiritual é uma atividade da Rotina (`routine_blocks`, `spiritual`), 
 
 ## D347. Autores (29/12)
 Tabela `book_authors`, no molde de `music_artists`. Livros, lidos, nota média, gênero (quando ela não escolhe) e frases são calculados pelo nome escrito em `books.author` (`domain/authors.ts`), nada é copiado. "Parecidos" fica em `similar_ids` de um lado e aparece nos dois. O tipo `autor` entra na busca, nas Ligações, na Lixeira e nos Favoritos do Mês.
+
+## D348. Menu geral escondido em todas as páginas (29/12)
+O jeito que era só do Fichário e dos livros (D341) virou o padrão. `useUI.menuPinned` (por aparelho, começa desligado) é o alfinete: ligado, o menu volta a ficar aberto ao lado, com a seta de encolher; nas páginas com menu próprio ele continua escondido. Nos testes, `playwright.config.ts` liga o alfinete; o jeito de fábrica é testado em `livros-2912`.
+
+## D349. Grimórios e Livros das Sombras como páginas do Notion (29/12)
+Um padrão só para os quatro livros, sem SQL novo: `BookCover.tsx` (capa dura, as classes `hc` da Biblioteca) e `BookSheet.tsx` (capa, ícone, divisórias em `Pastas`, galeria e lista). A aparência de cada folha fica em `spirit_nodes.look`: `cover` (foto, link, `g0`–`g5`, `s:<cena>`, `null` = sem capa), `y`, `card` e `cardY` (a capa da galeria, quando é outra); a cor em `color`, o ícone em `icon`. Sem `cover`, vale a foto que a folha já tinha em `image`. Sem faixa lateral nas folhas, a pedido dela.
+Cores: Bruxaria roxa e Pombagira vermelha, Grimório mais claro com o pentagrama e Livro das Sombras mais escuro com as três luas; Tarô azul-noite e Baralho Cigano esmeralda. Quem trocou o símbolo ou a cor da capa continua com a escolha.
+Saíram Caderno de dúvidas, Fontes e bibliografia e Histórico de alterações; o que já estava escrito não foi apagado: aparece na busca do livro e na folha a que está ligado. As versões anteriores de cada folha ficam nos três pontinhos.
+`uploadPhoto` manda o GIF inteiro (reduzir tirava o movimento), em qualquer campo de foto.

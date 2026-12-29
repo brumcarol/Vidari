@@ -16,10 +16,10 @@ test('mudar a ordem das páginas no menu e lembrar', async ({ page }, info) => {
   await nav.getByRole('button', { name: 'Subir Rotina da casa' }).click()
   await nav.getByRole('button', { name: 'Pronto' }).click()
   const first = nav.locator('#menu-grupo-organizacao > li').first()
-  await expect(first).toContainText('Caixa de entrada')
+  await expect(first).toContainText('Planejamento')
   await page.reload()
   nav = await openMenu(page, info)
-  await expect(nav.locator('#menu-grupo-organizacao > li').first()).toContainText('Caixa de entrada')
+  await expect(nav.locator('#menu-grupo-organizacao > li').first()).toContainText('Planejamento')
   // a mesma ordem nos cartões das subpáginas da Casa
   await page.goto('/casa')
   await expect(page.locator('nav.sub-hub .sub-hub-card').first()).toContainText('Rotina da casa')

@@ -49,6 +49,8 @@ const toDataUrl = (b: Blob) =>
 
 /** Envia a foto e devolve o que guardar no registro. */
 export async function uploadPhoto(file: File, folder: string): Promise<string> {
+  // o GIF vai inteiro: reduzir a imagem tiraria o movimento
+  if (file.type === 'image/gif') return (await uploadFile(file, folder)).ref
   if (!supabase) return toDataUrl(await shrink(file, LOCAL_SIDE))
   const { data } = await supabase.auth.getUser()
   if (!data.user) throw new MediaError('Entre na sua conta para enviar fotos.')

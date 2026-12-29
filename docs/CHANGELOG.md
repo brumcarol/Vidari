@@ -1545,3 +1545,12 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 ## 29/12 — Biblioteca › Autores e Fichário no centro
 - **Autores:** favoritos em cartazes, todos em fotos redondas, "Já estão nos seus livros" (um toque cadastra), paginazinha com a estante, lateral e página grande com os livros, por que eu gosto, frases, quero ler e parecidos. SQL `20270116000000_autores.sql`.
 - **Fichário:** título e pastas no centro, em todas as páginas; o menu continua encolhendo.
+
+## 29/12 — Grimórios, Livros das Sombras e menu geral ✔
+- Menu geral escondido em todas as páginas: aparece ao passar a seta na beirada esquerda; o alfinete deixa ele aberto.
+- Os quatro livros num padrão só: capa dura realista, sumário com a capa em cima e os tópicos embaixo de cada capítulo, menu do livro que encolhe para os símbolos.
+- Folhas como as do Notion: capa larga, ícone, texto livre com blocos, divisórias em pastas coloridas, folhas em galeria ou lista, filtro, duplicar.
+- Em cada folha: capa (pronta, foto, GIF ou link), ícone, outra capa para a galeria e cor.
+- Campos, propriedades, estudo e ligações guardados numa parte que abre no fim da folha.
+- Livro das Sombras de Tarô e do Baralho Cigano com capa. GIF em qualquer campo de foto.
+- Saíram Caderno de dúvidas, Fontes e Histórico de alterações (nada foi apagado).

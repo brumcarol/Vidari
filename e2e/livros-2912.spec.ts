@@ -1,0 +1,72 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Os Grimórios e Livros das Sombras como páginas do Notion, e o menu geral escondido em todas as páginas (29/12). */
+const R = '/pilares/espiritualidade'
+const GIF = { name: 'x.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') }
+const nodes = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('vidari:dev:spirit_nodes') ?? '[]') as Record<string, unknown>[]).filter((x) => !x.deletedAt))
+const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768
+
+test.describe('de fábrica', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  test('o menu geral começa escondido em qualquer página e o alfinete deixa ele aberto', async ({ page }) => {
+    test.skip(phone(page), 'no celular o menu é o da barra de baixo')
+    await page.goto('/metas')
+    const menu = page.getByRole('navigation', { name: 'Menu principal' })
+    await expect(page.getByRole('button', { name: 'Mostrar o menu' })).toBeVisible()
+    await expect(menu).toHaveCount(0)
+    await page.getByRole('button', { name: 'Mostrar o menu' }).click()
+    await expect(menu).toBeVisible()
+    await page.getByRole('button', { name: 'Deixar o menu aberto' }).click()
+    await expect(page.getByRole('button', { name: 'Mostrar o menu' })).toHaveCount(0)
+    await page.reload()
+    const grow = page.getByRole('button', { name: 'Expandir menu' })
+    if ((page.viewportSize()?.width ?? 0) < 1280) await grow.click()
+    await expect(menu).toBeVisible()
+    await page.getByRole('button', { name: 'Esconder o menu' }).click()
+    await expect(page.getByRole('button', { name: 'Mostrar o menu' })).toBeVisible()
+  })
+})
+
+test('sumário com os tópicos; divisória, folha, capa em GIF, outra capa na galeria, ícone e cor', async ({ page }) => {
+  await page.goto(`${R}/bruxaria/grimorio`)
+  await expect(page.getByRole('list', { name: 'Tópicos de Tempo Sagrado' }).getByRole('button', { name: 'Sabás', exact: true })).toBeVisible()
+  await expect(page.getByText('Caderno de dúvidas')).toHaveCount(0)
+  await page.locator('.sb-toc-go', { hasText: 'Altar e Ferramentas' }).click()
+  await expect(page.getByRole('list', { name: 'Divisórias' }).getByRole('button', { name: /^Velas/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Folha', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Título' }).fill('Folha nova (exemplo)')
+  await page.getByRole('textbox', { name: 'Título' }).press('Tab')
+  await page.getByRole('button', { name: 'Aparência: capa, ícone e cor' }).click()
+  const d = page.getByRole('dialog', { name: /Aparência/ })
+  await d.getByLabel('Foto ou GIF da capa').setInputFiles(GIF)
+  await expect(d.locator('.lk-prev img')).toHaveAttribute('src', /^data:image\/gif/)
+  await d.getByRole('radio', { name: 'Na galeria' }).click()
+  await d.getByRole('button', { name: 'Capa pronta 1', exact: true }).click()
+  await d.getByRole('radio', { name: 'Ícone' }).click()
+  await d.getByRole('button', { name: 'Usar 🔮' }).click()
+  await d.getByRole('radio', { name: 'Cor' }).click()
+  await d.getByRole('radio', { name: /^Cor ./ }).nth(2).click()
+  await expect.poll(async () => { const n = (await nodes(page)).find((x) => x.title === 'Folha nova (exemplo)'); const l = n?.look as { cover?: string; card?: string }; return [l?.cover?.slice(0, 14), l?.card, n?.icon, !!n?.color] }).toEqual(['data:image/gif', 's:samhain', '🔮', true])
+  await page.keyboard.press('Escape')
+  await page.getByRole('navigation', { name: 'Onde você está no livro' }).getByRole('button', { name: 'Altar e Ferramentas' }).click()
+  await expect(page.getByRole('button', { name: 'Folha nova (exemplo)' }).locator('.cov img')).toHaveAttribute('src', '/cenas/samhain.svg')
+  await page.getByRole('tab', { name: 'Lista' }).click()
+  await expect(page.locator('.lf-list').getByText('Folha nova (exemplo)')).toBeVisible()
+  // duplicar e excluir ficam nos três pontinhos
+  await page.locator('.lf-list').getByText('Folha nova (exemplo)').click()
+  await page.getByRole('button', { name: 'Mais opções de Folha nova (exemplo)' }).click()
+  await page.getByRole('button', { name: 'Duplicar', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Folha nova (exemplo) (cópia)')
+})
+
+test('o menu do livro encolhe para os símbolos e continua encolhido', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 0) < 1024, 'em telas menores o menu do livro já é uma gaveta')
+  await page.goto(`${R}/pombagira/grimorio`)
+  await page.getByRole('button', { name: 'Encolher o menu do livro' }).click()
+  await page.reload()
+  const mini = page.getByRole('navigation', { name: 'Menu encolhido de Grimório de Pombagira' })
+  await mini.getByRole('button', { name: 'Orações' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Orações' })).toBeVisible()
+  await mini.getByRole('button', { name: 'Buscar neste livro' }).click()
+  await expect(page.getByRole('searchbox', { name: /^Buscar em Grim/ })).toBeFocused()
+})

@@ -348,6 +348,7 @@ const drawn = (children: React.ReactNode): IconComponent =>
 
 export const DRAWN_ICONS: { name: string; label: string; C: IconComponent; group: IconGroup }[] = [
   { name: 'triple-moon', label: 'Lua tríplice', C: drawn(<><circle cx="20" cy="20" r="7" /><path d="M9 13a8 8 0 0 0 0 14 9 9 0 0 1 0-14zM31 13a8 8 0 0 1 0 14 9 9 0 0 0 0-14z" /></>) },
+  { name: 'triple-moon', label: 'Três luas', C: drawn(<><circle cx="20" cy="20" r="7.5" /><path d="M9.5 12.5a7.5 7.5 0 1 0 0 15a9.8 9.8 0 0 1 0-15zM30.5 12.5a7.5 7.5 0 1 1 0 15a9.8 9.8 0 0 0 0-15z" /></>) },
   { name: 'pentagram', label: 'Pentagrama', C: drawn(<><circle cx="20" cy="20" r="15" /><path d="M20 6l8.2 25.2L6.8 15.6h26.4L11.8 31.2z" /></>) },
   { name: 'ankh', label: 'Ankh', C: drawn(<><path d="M20 36V18M12 20h16" /><ellipse cx="20" cy="11" rx="5" ry="7" /></>) },
   { name: 'spiral', label: 'Espiral', C: drawn(<path d="M20 20c0-2 3-2 3 0s-2 5-5 5-6-3-6-7 4-8 9-8 10 4 10 10-5 12-12 12" />) },

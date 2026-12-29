@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Layers, Pencil, Plus, Table2 } from 'lucide-react'
 import { DeckStudies, StudyState } from './StudyBoard'
 import { CardSheet, Meanings, numberOf, Spreads, SpreadSheet, type Deck } from './CardSheet'
+import { BookCover } from './BookCover'
 import { CardImg } from './CardImg'
 import { BinderPager } from './Binder'
 import { NotionTable, type NCol } from '../common/NotionTable'
@@ -26,6 +27,12 @@ type Part = { id: string; label: string }
 const PARTS: Record<Deck, Part[]> = {
   taro: [{ id: 'maiores', label: 'Arcanos Maiores' }, { id: 'menores', label: 'Arcanos Menores' }, { id: 'naipes', label: 'Naipes' }, { id: 'significados', label: 'Significados' }, { id: 'tiragens', label: 'Tipos de tiragem' }, { id: 'estudos', label: 'Estudos' }, { id: 'sombras', label: 'Livro das Sombras' }],
   cigano: [{ id: 'cartas', label: 'Cartas' }, { id: 'grupos', label: 'Categorias e grupos' }, { id: 'significados', label: 'Significados' }, { id: 'tiragens', label: 'Tipos de tiragem' }, { id: 'estudos', label: 'Estudos' }, { id: 'sombras', label: 'Livro das Sombras' }],
+}
+
+/** As capas dos dois Livros das Sombras das cartas (29/12): azul-noite no Tarô, esmeralda no Baralho Cigano, com as três luas dos outros. */
+const COVER: Record<Deck, { name: string; icon: string; c1: string; c2: string; paper: string }> = {
+  taro: { name: 'Livro das Sombras de Tarô', icon: 'triple-moon', c1: '#3f5296', c2: '#1c2650', paper: '#ffffff' },
+  cigano: { name: 'Livro das Sombras do Baralho Cigano', icon: 'triple-moon', c1: '#2f7a60', c2: '#143b2e', paper: '#ffffff' },
 }
 
 export const TarotPage = () => <CardsPage deck="taro" />
@@ -212,8 +219,11 @@ function Shadows({ deck, data, actions, recordId, onRecord, onOpen }: { deck: De
   const notes = data.nodes.filter((n) => n.book === deck && (n.kind === 'pagina' || n.kind === 'ficha'))
   const name = deck === 'taro' ? 'Tarô' : 'Baralho Cigano'
   return (
-    <section aria-label={`Livro das Sombras de ${name}`}>
-      <Heading title={`Livro das Sombras de ${name}`} count={list.length}>
+    <section aria-label={`Livro das Sombras de ${name}`} className="cards-book" style={{ '--b1': COVER[deck].c1 } as CSSProperties}>
+      <div className="sb-opening">
+        <BookCover info={COVER[deck]} size="g" />
+      </div>
+      <Heading title={COVER[deck].name} count={list.length}>
         <SearchBox className="tb-search" label="Buscar nas tiragens" value={q} onChange={setQ} />
         <Button size="sm" onClick={() => setDraft({ kind: 'tiragem', area: deck })}>
           <Plus aria-hidden /> Tiragem

@@ -124,6 +124,9 @@ export function useSpiritActions(data: SpiritData) {
     const withFields = kind === 'ficha' || kind === 'pratica'
     return add({ book, kind, title, parentId: parent?.id ?? null, templateId: tpl, fields: withFields ? (model?.fields ?? []).map((f) => ({ ...f, value: '', photos: undefined })) : [], typeId: kind === 'pratica' ? (parent?.typeId ?? null) : null, status: kind === 'pratica' ? 'experimentar' : null, ...more })
   }
+  /** Uma cópia da folha, do lado dela (o que está dentro dela não vai junto). */
+  const duplicate = (n: SpiritNode) =>
+    add({ book: n.book, kind: n.kind, parentId: n.parentId, title: `${n.title} (cópia)`, subtitle: n.subtitle, summary: n.summary, icon: n.icon, color: n.color, image: n.image, look: n.look, blocks: n.blocks, plain: n.plain, fields: n.fields, templateId: n.templateId, propertyIds: n.propertyIds, typeId: n.typeId, status: n.kind === 'pratica' ? 'experimentar' : n.status, materials: n.materials.map((m) => ({ ...m, wishId: null })), resources: n.resources, meta: n.meta })
   /** Apaga a página e tudo o que está dentro; os registros das práticas continuam guardados. */
   const removeTree = (n: SpiritNode) => {
     const all = [...subtree(n.id, data.kids), n]
@@ -139,7 +142,7 @@ export function useSpiritActions(data: SpiritData) {
   }
   const useTemplate = (n: SpiritNode, tpl: SpiritNode) => patch(n, { templateId: tpl.id, fields: applyTemplate(n.fields, tpl.fields) })
   return {
-    add, addInside, patch, keep, move, removeTree, useTemplate,
+    add, addInside, duplicate, patch, keep, move, removeTree, useTemplate,
     remove: (n: SpiritNode) => rem.mutate(n, `“${n.title}” foi para a Lixeira`),
     recover: (n: SpiritNode, snapshot: Record<string, unknown>) => (keep(n, true), upd.mutate({ id: n.id, patch: Object.fromEntries(VERSIONED.filter((k) => k in snapshot).map((k) => [k, snapshot[k]])) as Partial<SpiritNode> })),
     addRecord: (r: Partial<SpiritRecord> & Pick<SpiritRecord, 'kind'>) => {

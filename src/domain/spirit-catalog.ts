@@ -177,9 +177,9 @@ export const ESBA_KEYS = ['Lua de Feno', 'Lua de Milho', 'Lua da Colheita', 'Lua
 export type BookInfo = { book: SpiritBook; name: string; short: string; area: 'bruxaria' | 'pombagira'; part: 'grimorio' | 'sombras'; path: string; icon: string; c1: string; c2: string; paper: string }
 /** Os quatro livros: cada um com a sua cor, o seu papel e o seu símbolo. */
 export const BOOKS: BookInfo[] = [
-  { book: 'bruxaria-grimorio', name: 'Grimório de Bruxaria', short: 'Grimório', area: 'bruxaria', part: 'grimorio', path: '/pilares/espiritualidade/bruxaria/grimorio', icon: 'pentagram', c1: '#2f4a3a', c2: '#16261e', paper: '#f7f2e6' },
-  { book: 'bruxaria-sombras', name: 'Livro das Sombras de Bruxaria', short: 'Livro das Sombras', area: 'bruxaria', part: 'sombras', path: '/pilares/espiritualidade/bruxaria/livro-das-sombras', icon: 'moon', c1: '#3b2f55', c2: '#1b1529', paper: '#f3eee9' },
-  { book: 'pombagira-grimorio', name: 'Grimório de Pombagira', short: 'Grimório', area: 'pombagira', part: 'grimorio', path: '/pilares/espiritualidade/pombagira/grimorio', icon: 'rose', c1: '#7a1f35', c2: '#3a0d1a', paper: '#fbf1ec' },
-  { book: 'pombagira-sombras', name: 'Livro das Sombras de Pombagira', short: 'Livro das Sombras', area: 'pombagira', part: 'sombras', path: '/pilares/espiritualidade/pombagira/livro-das-sombras', icon: 'flame', c1: '#4a1426', c2: '#1d0910', paper: '#f8ede8' },
+  { book: 'bruxaria-grimorio', name: 'Grimório de Bruxaria', short: 'Grimório', area: 'bruxaria', part: 'grimorio', path: '/pilares/espiritualidade/bruxaria/grimorio', icon: 'pentagram', c1: '#7d5bb5', c2: '#553a8a', paper: '#ffffff' },
+  { book: 'bruxaria-sombras', name: 'Livro das Sombras de Bruxaria', short: 'Livro das Sombras', area: 'bruxaria', part: 'sombras', path: '/pilares/espiritualidade/bruxaria/livro-das-sombras', icon: 'triple-moon', c1: '#4a2f7d', c2: '#24143f', paper: '#ffffff' },
+  { book: 'pombagira-grimorio', name: 'Grimório de Pombagira', short: 'Grimório', area: 'pombagira', part: 'grimorio', path: '/pilares/espiritualidade/pombagira/grimorio', icon: 'pentagram', c1: '#b23a56', c2: '#7c1d36', paper: '#ffffff' },
+  { book: 'pombagira-sombras', name: 'Livro das Sombras de Pombagira', short: 'Livro das Sombras', area: 'pombagira', part: 'sombras', path: '/pilares/espiritualidade/pombagira/livro-das-sombras', icon: 'triple-moon', c1: '#74142e', c2: '#32060f', paper: '#ffffff' },
 ]
 export const bookInfo = (b: SpiritBook) => BOOKS.find((x) => x.book === b)
