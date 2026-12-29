@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { consolidate, dishAsRecipe, madeWith, isProduct, isRecipe, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, portionsPer, portionsText, recipeRole } from '@/domain/food'
+import { consolidate, dishAsRecipe, madeWith, isProduct, isRecipe, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, portionsPer, portionsText, prepCategory, recipeRole } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { DayPicker } from '../common/DayPicker'
 import { SearchBox } from '../common/SearchBox'
 import { CountChips } from '../common/Toolbar'
-import { Cap, catInfo, ItemPicker, Thumb } from './parts'
+import { Cap, catInfo, FoodItemDialog, ItemPicker, Thumb } from './parts'
 import { RecipeCover } from './Shapes'
 import type { Food } from './useFood'
 
@@ -66,6 +66,7 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
   const [from, setFrom] = useState<'tudo' | 'biblioteca' | 'receitas'>('tudo')
   const [q, setQ] = useState('')
   const [more, setMore] = useState<string | null>(null)
+  const [newWay, setNewWay] = useState<{ it: FoodItem; role: string; group: string[] } | null>(null)
   const roleOf = (it: FoodItem) => (isRecipe(it) ? recipeRole(it) : food.catOf(it.category)?.role)
   const flip = (role: string, id: string) => setSel((x) => ({ ...x, [role]: x[role]?.includes(id) ? x[role]!.filter((y) => y !== id) : [...(x[role] ?? []), id] }))
   /** Um produto (peito de frango) com os jeitos de preparar que servem nesta parte do prato e as receitas completas que saem dele. */
@@ -110,7 +111,7 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
             // o jeito de preparar aparece dentro do produto; na busca e em Receitas, solto
             const inside = new Set(q || from !== 'tudo' ? [] : [...w.values()].flatMap((x) => x.prep.map((p) => p.id)))
             const pool = all.filter((it) => !inside.has(it.id))
-            const open = pool.filter((it) => (w.get(it.id)?.prep.length || w.get(it.id)?.full.length) && [it.id, ...w.get(it.id)!.prep.map((p) => p.id)].some((id) => picked.includes(id)))
+            const open = pool.filter((it) => w.has(it.id) && [it.id, ...w.get(it.id)!.prep.map((p) => p.id)].some((id) => picked.includes(id)))
             return (
               <section key={s.role} aria-label={s.label}>
                 <p className="fd-step-t">
@@ -153,6 +154,9 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
                           </button>
                         ))}
                       </div>
+                      <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setNewWay({ it, role: s.role, group })}>
+                        <Plus aria-hidden /> Jeito de preparar
+                      </Button>
                       {full.length > 0 && (
                         <>
                           <h4>Ou uma receita completa</h4>
@@ -238,6 +242,13 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
           {!ok && <p className="m-0 mt-1 text-center text-xs text-muted">Escolha os obrigatórios para salvar.</p>}
         </aside>
       </div>
+      <FoodItemDialog
+        food={food}
+        open={!!newWay}
+        onClose={() => setNewWay(null)}
+        onCreated={(id, category) => newWay && recipeRole({ category }) === newWay.role && setWay(newWay.role, newWay.group, id)}
+        preset={newWay ? { kind: 'preparo', category: prepCategory(newWay.role, newWay.it.marketCat), ingredients: [{ id: newWay.it.id, unit: newWay.it.unit }] as FoodItem['ingredients'] } : undefined}
+      />
       <ItemPicker food={food} open={!!more} onClose={() => setMore(null)} title="Escolher das Receitas" filter={isRecipe} chosen={more ? (sel[more] ?? []) : []} onPick={(ids) => more && setSel((x) => ({ ...x, [more]: [...new Set([...(x[more] ?? []), ...ids])] }))} />
     </Dialog>
   )

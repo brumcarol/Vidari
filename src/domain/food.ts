@@ -176,6 +176,11 @@ export function recipeRole(it: Pick<FoodItem, 'category'>): string | null {
   return t.drink || ['sobremesa', 'lanche', 'vitamina', 'cafe', 'suco'].includes(t.group) ? null : 'inteiro'
 }
 
+const PREP_TYPES = ['proteina', 'acompanhamento', 'legume', 'molho', 'massa']
+const PREP_BY_MARKET: Record<string, string> = { proteinas: 'proteina', verduras: 'legume', legumes: 'legume' }
+/** O tipo de receita que vira jeito de preparar de um produto: a parte do prato em que ele entra. */
+export const prepCategory = (role: string | null | undefined, marketCat?: string | null) => `receitas:${role && PREP_TYPES.includes(role) ? role : (PREP_BY_MARKET[marketCat ?? ''] ?? 'acompanhamento')}`
+
 /** Uma necessidade: quanto de uma coisa e para quê. */
 export interface Need { itemId: string; qty: number; unit: string | null; source: { t: string; id: string | null; label: string } }
 

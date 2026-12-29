@@ -1599,3 +1599,6 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 
 ## 29/12: páginas principais no mesmo padrão (D358)
 Beleza, Saúde, Casa, Alimentação, Finanças, Estudos e Espiritualidade com atalhos em cima e blocos embaixo: rotina, pendências da página (com filtros), o que está acabando e um pouco de cada subpágina. Busca e olho em Beleza e Saúde. Velas palito na Conexão da semana. Sem “Tudo | Hoje”. Sem SQL.
+
+## 29/12: botão “+ Jeito de preparar” (D359)
+Na página do produto, no Montar prato e como campo na receita. Sem SQL.

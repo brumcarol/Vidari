@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import type { FoodItem } from '@/domain/entities'
-import { isProduct, madeWith, recipeTypeOf } from '@/domain/food'
+import { isProduct, madeWith, prepCategory, recipeTypeOf } from '@/domain/food'
 import { FoodItemDialog } from './parts'
 import { RecipeCard } from './Recipes'
 import { RecipeCover } from './Shapes'
@@ -10,16 +10,23 @@ import type { Food } from './useFood'
 
 /** O que dá para fazer com ele: os preparos (e no que cada um vira) e as receitas completas, também as que passam por um preparo. */
 export function MadeWith({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id: string) => void }) {
-  const [add, setAdd] = useState(false)
+  const [add, setAdd] = useState<'preparo' | 'receita' | null>(null)
   const { prep, full } = madeWith(it.id, food.items)
   if (!isProduct(it) && !prep.length && !full.length) return null
   return (
     <section className="fd-sec mw" aria-label={`Receitas com ${it.name}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3>Receitas com {it.name}</h3>
-        <Button size="sm" variant="secondary" onClick={() => setAdd(true)}>
-          <Plus aria-hidden /> Nova receita
-        </Button>
+        <span className="flex flex-wrap gap-2">
+          {isProduct(it) && (
+            <Button size="sm" onClick={() => setAdd('preparo')}>
+              <Plus aria-hidden /> Jeito de preparar
+            </Button>
+          )}
+          <Button size="sm" variant="secondary" onClick={() => setAdd('receita')}>
+            <Plus aria-hidden /> Nova receita
+          </Button>
+        </span>
       </div>
       {prep.length > 0 && (
         <>
@@ -58,8 +65,8 @@ export function MadeWith({ food, it, onOpen }: { food: Food; it: FoodItem; onOpe
           </div>
         </>
       )}
-      {!prep.length && !full.length && <p className="m-0 text-sm text-muted">Nenhuma receita usa este produto ainda. Ela aparece aqui quando ele entrar nos ingredientes.</p>}
-      <FoodItemDialog food={food} open={add} onClose={() => setAdd(false)} preset={{ kind: 'preparo', category: 'receitas:principal', ingredients: [isProduct(it) ? { id: it.id, unit: it.unit } : { id: it.id, qty: it.servings || 2, unit: 'porções' }] as FoodItem['ingredients'] }} />
+      {!prep.length && !full.length && <p className="m-0 text-sm text-muted">{isProduct(it) ? 'Cadastre os jeitos de preparar (em cubos, desfiado, grelhado…). Eles aparecem aqui e no Montar prato.' : 'Nenhuma receita usa este item ainda.'}</p>}
+      <FoodItemDialog food={food} open={!!add} onClose={() => setAdd(null)} preset={{ kind: 'preparo', category: add === 'preparo' ? prepCategory(food.catOf(it.category)?.role, it.marketCat) : 'receitas:principal', ingredients: [isProduct(it) ? { id: it.id, unit: it.unit } : { id: it.id, qty: it.servings || 2, unit: 'porções' }] as FoodItem['ingredients'] }} />
     </section>
   )
 }

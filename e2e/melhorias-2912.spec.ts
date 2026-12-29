@@ -134,6 +134,37 @@ test('Página do produto: os preparos com ele e as receitas completas que saem d
   await expect(page.getByRole('article', { name: 'Estrogonofe (teste)' })).toBeVisible()
 })
 
+test('Jeito de preparar: cria pela página do produto, pela receita e pelo Montar prato', async ({ page }) => {
+  await seed(page, { food_items: [food(1, 'Frango (teste)', { category: 'proteinas', unit: 'kg' })] })
+  await page.goto(`/corpo/alimentacao/biblioteca?item=${uid(1)}`)
+  const s = page.getByRole('region', { name: 'Receitas com Frango (teste)' })
+  const d = page.getByRole('dialog', { name: 'Nova receita' })
+  await s.getByRole('button', { name: 'Jeito de preparar' }).click()
+  await d.getByLabel('Nome', { exact: true }).fill('Em cubos (teste)')
+  await expect(d.getByLabel('Tipo de receita')).toHaveValue('receitas:proteina')
+  await expect(d.getByLabel('É um jeito de preparar de')).toHaveValue(uid(1))
+  await d.getByRole('button', { name: 'Criar', exact: true }).click()
+  await expect(s.getByRole('list', { name: 'Jeitos de preparar' })).toContainText('Em cubos (teste)')
+  // pela receita: marcar o produto muda o tipo e põe nos ingredientes
+  await page.goto('/corpo/alimentacao/receitas')
+  await page.getByRole('button', { name: 'Receita', exact: true }).first().click()
+  await d.getByLabel('Nome', { exact: true }).fill('Desfiado (teste)')
+  await d.getByLabel('É um jeito de preparar de').selectOption(uid(1))
+  await expect(d.getByLabel('Quantidade de Frango (teste)')).toBeVisible()
+  await d.getByRole('button', { name: 'Criar', exact: true }).click()
+  await expect(d).toHaveCount(0)
+  // no Montar prato: os dois aparecem, e um novo já fica escolhido
+  await page.getByRole('button', { name: 'Montar prato' }).first().click()
+  const m = page.getByRole('dialog', { name: 'Montar prato' })
+  await m.getByRole('region', { name: 'Proteína' }).getByRole('button', { name: /Frango/ }).click()
+  const ways = m.getByRole('group', { name: 'Como preparar Frango (teste)' })
+  for (const n of ['Em cubos (teste)', 'Desfiado (teste)']) await expect(ways).toContainText(n)
+  await ways.getByRole('button', { name: 'Jeito de preparar' }).click()
+  await d.getByLabel('Nome', { exact: true }).fill('Grelhado (teste)')
+  await d.getByRole('button', { name: 'Criar', exact: true }).click()
+  await expect(ways.getByRole('button', { name: /Grelhado \(teste\)/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('Caderno: escolher o dia no calendário, também um sem registro', async ({ page }) => {
   await seed(page, { spiritual_connections: [row(1, { date: '2026-11-03', time: '07:30', type: 'Meditação', title: 'Meditação (teste)', notes: null, extraNotes: null })] })
   await page.goto('/pilares/espiritualidade/conexao-espiritual')

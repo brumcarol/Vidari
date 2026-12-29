@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { foodEmoji, avgUnitPrice, purchasesOf, convertQty, fmtMoney, portionsPer, portionsText, fmtQty, intoStock, isProduct, isRecipe, recipeTypes, round, videoOf } from '@/domain/food'
+import { foodEmoji, avgUnitPrice, purchasesOf, convertQty, fmtMoney, portionsPer, portionsText, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -140,11 +140,11 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
 }
 
 /** Cadastrar ou editar qualquer coisa da Biblioteca (o mesmo registro serve ao estoque e às compras). */
-export function FoodItemDialog({ food, open, onClose, item, preset, stock }: { food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem>; /** abre com a parte do estoque à mostra (páginas de Estoque) */ stock?: boolean }) {
-  return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} stock={stock} /> : null
+export function FoodItemDialog({ food, open, onClose, item, preset, stock, onCreated }: { /** o que acabou de ser criado (ex.: já escolher no Montar prato) */ onCreated?: (id: string, category: string | null) => void; food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem>; /** abre com a parte do estoque à mostra (páginas de Estoque) */ stock?: boolean }) {
+  return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} stock={stock} onCreated={onCreated} /> : null
 }
 
-function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem>; stock?: boolean }) {
+function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem>; stock?: boolean; onCreated?: (id: string, category: string | null) => void }) {
   const { item, onClose } = props
   const product = item ? isProduct(item) : ['ingrediente', 'produto'].includes(props.preset.kind ?? '')
   return (
@@ -241,7 +241,7 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   )
 }
 
-function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof FoodItemForm>[0]) {
+function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters<typeof FoodItemForm>[0]) {
   const flow = useCreateFlow()
   const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
   const [kind, setKind] = useState<FoodKind>(base.kind ?? 'preparo')
@@ -274,6 +274,15 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
   const [newIng, setNewIng] = useState('')
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const recipe = !!f.category?.startsWith('receitas') && kind === 'preparo'
+  // jeito de preparar: a receita é de um tipo que entra numa parte do prato e leva o produto nos ingredientes (nada guardado à parte)
+  const part = recipeRole({ category: f.category })
+  const prepOf = recipe && part && part !== 'inteiro' ? (ings.find((g) => isProduct(food.byId.get(g.id) ?? { kind: 'montagem' } as FoodItem))?.id ?? '') : ''
+  const setPrepOf = (id: string) => {
+    if (!id) return setF((s) => ({ ...s, category: 'receitas:principal' }))
+    const p = food.byId.get(id)
+    setIngs((s) => [s.find((g) => g.id === id) ?? { id, qty: null, unit: p?.unit ?? null }, ...s.filter((g) => g.id !== id)])
+    if (!part || part === 'inteiro') setF((s) => ({ ...s, category: prepCategory(food.catOf(p?.category)?.role, p?.marketCat) }))
+  }
   const stocky = kind === 'ingrediente' || kind === 'produto'
   const save = () => {
     if (!f.name.trim()) return
@@ -314,7 +323,9 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
       // o estoque atual muda pelo histórico (− / + ou compra), não aqui; só no primeiro cadastro
       food.updateItem.mutate({ id: item.id, patch: data })
     } else {
-      return flow.after(food.insertItem.mutate({ ...data, stock: num(f.stock), parts: preset.parts ?? [], uses: [], favorite: false, position: Date.now() } as never), onClose)
+      const id = food.insertItem.mutate({ ...data, stock: num(f.stock), parts: preset.parts ?? [], uses: [], favorite: false, position: Date.now() } as never)
+      onCreated?.(id, data.category ?? null)
+      return flow.after(id, onClose)
     }
     onClose()
   }
@@ -342,6 +353,14 @@ function FoodItemFormBody({ food, onClose, item, preset }: Parameters<typeof Foo
             />
           )}
           {!recipe && <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />}
+          {recipe && (
+            <SelectField
+              label="É um jeito de preparar de" className="fd-prepof"
+              value={prepOf}
+              onChange={(e) => setPrepOf(e.target.value)}
+              options={[{ value: '', label: 'Não, é uma receita completa' }, ...food.items.filter((x) => isProduct(x) && x.id !== item?.id && (x.id === prepOf || food.marketCatOf(x.marketCat)?.group === 'alimentacao' || !x.marketCat)).sort((x, y) => x.name.localeCompare(y.name, 'pt-BR')).map((x) => ({ value: x.id, label: x.name }))]}
+            />
+          )}
         </div>
         <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
         {!stocky && <TextField label="Vídeo (link do YouTube, Instagram ou TikTok)" value={video} onChange={(e) => setVideo(e.target.value)} inputMode="url" placeholder="https://" hint={video.trim() && !videoOf(video) ? 'Este link não é do YouTube, do Instagram ou do TikTok: ele fica em Links.' : undefined} />}
