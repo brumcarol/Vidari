@@ -160,7 +160,7 @@ export const celebrationsOn = (nodes: SpiritNode[], iso: string) => nodes.filter
 
 /* ---------- Estrutura inicial ---------- */
 
-export const SPIRIT_SEED = 3
+export const SPIRIT_SEED = 4
 type NodeRow = Omit<SpiritNode, 'createdAt' | 'updatedAt'>
 const blank = { subtitle: null, summary: null, icon: null, color: null, image: null, look: {}, blocks: [], plain: null, fields: [], templateId: null, propertyIds: [], typeId: null, status: null, study: 'nao_estudado' as const, studyBlocks: [], resources: [], materials: [], meta: {}, favorite: false, position: 0 }
 /** Uma página nova, com tudo vazio. */
@@ -216,7 +216,40 @@ export function spiritSeed(owner: string): NodeRow[] {
   // Roda do Ano
   SABAS.forEach((s, i) => add(`saba:${s.name}`, { book: 'ano', kind: 'celebracao', title: s.name, position: i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'saba', ...(s.season !== undefined ? { season: s.season } : {}), ...(s.md ? { md: s.md } : {}) } }))
   ESBAS.forEach((t, i) => add(`esba:${ESBA_KEYS[i]}`, { book: 'ano', kind: 'celebracao', title: t, position: 100 + i, fields: makeFields(CAMPOS_CELEBRACAO), meta: { group: 'esba', month: i + 1 } }))
+  out.push(...bookLeaves(owner, out as SpiritNode[]))
   return out
+}
+
+/** Os capítulos dos livros de Bruxaria que têm uma folha para cada Sabá, Esbá ou propriedade. */
+const LEAF_CHAPTERS: { book: SpiritBook; of: 'saba' | 'esba' | 'propriedade'; find: (n: SpiritNode) => boolean }[] = [
+  ...(['saba', 'esba', 'propriedade'] as const).map((of) => ({ book: 'bruxaria-grimorio' as const, of, find: (n: SpiritNode) => n.meta.shows === of })),
+  { book: 'bruxaria-sombras', of: 'saba', find: (n) => n.builtinKey === 'bruxaria-sombras:Rituais grandes/Sabás' },
+  { book: 'bruxaria-sombras', of: 'esba', find: (n) => n.builtinKey === 'bruxaria-sombras:Rituais grandes/Esbás' },
+]
+const leafKind = (n: SpiritNode) => (n.kind === 'propriedade' ? 'propriedade' : n.kind === 'celebracao' ? (celebMeta(n).group ?? 'saba') : null)
+/** O capítulo do livro onde mora a folha daquele Sabá, Esbá ou propriedade. */
+export const leafChapter = (nodes: SpiritNode[], n: SpiritNode, book: SpiritBook) => {
+  const c = LEAF_CHAPTERS.find((x) => x.book === book && x.of === leafKind(n))
+  return c && nodes.find((x) => x.book === book && !x.deletedAt && c.find(x))
+}
+/** A folha dele dentro do livro (não é a página da Roda do Ano nem a de Propriedades). */
+export const leafOf = (nodes: SpiritNode[], n: SpiritNode, book: SpiritBook) => nodes.find((x) => x.book === book && !x.deletedAt && x.meta.of === n.id)
+
+/** Versão 4 (29/12): cada Sabá, Esbá e propriedade ganha a folha dele em cada livro, em branco. Folha com o mesmo nome que ela já fez fica como está. */
+export function bookLeaves(owner: string, nodes: SpiritNode[]): NodeRow[] {
+  const live = nodes.filter((n) => !n.deletedAt)
+  return LEAF_CHAPTERS.flatMap(({ book, of, find }) => {
+    const chapter = live.find((n) => n.book === book && find(n))
+    if (!chapter) return []
+    const names = new Set(live.filter((n) => n.parentId === chapter.id).map((n) => n.title.trim().toLowerCase()))
+    return live
+      .filter((n) => leafKind(n) === of && !names.has(n.title.trim().toLowerCase()))
+      .map((n) => {
+        const key = `${book}:folha:${n.builtinKey ?? n.id}`
+        const month = celebMeta(n).month
+        return { ...newNode({ book, kind: 'pagina', title: n.title, parentId: chapter.id, position: n.position, icon: n.icon, image: n.image, color: n.color, meta: { of: n.id, ...(month ? { month } : {}) } }), id: stableId(`espirito|${owner}|${key}`), builtinKey: key } as NodeRow
+      })
+  })
 }
 
 /** Versão 3 (28/12): os tipos de tiragem que já vêm com o desenho da mesa; o que cada posição quer dizer fica para ela. */

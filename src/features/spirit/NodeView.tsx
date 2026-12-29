@@ -18,7 +18,7 @@ import { Photo, PhotoField } from '../explore/PhotoField'
 import { LinksPanel } from '../links/LinksPanel'
 import { NoteEditor } from '../studies/NoteEditor'
 import { useNodeBlocks, type SpiritActions, type SpiritData } from './data'
-import { colorOf, Inside, SheetHead } from './BookSheet'
+import { colorOf, Inside, OriginLinks, SheetHead } from './BookSheet'
 import { SheetProps } from './SheetProps'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
 import { AutoText, CatalogPick, FavHeart, FieldEditor, Glyph, Heading, Materials, NodePick, NodeRow, PHOTOS, recordText, Resources, StatePill } from './ui'
@@ -149,6 +149,7 @@ function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: Vie
     <article className="sp-node sb-sheet" aria-label={n.title} style={{ '--c': colorOf(n) } as CSSProperties}>
       <SheetHead n={n} actions={actions} onEdit={() => setEditing(true)} onGone={onGone} onOpen={onOpen} onVersions={() => setVersions(true)} onLinks={() => setSide('ligacoes')} onFields={n.fields.length > 0 || n.kind === 'ficha' || isPractice ? () => setSide('campos') : undefined}>
         {n.summary && <p className="sp-summary">{n.summary}</p>}
+        <OriginLinks n={n} data={data} />
         <SheetProps n={n} data={data} actions={actions} />
         {isPractice && <PracticeStart n={n} onDraft={setDraft} />}
       </SheetHead>

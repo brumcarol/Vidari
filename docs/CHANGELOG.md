@@ -1559,3 +1559,7 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Propriedades em cima, com “+ Nova propriedade”; saiu o bloco “Campos, propriedades e ligações”.
 - Folha sem margem, na página toda; divisórias antes do texto.
 - “Ligar a outra coisa” e “Mudar os campos” nos três pontinhos.
+
+## Sabás, Esbás e propriedades dentro dos livros (29/12) ✔
+- Cada Sabá e Esbá abre a folha dele no Grimório e no Livro das Sombras, e cada propriedade, a folha dela no Grimório.
+- Botõezinhos entre a folha, o outro livro e a Roda do Ano (ou Propriedades).

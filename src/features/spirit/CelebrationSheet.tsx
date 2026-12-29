@@ -5,7 +5,7 @@ import { Button } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import type { SpiritNode, SpiritRecord } from '@/domain/entities'
 import { howOf, meaningOf, newItem, planOf, ritualOf, textOf, toggleInRitual, type RitualStep, type SheetBlock } from '@/domain/sheet'
-import { celebMeta, celebrationDate, nodeRoute, pathOf } from '@/domain/spirit'
+import { celebMeta, celebrationDate, leafChapter, leafOf, nodeRoute, pathOf } from '@/domain/spirit'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
 import { DragHandle, useDragReorder } from '../common/Reorder'
@@ -31,9 +31,8 @@ export const leftFor = (date: string | null) => {
 /** Os dois livros de Bruxaria, já no lugar desta celebração. */
 export function BookLinks({ n, data, onLeave }: { n: SpiritNode; data: SpiritData; onLeave?: () => void }) {
   const navigate = useNavigate()
-  const group = celebMeta(n).group ?? 'saba'
-  const grim = data.nodes.find((x) => x.book === 'bruxaria-grimorio' && x.meta.shows === group)
-  const mine = data.nodes.find((x) => x.kind === 'pratica' && (x.meta as PracticeWhen).celebrationIds?.includes(n.id)) ?? data.byKey.get(`bruxaria-sombras:Rituais grandes/${group === 'esba' ? 'Esbás' : 'Sabás'}`)
+  const grim = leafOf(data.nodes, n, 'bruxaria-grimorio') ?? leafChapter(data.nodes, n, 'bruxaria-grimorio')
+  const mine = leafOf(data.nodes, n, 'bruxaria-sombras') ?? leafChapter(data.nodes, n, 'bruxaria-sombras')
   const go = (book: 'bruxaria-grimorio' | 'bruxaria-sombras', x?: SpiritNode) => (onLeave?.(), void navigate((x ? nodeRoute(x) : { to: `/pilares/espiritualidade/bruxaria/${book === 'bruxaria-grimorio' ? 'grimorio' : 'livro-das-sombras'}` }) as never))
   return (
     <div className="bnd-links">

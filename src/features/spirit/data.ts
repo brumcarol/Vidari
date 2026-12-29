@@ -9,7 +9,7 @@ import { useAutosave } from '@/data/useAutosave'
 import { toast } from '@/design-system/components/Toaster'
 import type { NoteBlock, SpiritBook, SpiritKind, SpiritNode, SpiritRecord } from '@/domain/entities'
 import { blocksToPlain } from '@/domain/studies'
-import { applyTemplate, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritFixes, spiritRoutineSeed, spiritSeed, spreadSeed, subtree } from '@/domain/spirit'
+import { applyTemplate, bookLeaves, byOrder, canMoveInto, isWritten, kidsMap, newNode, positionAt, SPIRIT_SEED, spiritFixes, spiritRoutineSeed, spiritSeed, spreadSeed, subtree } from '@/domain/spirit'
 import { newId, nowISO } from '@/lib/id'
 import { usePreference } from '../prefs/usePreference'
 
@@ -61,7 +61,8 @@ function useSpiritSeed(ready: boolean, nodes: SpiritNode[]) {
       if (!owner) return
       const a = getAdapter()
       // quem já tem a estrutura recebe só o que é novo nesta versão: nada do que ela apagou volta
-      await a.insertMissing('spirit_nodes', (version > 0 ? spreadSeed(owner) : spiritSeed(owner)) as never)
+      const fresh = version === 0 ? spiritSeed(owner) : [...(version < 3 ? spreadSeed(owner) : []), ...bookLeaves(owner, (await a.list('spirit_nodes')) as SpiritNode[])]
+      await a.insertMissing('spirit_nodes', fresh as never)
       if (version === 0) await a.insertMissing('routine_blocks', spiritRoutineSeed(owner) as never)
       save.current({ version: SPIRIT_SEED })
       await Promise.all(['spirit_nodes', 'routine_blocks'].map((k) => qc.invalidateQueries({ queryKey: [k] })))

@@ -8,9 +8,8 @@ import { Button, ColorField, Dialog, Segmented, TextArea, TextField } from '@/de
 import { isGalleryIcon } from '@/data/iconGallery'
 import type { SpiritBook, SpiritNode } from '@/domain/entities'
 import { bookInfo, type BookInfo } from '@/domain/spirit-catalog'
-import { celebrationsOf, KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
+import { KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
 import { cn } from '@/lib/cn'
-import { dateWithWeekday, todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { CropButton } from '../common/CropButton'
 import { PhotoField } from '../explore/PhotoField'
@@ -450,7 +449,7 @@ function Chapter({ n, data, actions, onOpen, onGone }: { n: SpiritNode; data: Sp
         <SheetProps n={n} data={data} actions={actions} />
       </SheetHead>
       <div className="sh-body">
-        <Inside n={n} data={data} actions={actions} onOpen={onOpen} always={!n.meta.shows}>
+        <Inside n={n} data={data} actions={actions} onOpen={onOpen} always={n.meta.shows !== 'taro' && n.meta.shows !== 'cigano'}>
           <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
           <Mirror n={n} data={data} onOpen={onOpen} />
           {n.meta.byProperty === true && <ByProperty n={n} kids={kids} props={data.of('propriedade')} data={data} onOpen={onOpen} onAdd={(p) => onOpen({ ...n, id: actions.addInside(n, n.book, 'pratica', `Nova prática de ${p.title}`, { propertyIds: [p.id] }), kind: 'pratica' })} />}
@@ -499,18 +498,12 @@ function ByProperty({ n, kids, props, data, onOpen, onAdd }: { n: SpiritNode; ki
   )
 }
 
-/** Capítulos que mostram registros de outra página (celebrações, propriedades, cartas): os originais, sem cópia. */
+/** Tarô e Baralho Cigano dentro do livro: as cartas originais, que têm a página delas. Sabás, Esbás e propriedades têm folha própria (29/12). */
 function Mirror({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
   const shows = n.meta.shows
-  const year = Number(todayISO().slice(0, 4))
-  if (typeof shows !== 'string') return null
-  const list: { n: SpiritNode; sub?: string }[] =
-    shows === 'saba' || shows === 'esba'
-      ? celebrationsOf(data.nodes, year).filter((c) => (c.node.meta.group ?? 'saba') === shows).map((c) => ({ n: c.node, sub: c.date ? dateWithWeekday(c.date) : 'sem data' }))
-      : shows === 'propriedade'
-        ? data.of('propriedade').map((x) => ({ n: x }))
-        : (data.kids.get(`raiz:${shows}`) ?? []).filter((x) => x.kind === 'capitulo').map((x) => ({ n: x, sub: `${subtree(x.id, data.kids).filter((k) => k.kind === 'carta').length} cartas` }))
-  const where = shows === 'saba' || shows === 'esba' ? 'Roda do Ano' : shows === 'propriedade' ? 'Propriedades e práticas' : shows === 'taro' ? 'Tarô' : 'Baralho Cigano'
+  if (shows !== 'taro' && shows !== 'cigano') return null
+  const list = (data.kids.get(`raiz:${shows}`) ?? []).filter((x) => x.kind === 'capitulo').map((x) => ({ n: x, sub: `${subtree(x.id, data.kids).filter((k) => k.kind === 'carta').length} cartas` }))
+  const where = shows === 'taro' ? 'Tarô' : 'Baralho Cigano'
   return (
     <section aria-label={`De ${where}`}>
       <Heading title={where} count={list.length} />

@@ -1,13 +1,15 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import * as Popover from '@radix-ui/react-popover'
-import { ChevronDown, Heart, ImagePlus, LayoutGrid, List, MoreHorizontal, Palette, Plus } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { BookOpen, ChevronDown, Compass, Heart, ImagePlus, LayoutGrid, List, MoreHorizontal, Palette, Plus } from 'lucide-react'
 import { Button, ColorField, Dialog, Segmented } from '@/design-system/components'
 import { MediaError, uploadPhoto } from '@/data/media'
 import type { SpiritNode } from '@/domain/entities'
 import { bookInfo } from '@/domain/spirit-catalog'
-import { nodeText, SPIRIT_COLOR, STUDY_STATE, subtree } from '@/domain/spirit'
+import { celebrationDate, leafOf, nodeRoute, nodeText, SPIRIT_COLOR, STUDY_STATE, subtree } from '@/domain/spirit'
 import { symbolFor } from '@/domain/topic-symbols'
 import { cn } from '@/lib/cn'
+import { dateWithWeekday, todayISO } from '@/lib/format'
 import { CropButton } from '../common/CropButton'
 import { GalleryPicker } from '../common/IconGallery'
 import { ViewTabs } from '../common/PageViews'
@@ -16,7 +18,7 @@ import { Photo } from '../explore/PhotoField'
 import { usePreference } from '../prefs/usePreference'
 import { Pastas } from '../studies/Pastas'
 import type { SpiritActions, SpiritData } from './data'
-import { Scene } from './scenes'
+import { Scene, sceneOf } from './scenes'
 import { AutoText, FavHeart, Glyph, PHOTOS } from './ui'
 
 /**
@@ -28,7 +30,7 @@ export const TREE = new Set(['capitulo', 'pagina', 'ficha', 'pratica'])
 const lookOf = (n: SpiritNode) => n.look as SheetLook
 export const colorOf = (n: SpiritNode) => n.color ?? bookInfo(n.book)?.c1 ?? SPIRIT_COLOR
 const SABA_ICON: Record<string, string> = { Samhain: '🎃', Yule: '🌲', Imbolc: '🕯️', Ostara: '🌷', Beltane: '🔥', Litha: '☀️', Lughnasadh: '🌾', Mabon: '🍂' }
-export const iconOf = (n: SpiritNode) => n.icon || SABA_ICON[(n.builtinKey ?? '').replace('saba:', '')] || (n.kind === 'celebracao' && '🌕') || symbolFor(n.title).replace('🔖', '🪶')
+export const iconOf = (n: SpiritNode) => n.icon || SABA_ICON[(n.builtinKey ?? '').replace(/^.*saba:/, '')] || ((n.kind === 'celebracao' || /:esba:/.test(n.builtinKey ?? '')) && '🌕') || symbolFor(n.title).replace('🔖', '🪶')
 /** A capa da folha: a que ela pôs, a foto que já tinha ou nenhuma (`null`). `undefined` = o desenho na cor da folha. */
 const coverOf = (n: SpiritNode) => (lookOf(n).cover !== undefined ? lookOf(n).cover : (n.image ?? undefined))
 const cardOf = (n: SpiritNode) => lookOf(n).card ?? coverOf(n) ?? undefined
@@ -39,7 +41,7 @@ const EMOJIS = ['🌙', '☀️', '✨', '🔮', '🕯️', '🔥', '💧', '�
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0)
 
 function CoverArt({ v, n, y = 50 }: { v: string | undefined; n: SpiritNode; y?: number }) {
-  const auto = n.kind === 'celebracao' ? <Scene n={n} /> : <i className={`cov-auto is-${hash(n.id) % 4}`} />
+  const auto = n.kind === 'celebracao' || sceneOf(n) ? <Scene n={n} /> : <i className={`cov-auto is-${hash(n.id) % 4}`} />
   const g = v?.match(/^g(\d)$/)
   const s = v?.match(/^s:([a-z-]+)$/)
   return (
@@ -326,6 +328,27 @@ const inBlocks = (n: SpiritNode) => {
   return (id: string) => text.includes(id)
 }
 
+/** Na folha de um Sabá, Esbá ou propriedade: ir para a página de planejar (Roda do Ano ou Propriedades) e para a folha no outro livro. */
+export function OriginLinks({ n, data }: { n: SpiritNode; data: SpiritData }) {
+  const navigate = useNavigate()
+  const origin = typeof n.meta.of === 'string' ? data.byId.get(n.meta.of) : undefined
+  if (!origin) return null
+  const other = n.book.endsWith('-grimorio') ? 'bruxaria-sombras' : 'bruxaria-grimorio'
+  const twin = leafOf(data.nodes, origin, other)
+  return (
+    <nav className="sh-links" aria-label="Outras páginas dele">
+      <button type="button" className="chip" onClick={() => void navigate(nodeRoute(origin) as never)}>
+        <Compass aria-hidden /> {origin.kind === 'celebracao' ? 'Roda do Ano' : 'Propriedades'}
+      </button>
+      {twin && (
+        <button type="button" className="chip" onClick={() => void navigate(nodeRoute(twin) as never)}>
+          <BookOpen aria-hidden /> {other === 'bruxaria-sombras' ? 'Livro das Sombras' : 'Grimório'}
+        </button>
+      )}
+    </nav>
+  )
+}
+
 /** As divisórias (pastas) e as folhas de uma página do livro. */
 export function Inside({ n, data, actions, onOpen, always, children }: { /** o texto da folha: as divisórias vêm antes dele e as folhas depois (29/12) */ children?: ReactNode; n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; /** num capítulo, os botões aparecem mesmo vazio */ always?: boolean }) {
   const pref = usePreference<{ view: string }>('livros-visao', { view: 'galeria' })
@@ -343,7 +366,13 @@ export function Inside({ n, data, actions, onOpen, always, children }: { /** o t
   const colors = FOLDERS[n.book] ?? [colorOf(n)]
   // no capítulo por propriedade, as folhas já estão nos grupos de cima
   const grouped = n.meta.byProperty === true && !show
-  const items = (grouped ? [] : leaves).map((x) => ({ n: x }))
+  const today = todayISO()
+  const items = (grouped ? [] : leaves).map((x) => {
+    const origin = typeof x.meta.of === 'string' ? data.byId.get(x.meta.of) : undefined
+    const [year, next] = origin?.kind === 'celebracao' ? [0, 1].map((i) => celebrationDate(origin, Number(today.slice(0, 4)) + i)) : []
+    const date = year && year >= today ? year : next
+    return { n: x, sub: date ? dateWithWeekday(date) : undefined }
+  })
   return (
     <>
       {folders.length > 0 && !show && (
@@ -353,10 +382,8 @@ export function Inside({ n, data, actions, onOpen, always, children }: { /** o t
             label="Divisórias"
             items={folders.map((f, i) => {
               const inside = (data.kids.get(f.id) ?? []).filter((x) => TREE.has(x.kind))
-              // Sabás e Esbás são os originais da Roda do Ano
-              const wheel = f.meta.shows === 'saba' || f.meta.shows === 'esba' ? data.of('celebracao').filter((x) => (x.meta.group ?? 'saba') === f.meta.shows) : []
-              const count = wheel.length + subtree(f.id, data.kids).filter((x) => TREE.has(x.kind)).length
-              return { key: f.id, label: f.title, color: f.color ?? colors[i % colors.length]!, mark: <Glyph name={iconOf(f)} />, info: count ? `${count} ${count === 1 ? 'folha' : 'folhas'}` : typeof f.meta.shows === 'string' ? 'ver tudo' : 'em branco', papers: [...wheel, ...inside].slice(0, 2).map((x) => x.title), onOpen: () => onOpen(f) }
+              const count = subtree(f.id, data.kids).filter((x) => TREE.has(x.kind)).length
+              return { key: f.id, label: f.title, color: f.color ?? colors[i % colors.length]!, mark: <Glyph name={iconOf(f)} />, info: count ? `${count} ${count === 1 ? 'folha' : 'folhas'}` : typeof f.meta.shows === 'string' ? 'ver tudo' : 'em branco', papers: inside.slice(0, 2).map((x) => x.title), onOpen: () => onOpen(f) }
             })}
           />
         </section>

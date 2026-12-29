@@ -423,3 +423,4 @@
 .sh-field, .sh-mats { padding: 0; min-width: 0; } .sh-field .sp-field { flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: .6rem; } .sh-field .sp-field > :not(.sp-field-k) { flex: 1; min-width: 0; } .sh-field .sp-field > .link-btn { flex: none; align-self: center; } .sh-field .sp-origin { opacity: .75; }
 @media (max-width: 760px) { .sb .pg-prop { grid-template-columns: 9.4rem minmax(0, 1fr); } .sh-field .sp-origin { width: .55rem; height: .55rem; padding: 0; font-size: 0; border-radius: 99px; } }
 main:has(.sb) { background: #fff; }
+.sh-links { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 .2rem; } .sh-links .chip { font-size: .78rem; padding: .2rem .65rem; } .sh-links svg { width: .85rem; height: .85rem; }

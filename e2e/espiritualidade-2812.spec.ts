@@ -250,7 +250,7 @@ test('estudos: status, símbolo, tópico novo e as três vistas', async ({ page 
   await page.getByRole('group', { name: 'Livro' }).getByRole('button', { name: /^Livro das Sombras/ }).click()
   await page.getByRole('button', { name: 'Estudo de Banhos: Pendente' }).click()
   await page.getByRole('button', { name: 'Concluído', exact: true }).click()
-  await expect(page.getByText('32 tópicos · 1 concluído')).toBeVisible()
+  await expect(page.getByText('52 tópicos · 1 concluído')).toBeVisible()
   await page.getByRole('button', { name: 'Trocar o símbolo de Óleos' }).click()
   await page.getByRole('option', { name: 'Usar 🌿' }).click()
   await page.getByRole('button', { name: 'Novo tópico em Trabalhos' }).click()

@@ -74,3 +74,47 @@ test('o menu do livro encolhe para os símbolos e continua encolhido', async ({ 
   await mini.getByRole('button', { name: 'Buscar neste livro' }).click()
   await expect(page.getByRole('searchbox', { name: /^Buscar em Grim/ })).toBeFocused()
 })
+
+test('Sabá, Esbá e propriedade abrem a folha do próprio livro, com a ida e a volta para a Roda do Ano', async ({ page }) => {
+  await page.goto(`${R}/bruxaria/grimorio`)
+  await page.getByRole('list', { name: 'Tópicos de Tempo Sagrado' }).getByRole('button', { name: 'Sabás', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Folhas' }).getByRole('listitem')).toHaveCount(8)
+  await page.getByRole('list', { name: 'Folhas' }).getByRole('button', { name: /Yule/ }).click()
+  await expect(page).toHaveURL(/\/bruxaria\/grimorio\?p=/)
+  const links = page.getByRole('navigation', { name: 'Outras páginas dele' })
+  await links.getByRole('button', { name: 'Livro das Sombras' }).click()
+  await expect(page).toHaveURL(/\/bruxaria\/livro-das-sombras\?p=/)
+  await expect(page.getByRole('article', { name: 'Yule' })).toBeVisible()
+  await links.getByRole('button', { name: 'Roda do Ano' }).click()
+  await expect(page).toHaveURL(/\/rota-do-ano\?p=/)
+  await page.locator('.bnd-links').getByRole('button', { name: 'Grimório' }).click()
+  await expect(page).toHaveURL(/\/bruxaria\/grimorio\?p=/)
+  await expect(page.getByRole('article', { name: 'Yule' })).toBeVisible()
+  await page.goto(`${R}/bruxaria/grimorio`)
+  await page.locator('.sb-toc-go', { hasText: 'Propriedades Mágicas' }).click()
+  await expect(page.getByRole('list', { name: 'Folhas' }).getByRole('listitem')).toHaveCount(16)
+  await page.getByRole('list', { name: 'Folhas' }).getByRole('button', { name: /Coragem/ }).click()
+  await expect(page).toHaveURL(/\/bruxaria\/grimorio\?p=/)
+})
+
+test('quem já usava o app recebe as folhas novas sem perder nem repetir nada', async ({ page }) => {
+  await page.goto(`${R}/bruxaria/livro-das-sombras`)
+  const leaf = async () => (await nodes(page)).filter((x) => (x.meta as { of?: string }).of)
+  await expect.poll(async () => (await leaf()).length).toBe(56)
+  // volta para como estava antes: sem as folhas, com uma celebração na Lixeira e uma folha dela com o mesmo nome
+  await page.evaluate(() => {
+    const k = 'vidari:dev:spirit_nodes'
+    type N = { id: string; title: string; kind: string; parentId: string | null; builtinKey: string | null; meta: { of?: string }; deletedAt?: string | null }
+    const all = JSON.parse(localStorage.getItem(k)!) as N[]
+    const chapter = all.find((n) => n.builtinKey === 'bruxaria-sombras:Rituais grandes/Sabás')!
+    const old = all.filter((n) => !n.meta.of).map((n) => (n.builtinKey === 'saba:Mabon' ? { ...n, deletedAt: new Date().toISOString() } : n))
+    localStorage.setItem(k, JSON.stringify([...old, { ...chapter, id: crypto.randomUUID(), kind: 'pagina', title: 'Yule', builtinKey: null, parentId: chapter.id }]))
+    const pk = 'vidari:dev:preferences'
+    localStorage.setItem(pk, localStorage.getItem(pk)!.replace(/("espiritualidade-estrutura"[^}]*?"version":)4/, '$13'))
+  })
+  await page.reload()
+  await expect.poll(async () => (await leaf()).length).toBe(53)
+  await page.reload()
+  await expect(page.locator('.sb-toc').first()).toBeVisible()
+  expect((await leaf()).length).toBe(53)
+})

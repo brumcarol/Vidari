@@ -9,7 +9,7 @@ import { lightMoon, MOON4, moon4, PHASE4 } from '@/domain/dreams'
 import type { SpiritNode } from '@/domain/entities'
 import { aboutOf, linkedMatches, lookOf, matchesOf, momentOf, newMatch, newMatchGroup, sameName, type Match, type MatchGroup, type Moment } from '@/domain/property'
 import { colorOfWord } from '@/domain/sheet'
-import { AREA_NAME, areaOfBook, nodeRoute, pathOf } from '@/domain/spirit'
+import { AREA_NAME, areaOfBook, leafOf, nodeRoute, pathOf } from '@/domain/spirit'
 import { bookInfo } from '@/domain/spirit-catalog'
 import { MOON_PHASE_NAMES } from '@/lib/moon'
 import { RoutineDialog, type RoutineDraft } from '../routine/RoutineDialog'
@@ -78,7 +78,10 @@ export function PropertySheet({ n, list, area, data, actions, tab: raw, onTab, o
       </dl>
       <div className="bnd-links">
         {(area ? [area] : (['bruxaria', 'pombagira'] as const)).flatMap((a) => [
-          <button key={`${a}g`} type="button" className="chip" onClick={() => void navigate({ to: `/pilares/espiritualidade/${a}/grimorio` } as never)}>
+          <button key={`${a}g`} type="button" className="chip" onClick={() => {
+            const leaf = leafOf(data.nodes, n, `${a}-grimorio`)
+            void navigate((leaf ? nodeRoute(leaf) : { to: `/pilares/espiritualidade/${a}/grimorio` }) as never)
+          }}>
             <BookOpen aria-hidden /> Grimório{area ? '' : ` de ${AREA_NAME[a]}`}
           </button>,
           ...(area
