@@ -1572,3 +1572,8 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Espiritualidade: estoque com prateleiras, tabela e lista; partes do Tarô e do Baralho Cigano; Grimório e Livro das Sombras de cada baralho; lanternas, Lua de hoje, Para comprar que anda para o lado e Roda do Ano com a roda de oito raios.
 - Produtos de beleza: tabela e lista como as do estoque.
 - Correção: no Livro das Sombras dos baralhos, os tipos de tiragem voltaram a aparecer na tiragem.
+
+## 29/12: consertos
+- Casa e todas as páginas com blocos: ao deslizar, o que passa por baixo não aparece mais atrás do título do bloco.
+- Início › Continuar: o poema mostra a capa.
+- Alimentação e Compras: os números de Cardápio e Mercado contam só o que existe (sem itens de listas apagadas ou já fechadas).

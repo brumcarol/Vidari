@@ -1453,3 +1453,6 @@ A coluna do canto tem ordem escolhida (`botoes-canto`, `dock-order.ts`): as posi
 ## D353. Espiritualidade, segunda leva (29/12)
 Estoque próprio com prateleiras, subpáginas do Tarô e do Baralho Cigano, Grimório e Livro das Sombras de cada baralho, lanternas da Conexão da semana, Lua de hoje e “Para comprar” ligado à Wishlist (anda para o lado com o dedo ou o mouse, `useDragScroll`). No estoque só a tábua é de madeira: o fundo é o mesmo dos outros, para dar para ler. A tabela e a lista com desenho e agrupadas valem também em Produtos de beleza. O desenho da Roda do Ano é a roda de oito raios, com um símbolo para cada Sabá.
 No Livro das Sombras de um baralho, `useBook` filtra o que é listado, mas o índice `byId` tem tudo: tipos de tiragem e cartas ligadas moram no Grimório.
+
+## D354. Cabeçalho dos blocos e contagens (29/12)
+O fundo do bloco e o do cabeçalho grudado usam a mesma variável (`--hb-bg`): `background: inherit` falha quando há um elemento sem fundo no meio. Em `useFood`, `toBuy` e `planned` são as únicas fontes dos números de Mercado e Cardápio.
