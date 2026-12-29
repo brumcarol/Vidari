@@ -23,6 +23,7 @@ import { FoodItemPage } from './ItemPage'
 import { RecipePage } from './RecipePage'
 import { makeNow, RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
 import { Dish, RecipeCover, stockLook, StockShape } from './Shapes'
+import { Photo } from '../explore/PhotoField'
 import { witchLook } from './WitchVessels'
 import { Shelf, ShelfItem, ShelfRow } from '../common/Shelf'
 import { CountChips } from '../common/Toolbar'
@@ -1039,6 +1040,9 @@ function MarketCatsDialog({ food, witch, onClose }: { food: Food; /** só as do 
   )
 }
 
+/** O desenho (ou a foto) do produto, pequeno, ao lado do nome na tabela. */
+const StockThumb = ({ it, witch }: { it: FoodItem; witch: boolean }) => <span className="stk-thumb"><Photo src={it.photo} alt="" fallback={(witch ? witchLook(it) : stockLook(it)).pic} /></span>
+
 export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxaria' | 'tudo'; onOpen: (id: string) => void }) {
   const witch = scope === 'bruxaria'
   const [adding, setAdding] = useState(false)
@@ -1058,7 +1062,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
   const restock = rows.filter((i) => restockQty(i) > 0)
   const est = restock.reduce((t, i) => t + (avgUnitPrice(food.moves, i.id) ?? (i.priceEst ?? 0)) * restockQty(i), 0)
   // as prateleiras: o lugar que ela pôs ou, sem lugar, o que combina com o tipo do produto
-  const placeOf = (it: FoodItem) => it.location?.trim() || (['laticinios', 'frios', 'proteinas', 'verduras'].includes(it.marketCat ?? '') ? 'Geladeira' : it.marketCat === 'frutas' ? 'Fruteira' : food.stockCatOf(it)?.group === 'casa' || it.kind === 'produto' ? (food.stockCatOf(it)?.label ?? 'Casa') : 'Despensa')
+  const placeOf = (it: FoodItem) => witch ? (food.stockCatOf(it)?.label ?? 'Outros') : it.location?.trim() || (['laticinios', 'frios', 'proteinas', 'verduras'].includes(it.marketCat ?? '') ? 'Geladeira' : it.marketCat === 'frutas' ? 'Fruteira' : food.stockCatOf(it)?.group === 'casa' || it.kind === 'produto' ? (food.stockCatOf(it)?.label ?? 'Casa') : 'Despensa')
   const byPlace = new Map<string, FoodItem[]>()
   for (const it of rows) {
     const l = placeOf(it)
@@ -1122,7 +1126,12 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
       {view === 'cards' && (
         <>
           <div className="chips-plus">
-          <CountChips label="Onde está" value={where} onChange={setWhere} options={[{ value: '', label: 'Tudo', n: rows.length }, { value: '!', label: 'Acabando', n: low.length }, ...shelves.map(([l, x]) => ({ value: l, label: l, n: x.length }))]} />
+          <CountChips label="Onde está" value={where} onChange={setWhere} options={[{ value: '', label: 'Tudo', n: rows.length }, { value: '!', label: 'Acabando', n: low.length }, ...shelves.map(([l, x]) => ({ value: l, label: l, n: x.length })), ...(witch ? food.marketCats.filter((c) => c.group === 'bruxaria' && !byPlace.has(c.label)).map((c) => ({ value: c.label, label: c.label, n: 0 })) : [])]} />
+            {witch && (
+              <button type="button" className="chip" onClick={() => setCats(true)}>
+                <Plus aria-hidden /> Categoria
+              </button>
+            )}
             <button type="button" className="chip chip-ico" aria-label="Editar categorias" title="Editar categorias" onClick={() => setCats(true)}>
               <Settings2 aria-hidden />
             </button>
@@ -1138,6 +1147,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
               </Shelf>
             ))}
           </div>
+          {witch && rows.length > 0 && !shown.length && where && where !== '!' && <p className="fd-empty">Nada em {where} ainda. Toque em + Produto para guardar aqui.</p>}
           {!rows.length && <p className="fd-empty">{witch ? 'Nada no estoque ainda. Toque em + Produto para guardar ervas, incensos, velas e cristais.' : 'Nenhum produto no estoque ainda. Toque em + Produto.'}</p>}
         </>
       )}
@@ -1157,7 +1167,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
       {view === 'list' && !rows.length && <p className="fd-empty">Nenhum produto no estoque ainda. Toque em + Produto.</p>}
       {cats && <MarketCatsDialog food={food} witch={witch} onClose={() => setCats(false)} />}
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
-      {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}
+      {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} icon={(it) => <StockThumb it={it} witch={witch} />} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}
       <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={witch ? { kind: 'produto', marketCat: food.marketCats.find((c) => c.label === where)?.id ?? food.marketCats.find((c) => c.group === 'bruxaria')!.id } : { kind: 'ingrediente', ...(where && where !== '!' ? { location: where } : {}) }} />
     </>
   )

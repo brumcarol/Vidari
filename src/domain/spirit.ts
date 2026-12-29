@@ -3,7 +3,7 @@ import { Seasons } from 'astronomy-engine'
 import type { RoutineBlock, SpiritBook, SpiritField, SpiritKind, SpiritNode, SpiritRecord, SpiritStudy } from './entities'
 import { brtISO, nextPhaseAt } from '@/lib/moon'
 import { blocksToPlain, stableId } from './studies'
-import { ARCANOS_MAIORES, bookInfo, BOOKS, DECK_BOOKS, CAMPOS_CARTA, CAMPOS_CELEBRACAO, CAMPOS_CIGANO, CAMPOS_PROPRIEDADE, CIGANO, ESBA_KEYS, ESBAS, GRIMORIO_BRUXARIA, GRIMORIO_POMBAGIRA, makeFields, MODELOS_GRIMORIO, MODELOS_SOMBRAS, NAIPES, PROPRIEDADES, SABAS, SOMBRAS_BRUXARIA, SOMBRAS_POMBAGIRA, TIPOS, VALORES, type SeedChapter } from './spirit-catalog'
+import { ARCANOS_MAIORES, bookInfo, BOOKS, DECK_BOOKS, DECK_GRIMOIRES, CAMPOS_CARTA, CAMPOS_CELEBRACAO, CAMPOS_CIGANO, CAMPOS_PROPRIEDADE, CIGANO, ESBA_KEYS, ESBAS, GRIMORIO_BRUXARIA, GRIMORIO_POMBAGIRA, makeFields, MODELOS_GRIMORIO, MODELOS_SOMBRAS, NAIPES, PROPRIEDADES, SABAS, SOMBRAS_BRUXARIA, SOMBRAS_POMBAGIRA, TIPOS, VALORES, type SeedChapter } from './spirit-catalog'
 
 export const SPIRIT_COLOR = '#9b3f96'
 export const SPIRIT_ROOT = '/pilares/espiritualidade'
@@ -30,11 +30,13 @@ export const areaOfBook = (b: SpiritBook): string | null => bookInfo(b)?.area ??
 export const bookLabel = (b: SpiritBook) => bookInfo(b)?.name ?? { taro: 'Tarô', cigano: 'Baralho Cigano', ano: 'Roda do Ano', catalogo: 'Propriedades e práticas' }[b as 'taro']
 const PATH: Partial<Record<SpiritBook, string>> = { taro: `${SPIRIT_ROOT}/taro`, cigano: `${SPIRIT_ROOT}/baralho-cigano`, ano: `${SPIRIT_ROOT}/rota-do-ano`, catalogo: `${SPIRIT_ROOT}/propriedades` }
 /** O endereço de uma página ou ficha (sempre o registro original). */
-export const nodeRoute = (n: Pick<SpiritNode, 'id' | 'book' | 'kind'> & { meta?: SpiritNode['meta'] }) => ({ to: (inDeckBook(n) ? DECK_BOOKS[n.book as 'taro'].path : bookInfo(n.book)?.path) ?? PATH[n.book]!, search: n.kind === 'livro' ? {} : { p: n.id } })
+export const nodeRoute = (n: Pick<SpiritNode, 'id' | 'book' | 'kind'> & { meta?: SpiritNode['meta'] }) => ({ to: (inDeckBook(n) ? DECK_BOOKS[n.book as 'taro'].path : n.meta?.grimorio === true ? DECK_GRIMOIRES[n.book as 'taro'].path : bookInfo(n.book)?.path) ?? PATH[n.book]!, search: n.kind === 'livro' ? {} : { p: n.id } })
 /** Mora no Livro das Sombras do Tarô ou do Baralho (e não entre as cartas): a capa, as folhas soltas e o que nasceu lá. */
 export function inDeckBook(n: Pick<SpiritNode, 'book' | 'kind'> & { meta?: SpiritNode['meta'] }) {
-  return (n.book === 'taro' || n.book === 'cigano') && (n.kind === 'livro' || n.kind === 'pagina' || n.kind === 'ficha' || n.kind === 'pratica' || (n.kind === 'capitulo' && n.meta?.sombras === true))
+  return (n.book === 'taro' || n.book === 'cigano') && n.meta?.grimorio !== true && (n.kind === 'livro' || n.kind === 'pagina' || n.kind === 'ficha' || n.kind === 'pratica' || (n.kind === 'capitulo' && n.meta?.sombras === true))
 }
+/** Um grupo de cartas de verdade (Copas, Arcanos Maiores…), e não um capítulo dos livros do baralho. */
+export const isDeckGroup = (n: SpiritNode) => n.kind === 'capitulo' && !inDeckBook(n) && n.meta.grimorio !== true
 /** O endereço de um registro com data: abre a ficha dele, ou a página de Sonhos, Tarô ou Baralho. */
 export function recordRoute(r: SpiritRecord, byId: Map<string, SpiritNode>) {
   const n = r.nodeId ? byId.get(r.nodeId) : undefined
@@ -224,12 +226,18 @@ export function spiritSeed(owner: string): NodeRow[] {
   return out
 }
 
-/** Versão 5 (29/12): a capa e o capítulo das tiragens dos Livros das Sombras do Tarô e do Baralho. */
+/** Versão 5 (29/12): as capas dos Grimórios e dos Livros das Sombras do Tarô e do Baralho, com os capítulos que não são de cartas. */
 export const deckBooks = (owner: string): NodeRow[] =>
-  Object.values(DECK_BOOKS).flatMap(({ book, name, icon }) =>
-    ([['capa', { kind: 'livro', title: name, icon }], ['tiragens', { kind: 'capitulo', title: 'Tiragens', icon: '🔮', meta: { sombras: true, tiragens: true } }]] as const).map(([k, p]) => {
-      const key = `${book}:sombras:${k}`
-      return { ...newNode({ book, position: -1, ...p }), id: stableId(`espirito|${owner}|${key}`), builtinKey: key } as NodeRow
+  (['taro', 'cigano'] as const).flatMap((book) =>
+    ([
+      ['sombras:capa', -1, { kind: 'livro', title: DECK_BOOKS[book].name, icon: DECK_BOOKS[book].icon }],
+      ['sombras:tiragens', -1, { kind: 'capitulo', title: 'Tiragens', icon: '🔮', meta: { sombras: true, tiragens: true } }],
+      ['grimorio:capa', -1, { kind: 'livro', title: DECK_GRIMOIRES[book].name, icon: DECK_GRIMOIRES[book].icon, meta: { grimorio: true } }],
+      ['grimorio:metodos', 500, { kind: 'capitulo', title: 'Tipos de tiragem', icon: '🎴', meta: { grimorio: true, metodos: true } }],
+      ['grimorio:significados', 501, { kind: 'capitulo', title: 'Significados', icon: '👁️', meta: { grimorio: true, significados: true } }],
+    ] as const).map(([k, position, p]) => {
+      const key = `${book}:${k}`
+      return { ...newNode({ book, position, ...p }), id: stableId(`espirito|${owner}|${key}`), builtinKey: key } as NodeRow
     }),
   )
 

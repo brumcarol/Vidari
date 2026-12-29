@@ -1,7 +1,7 @@
 import { ColResize } from '../common/NotionTable'
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowDownAZ, ArrowLeft, ArrowRight, ExternalLink, Filter, GripVertical, LayoutGrid, ListTree, MoreHorizontal, Paperclip, Plus, SquareKanban, Table2, Trash2, X, Pencil } from 'lucide-react'
+import { ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUpRight, ExternalLink, Filter, GripVertical, LayoutGrid, Link2, ListTree, MoreHorizontal, Paperclip, Plus, SquareKanban, Table2, Trash2, X, Pencil } from 'lucide-react'
 import { CapLinksContext } from './capLinks'
 import { CapPage } from './CapPage'
 import { NOTE_COL_TYPES, type NoteBlock, type NoteColType, type NoteOpt } from '@/domain/entities'
@@ -424,6 +424,39 @@ export function ValueField({ type, value, options, label, onChange, onOptions }:
           <ExternalLink />
         </a>
       )}
+      {type === 'texto' && value.trim() && onOptions && <CellPage value={value.trim()} options={options} label={label} onOptions={onOptions} />}
+    </span>
+  )
+}
+
+/** Guarda a página de uma célula: fica junto das opções da coluna, pelo que está escrito nela. */
+const linkOpt = (options: NoteOpt[], l: string, to: string | undefined): NoteOpt[] => {
+  const i = options.findIndex((o) => o.l.toLowerCase() === l.toLowerCase())
+  return i < 0 ? [...options, { l: l.slice(0, 80), c: tagColor(l), to }] : options.map((o, j) => (j === i ? { ...o, to } : o))
+}
+/** Nos livros de Espiritualidade, uma célula de texto também abre a página dela (29/12): a seta abre, a corrente liga. */
+function CellPage({ value, options, label, onOptions }: { value: string; options: NoteOpt[]; label: string; onOptions: (next: NoteOpt[]) => void }) {
+  const links = useContext(CapLinksContext)
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLSpanElement>(null)
+  if (!links || value.length > 80) return null
+  const to = options.find((o) => o.l.toLowerCase() === value.toLowerCase())?.to
+  const page = links.resolve(value, undefined, to)
+  return (
+    <span ref={ref} className={cn('ntb-cellpage', page && 'has-page')}>
+      {page && (
+        <button type="button" className="ntb-icon" aria-label={`Abrir ${page.title}`} title={`Abrir ${page.title}`} onClick={() => links.open(page.id)}>
+          <ArrowUpRight />
+        </button>
+      )}
+      <button type="button" className="ntb-icon is-link" aria-label={`${label}: ligar ${value} a uma página`} title="Ligar a uma página" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Link2 />
+      </button>
+      {open && (
+        <Floating anchor={ref} onClose={() => setOpen(false)} label={`Página de ${value}`} wide>
+          <CapPage label={value} to={to} onChange={(x) => onOptions(linkOpt(options, value, x))} />
+        </Floating>
+      )}
     </span>
   )
 }
@@ -493,6 +526,9 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
   // nos livros de Espiritualidade, a cápsula com página abre a página (29/12)
   const links = useContext(CapLinksContext)
   const linked = links ? caps.flatMap((l) => ((p) => (p ? [{ l, ...p }] : []))(links.resolve(l, label, options.find((o) => o.l.toLowerCase() === l.toLowerCase())?.to))) : []
+  // na própria janelinha da célula: a página da cápsula escolhida
+  const [link, setLink] = useState('')
+  const linkOf = caps.find((l) => l === link) ?? caps[0]
   const [dragOpt, setDragOpt] = useState<number | null>(null)
   const moveOpt = (from: number, to: number) => {
     if (from === to || to < 0 || to >= options.length) return
@@ -640,6 +676,20 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
                 )}
                 {!found.length && !q.trim() && <p className="ntb-none">{onOptions ? 'Escreva para criar a primeira opção.' : 'Nada para escolher ainda.'}</p>}
               </div>
+              {links && onOptions && linkOf && (
+                <div className="ntb-cellcap">
+                  {caps.length > 1 && (
+                    <div className="ntb-cellcaps" role="group" aria-label="Qual cápsula ligar">
+                      {caps.map((l) => (
+                        <button key={l} type="button" className="ntb-cap" aria-pressed={l === linkOf} style={{ '--t': colorOf(l) } as React.CSSProperties} onClick={() => setLink(l)}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <CapPage key={linkOf} name={linkOf} label={linkOf} group={label} to={options.find((o) => o.l.toLowerCase() === linkOf.toLowerCase())?.to} onChange={(to) => onOptions(linkOpt(options, linkOf, to))} />
+                </div>
+              )}
               {value.trim() && (
                 <button type="button" className="ntb-opt-clear" onClick={() => pick('')}>
                   <X aria-hidden /> Deixar vazio

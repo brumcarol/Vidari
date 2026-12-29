@@ -7,8 +7,8 @@ import '@fontsource/cormorant-garamond/600.css'
 import { Button, ColorField, Dialog, Segmented, TextArea, TextField } from '@/design-system/components'
 import { isGalleryIcon } from '@/data/iconGallery'
 import type { SpiritBook, SpiritNode, SpiritRecord } from '@/domain/entities'
-import { bookInfo, DECK_BOOKS, type BookInfo, type DeckBookInfo } from '@/domain/spirit-catalog'
-import { AREA_NAME, inDeckBook, KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
+import { bookInfo, DECK_BOOKS, DECK_GRIMOIRES, type BookInfo, type DeckBookInfo } from '@/domain/spirit-catalog'
+import { AREA_NAME, inDeckBook, isDeckGroup, KIND_LABEL, nodeRoute, nodeText, pathOf, snippet, SPIRIT_COLOR, SPIRIT_ROOT, subtree } from '@/domain/spirit'
 import { cn } from '@/lib/cn'
 import { matchesQuery } from '@/lib/search'
 import { CropButton } from '../common/CropButton'
@@ -18,6 +18,7 @@ import { usePreference } from '../prefs/usePreference'
 import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
 import { BookCover, bookVars, lookOf, type Look } from './BookCover'
 import { colorOf, iconOf, Inside, LeafCards, LeafList, SheetHead, TREE } from './BookSheet'
+import { Meanings } from './CardSheet'
 import { SheetProps } from './SheetProps'
 import { FieldsSetup, NodeDialog, NodeView, SheetText } from './NodeView'
 import { newReading, ReadingLeaves, ReadingSheet, readingsOf } from './ReadingSheet'
@@ -32,14 +33,29 @@ export const PombagiraShadows = () => <BookPage book="pombagira-sombras" />
 
 export const TarotShadows = () => <BookPage book="taro" />
 export const GypsyShadows = () => <BookPage book="cigano" />
+export const TarotGrimoire = () => <BookPage book="taro" grimoire />
+export const GypsyGrimoire = () => <BookPage book="cigano" grimoire />
 
 type AnyBook = BookInfo | DeckBookInfo
-/** Os Livros das Sombras dos baralhos usam a mesma página: só entra o que é do livro, e não as cartas (29/12). */
-function useBook(book: SpiritBook) {
+/** Os livros dos baralhos usam a mesma página (29/12): no das Sombras só o que é dele; no Grimório, as cartas e as tiragens de sempre. */
+function useBook(book: SpiritBook, grimoire: boolean) {
   const all = useSpirit()
-  const data = useMemo(() => (book === 'taro' || book === 'cigano' ? { ...all, nodes: all.nodes.filter((n) => n.book !== book || inDeckBook(n)), kids: new Map(all.kids).set(`raiz:${book}`, (all.kids.get(`raiz:${book}`) ?? []).filter(inDeckBook)) } : all), [all, book])
+  const cards = book === 'taro' || book === 'cigano'
+  const data = useMemo(() => {
+    if (!cards) return all
+    const mine = (n: SpiritNode) => inDeckBook(n) !== grimoire
+    // os tipos de tiragem ficam soltos no baralho: no Grimório, entram no capítulo deles
+    const home = grimoire ? all.byKey.get(`${book}:grimorio:metodos`) : undefined
+    const place = (n: SpiritNode) => (home && n.book === book && n.kind === 'metodo' && !n.parentId ? { ...n, parentId: home.id } : n)
+    const nodes = all.nodes.filter((n) => n.book !== book || mine(n)).map(place)
+    const root = (all.kids.get(`raiz:${book}`) ?? []).filter(mine)
+    const kids = new Map(all.kids).set(`raiz:${book}`, home ? root.filter((n) => n.kind !== 'metodo') : root)
+    if (home) kids.set(home.id, [...root.filter((n) => n.kind === 'metodo').map(place), ...(all.kids.get(home.id) ?? [])])
+    const of: SpiritData['of'] = (...a) => all.of(...a).filter((n) => n.book !== book || mine(n)).map(place)
+    return { ...all, of, nodes, kids, byId: new Map(nodes.map((n) => [n.id, n])) }
+  }, [all, book, cards, grimoire])
   const base = useSpiritActions(data)
-  const actions: SpiritActions = book === 'taro' || book === 'cigano' ? { ...base, addInside: (p, b, k, t, more = {}) => base.addInside(p, b, k, t, { ...more, meta: { ...more.meta, sombras: true } }) } : base
+  const actions: SpiritActions = cards ? { ...base, addInside: (p, b, k, t, more = {}) => base.addInside(p, b, k, t, { ...more, meta: { ...more.meta, [grimoire ? 'grimorio' : 'sombras']: true } }) } : base
   return { data, actions }
 }
 
@@ -49,10 +65,12 @@ const SECTIONS: { id: Section; label: string; icon: typeof Heart }[] = [
   { id: 'configuracoes', label: 'Configurações', icon: Settings },
 ]
 
-function BookPage({ book }: { book: SpiritBook }) {
-  const deck = book === 'taro' || book === 'cigano' ? book : null
-  const info: AnyBook = deck ? DECK_BOOKS[deck] : bookInfo(book)!
-  const { data, actions } = useBook(book)
+function BookPage({ book, grimoire = false }: { book: SpiritBook; /** o Grimório do baralho, e não o Livro das Sombras */ grimoire?: boolean }) {
+  const cards = book === 'taro' || book === 'cigano' ? book : null
+  // só o Livro das Sombras do baralho tem as tiragens dela
+  const deck = grimoire ? null : cards
+  const info: AnyBook = cards ? (grimoire ? DECK_GRIMOIRES : DECK_BOOKS)[cards] : bookInfo(book)!
+  const { data, actions } = useBook(book, grimoire)
   const [search, go] = useSpiritSearch()
   const navigate = useNavigate()
   const [menu, setMenu] = useState(false)
@@ -62,7 +80,7 @@ function BookPage({ book }: { book: SpiritBook }) {
   const [q, setQ] = useState('')
   const cover = data.of('livro', book)[0]
   const area = AREA_NAME[info.area]!
-  const home = `${SPIRIT_ROOT}/${deck === 'cigano' ? 'baralho-cigano' : info.area}`
+  const home = `${SPIRIT_ROOT}/${cards === 'cigano' ? 'baralho-cigano' : info.area}`
   const reading = deck && search.r ? data.records.find((r) => r.id === search.r && r.kind === 'tiragem') : undefined
   const openReading = (id: string) => (setMenu(false), setQ(''), go({ r: id }), window.scrollTo({ top: 0 }))
   const addReading = () => deck && openReading(actions.addRecord(newReading(deck)))
@@ -72,7 +90,7 @@ function BookPage({ book }: { book: SpiritBook }) {
     setMenu(false)
     setQ('')
     if (n.kind === 'livro' && n.book === book) return go({})
-    if (n.book === book && (!deck || inDeckBook(n))) return (go({ p: n.id }), window.scrollTo({ top: 0 }))
+    if (n.book === book && (!cards || inDeckBook(n) !== grimoire)) return (go({ p: n.id }), window.scrollTo({ top: 0 }))
     void navigate(nodeRoute(n) as never)
   }
   const section = (v?: string) => (setMenu(false), setQ(''), go(v ? { v } : {}))
@@ -174,7 +192,7 @@ function BookPage({ book }: { book: SpiritBook }) {
                 </span>
               ))}
             </nav>
-            {cur.kind === 'capitulo' ? <CapLinksFor data={data} book={book} id={cur.id} onOpen={open}><Chapter key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => section()} readings={deck && cur.meta.tiragens === true ? <ReadingLeaves label="Tiragens" recs={readingsOf(data, deck)} data={data} onOpen={openReading} onNew={addReading} /> : null} /></CapLinksFor> : <NodeView sheet key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => (cur.parentId && data.byId.has(cur.parentId) ? go({ p: cur.parentId }) : section())} recordId={search.r} onRecord={(r) => go({ p: cur.id, ...(r ? { r } : {}) }, true)} />}
+            {cur.kind === 'capitulo' ? <CapLinksFor data={data} book={book} id={cur.id} onOpen={open}><Chapter key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => section()} readings={deck && cur.meta.tiragens === true ? <ReadingLeaves label="Tiragens" recs={readingsOf(data, deck)} data={data} onOpen={openReading} onNew={addReading} /> : cards && cur.meta.significados === true ? <Meanings deck={cards} /> : null} /></CapLinksFor> : <NodeView sheet key={cur.id} n={cur} data={data} actions={actions} onOpen={open} onGone={() => (cur.parentId && data.byId.has(cur.parentId) ? go({ p: cur.parentId }) : section())} recordId={search.r} onRecord={(r) => go({ p: cur.id, ...(r ? { r } : {}) }, true)} />}
             <Turn n={cur} book={book} data={data} onOpen={open} />
           </>
         ) : search.p ? (
@@ -560,7 +578,7 @@ function ByProperty({ n, kids, props, data, onOpen, onAdd }: { n: SpiritNode; ki
 function Mirror({ n, data, onOpen }: { n: SpiritNode; data: SpiritData; onOpen: (n: SpiritNode) => void }) {
   const shows = n.meta.shows
   if (shows !== 'taro' && shows !== 'cigano') return null
-  const list = (data.kids.get(`raiz:${shows}`) ?? []).filter((x) => x.kind === 'capitulo').map((x) => ({ n: x, sub: `${subtree(x.id, data.kids).filter((k) => k.kind === 'carta').length} cartas` }))
+  const list = (data.kids.get(`raiz:${shows}`) ?? []).filter(isDeckGroup).map((x) => ({ n: x, sub: `${subtree(x.id, data.kids).filter((k) => k.kind === 'carta').length} cartas` }))
   const where = shows === 'taro' ? 'Tarô' : 'Baralho Cigano'
   return (
     <section aria-label={`De ${where}`}>

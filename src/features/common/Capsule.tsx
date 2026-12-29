@@ -119,7 +119,8 @@ export function ColorDots({ label, value, onPick, colors = NAMED, auto, autoLabe
       {colors.map(([hex, name]) => (
         <button key={hex} type="button" role="radio" aria-checked={v === hex.toLowerCase()} className="cap-dot" style={{ background: hex }} title={name} aria-label={`Cor ${name}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(hex)} />
       ))}
-      <label className={`cap-dot is-any${v && !known ? ' is-on' : ''}`} title="Escolher outra cor" style={v && !known ? { background: v } : undefined}>
+      {v && !known && <span role="radio" aria-checked className="cap-dot" style={{ background: v }} title="A sua cor" aria-label="A sua cor" />}
+      <label className="cap-dot is-any" title="Escolher outra cor">
         <input type="color" value={v && /^#[0-9a-f]{6}$/.test(v) ? v : '#b04a82'} onChange={(e) => onPick(e.target.value)} aria-label={`${label}: outra cor`} />
       </label>
     </div>

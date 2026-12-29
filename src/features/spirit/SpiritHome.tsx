@@ -1,12 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { Flame, Moon } from 'lucide-react'
+import { CalendarHeart, Flame, Moon } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Card } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { MoonPhaseIcon } from '@/design-system/icons/ornaments'
 import { useCollection, useInsert } from '@/data/hooks'
-import { cardArt } from '@/domain/cards'
 import { dreamColor, drawingOf } from '@/domain/dreams'
 import type { SpiritNode } from '@/domain/entities'
 import { isPractice, type SpiritArea } from '@/domain/practices'
@@ -15,17 +14,18 @@ import { BOOKS } from '@/domain/spirit-catalog'
 import { useCalendarData } from '@/domain/calendar-hooks'
 import { calendarItemsOn } from '@/domain/calendar'
 import { addDaysISO, dateFriendly, dateWithWeekday, formatTime, todayISO, toISODateInTZ } from '@/lib/format'
-import { moonInfo, moonSign, upcomingPhases } from '@/lib/moon'
+import { upcomingPhases } from '@/lib/moon'
 import { PageHeader } from '../common/PageHeader'
 import { SubpageHub } from '../common/SubpageHub'
 import { AreaRoutine } from '../dashboard/widgets/RoutineWidget'
-import { MoonDialog } from '../moon/MoonDialog'
 import { Photo } from '../explore/PhotoField'
 import { usePeek } from '../item/peek'
 import { MiniShelf } from '../books/MiniShelf'
 import { BookCover } from './BookCover'
-import { CardImg } from './CardImg'
-import { WeekCandles } from './ConnectionCards'
+import { CardPic } from './CardPic'
+import { MoonToday, WeekLanterns } from './HomeBlocks'
+import { LeafCards } from './BookSheet'
+import { Scene } from './scenes'
 import { useSpirit, type SpiritData } from './data'
 import { DreamArt } from './DreamArt'
 import { useSpiritItems } from './library'
@@ -141,28 +141,6 @@ function Body({ area, data }: { area?: SpiritArea; data: SpiritData }) {
 
 /* ---------- Os blocos ---------- */
 
-function MoonToday() {
-  const [open, setOpen] = useState(false)
-  const now = new Date()
-  const moon = moonInfo(now)
-  const sign = moonSign(now)
-  return (
-    <Card icon="moon" label="Lua de hoje" title="Lua de hoje">
-      <button type="button" className="spirit-moon" onClick={() => setOpen(true)} aria-label={`${moon.name}: abrir o painel da Lua`}>
-        <MoonPhaseIcon phase={moon.phase} className="spirit-moon-icon" aria-hidden />
-        <span className="flex min-w-0 flex-col gap-1 text-left">
-          <b>{moon.name}</b>
-          <span className="text-xs text-muted">
-            {moon.waxing ? 'crescendo' : 'diminuindo'} · Lua em {sign.name} {sign.symbol}
-          </span>
-          <span className="text-xs">{moon.description}</span>
-        </span>
-      </button>
-      <MoonDialog open={open} onOpenChange={setOpen} date={now} />
-    </Card>
-  )
-}
-
 /** Os livros de espiritualidade terminados neste ano, em pé na estante. */
 function YearShelf({ books: ids, to, wide }: { wide?: boolean; books: string[]; to: string }) {
   const year = todayISO().slice(0, 4)
@@ -193,14 +171,15 @@ function WeekConnection({ data }: { data: SpiritData }) {
   const { has, week, n } = useConnectionWeek(data)
   const light = () => {
     insert.mutate({ type: 'Momento de conexão', title: null, notes: null, date: today, time: formatTime(new Date()), durationMinutes: null, extraNotes: null })
-    toast({ message: 'A vela acendeu. O momento ficou na linha do tempo.' })
+    toast({ message: 'A lanterna de hoje acendeu. O momento ficou na linha do tempo.' })
   }
   return (
     <Card icon="flame" label="Conexão da semana" title={<>Conexão da semana <span className="card-count">{plural(n, 'dia', 'dias')}</span></>} action={{ label: 'Ver tudo', to: pageByKey('conexao-espiritual')!.path }}>
-      <WeekCandles week={week} has={has} />
-      <Button size="sm" className="mt-3" onClick={light}>
-        <Flame aria-hidden /> Registrar conexão
-      </Button>
+      <WeekLanterns week={week} has={has}>
+        <Button size="sm" onClick={light}>
+          <Flame aria-hidden /> Registrar conexão
+        </Button>
+      </WeekLanterns>
     </Card>
   )
 }
@@ -241,24 +220,28 @@ function Studying({ area, data }: { area?: SpiritArea; data: SpiritData }) {
 }
 
 /** A carta que ela está estudando ou, se não houver, uma das que faltam, diferente a cada dia. */
-function CardToStudy({ data }: { data: SpiritData }) {
-  const navigate = useNavigate()
-  const cards = data.cards('taro').filter((c) => c.image || cardArt(c))
+export function cardToStudy(data: SpiritData, deck: 'taro' | 'cigano') {
+  const cards = data.cards(deck)
   const doing = cards.filter((c) => c.study === 'em_andamento')
   const from = doing.length ? doing : cards.filter((c) => c.study !== 'estudado')
-  const c = from[Math.floor(Date.parse(todayISO()) / 86_400_000) % (from.length || 1)]
-  if (!c) return null
+  return from[Math.floor(Date.parse(todayISO()) / 86_400_000) % (from.length || 1)]
+}
+
+/** Uma de Tarô e uma de Baralho Cigano, do tamanho do bloco (29/12). */
+function CardToStudy({ data }: { data: SpiritData }) {
+  const navigate = useNavigate()
+  const two = ([['taro', 'Tarô'], ['cigano', 'Baralho Cigano']] as const).flatMap(([deck, name]) => ((c) => (c ? [{ c, name }] : []))(cardToStudy(data, deck)))
+  if (!two.length) return null
   return (
-    <Card icon="wand-sparkles" label="Carta para estudar" title="Carta para estudar">
-      <div className="sp-card1">
-        <CardImg n={c} />
-        <span>
-          <b>{c.title}</b>
-          {c.summary && <small>{c.summary}</small>}
-          <Button size="sm" variant="secondary" onClick={() => void navigate(nodeRoute(c) as never)}>
-            Abrir a folha
-          </Button>
-        </span>
+    <Card icon="wand-sparkles" label="Cartas para estudar" title="Cartas para estudar">
+      <div className="sp-card2">
+        {two.map(({ c, name }) => (
+          <button key={c.id} type="button" aria-label={`${name}: abrir ${c.title}`} onClick={() => void navigate(nodeRoute(c) as never)}>
+            <span><CardPic n={c} /></span>
+            <small>{name}</small>
+            <b>{c.title}</b>
+          </button>
+        ))}
       </div>
     </Card>
   )
@@ -282,25 +265,32 @@ function LastDream({ data }: { data: SpiritData }) {
   )
 }
 
+const PHASE_AT: Record<string, number> = { 'Lua nova': 0, 'Quarto crescente': 0.25, 'Lua cheia': 0.5, 'Quarto minguante': 0.75 }
+const leftDays = (from: string, to: string) => ((n) => (n <= 0 ? 'hoje' : n === 1 ? 'amanhã' : `${n} dias`))(Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000))
+
 function Dates({ data }: { data: SpiritData }) {
   const today = todayISO()
   const events = useCollection('events').data ?? EMPTY
   const limit = addDaysISO(today, 45)
   const y = Number(today.slice(0, 4))
   const list = [
-    ...upcomingPhases(new Date()).map((p) => ({ key: `lua-${p.name}`, date: toISODateInTZ(p.at), title: p.name, sub: `às ${formatTime(p.at)}` })),
-    ...[y, y + 1].flatMap((k) => celebrationsOf(data.nodes, k)).filter((c) => c.date && c.date >= today && c.date <= limit).map((c) => ({ key: `${c.node.id}-${c.date}`, date: c.date!, title: c.node.title, sub: celebMeta(c.node).group === 'esba' ? 'Esbá' : 'Sabá' })),
-    ...events.filter((e) => !e.deletedAt && e.pillar === 'espiritualidade' && e.date >= today && e.date <= limit).map((e) => ({ key: e.id, date: e.date, title: e.title, sub: e.startTime ? `às ${e.startTime}` : 'dia todo' })),
+    ...upcomingPhases(new Date()).map((p) => ({ key: `lua-${p.name}`, date: toISODateInTZ(p.at), title: p.name, sub: `às ${formatTime(p.at)}`, pic: <MoonPhaseIcon phase={PHASE_AT[p.name] ?? 0} /> })),
+    ...[y, y + 1].flatMap((k) => celebrationsOf(data.nodes, k)).filter((c) => c.date && c.date >= today && c.date <= limit).map((c) => ({ key: `${c.node.id}-${c.date}`, date: c.date!, title: c.node.title, sub: celebMeta(c.node).group === 'esba' ? 'Esbá' : 'Sabá', pic: <Scene n={c.node} /> })),
+    ...events.filter((e) => !e.deletedAt && e.pillar === 'espiritualidade' && e.date >= today && e.date <= limit).map((e) => ({ key: e.id, date: e.date, title: e.title, sub: e.startTime ? `às ${e.startTime}` : 'dia todo', pic: <CalendarHeart /> })),
   ].sort((a, b) => a.date.localeCompare(b.date))
   return (
     <Card icon="calendar-days" label="Próximas datas" title="Próximas datas" action={{ label: 'Ver tudo', to: pageByKey('calendario-espiritual')!.path }}>
-      <ul className="sp-lines">
-        {list.slice(0, 6).map((d) => (
+      <ul className="sp-dates1">
+        {list.slice(0, 5).map((d) => (
           <li key={d.key}>
-            <span>{d.title}</span>
-            <small>
-              {dateWithWeekday(d.date)} · {d.sub}
-            </small>
+            <i aria-hidden>{d.pic}</i>
+            <span>
+              <b>{d.title}</b>
+              <small>
+                {dateWithWeekday(d.date)} · {d.sub}
+              </small>
+            </span>
+            <em>{leftDays(today, d.date)}</em>
           </li>
         ))}
       </ul>
@@ -313,20 +303,11 @@ function LastPages({ area, data }: { area?: SpiritArea; data: SpiritData }) {
   const list = data.nodes
     .filter((n) => BOOKS.some((b) => b.book === n.book && (!area || b.area === area)) && n.kind !== 'livro' && n.kind !== 'modelo' && Date.parse(n.updatedAt) - Date.parse(n.createdAt) > 1000)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 6)
+    .slice(0, 4)
   return (
-    <Card icon="feather" label="Últimas páginas escritas" title="Últimas páginas escritas">
+    <Card className="is-leaves" icon="feather" label="Últimas páginas escritas" title="Últimas páginas escritas">
       {list.length ? (
-        <ul className="sp-lines">
-          {list.map((n) => (
-            <li key={n.id}>
-              <button type="button" onClick={() => void navigate(nodeRoute(n) as never)}>
-                <span>{n.title}</span>
-                <small>{BOOKS.find((b) => b.book === n.book)?.short}{area ? '' : ` · ${AREA_NAME[areaOfBook(n.book) ?? '']}`}</small>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <LeafCards label="Últimas páginas" onOpen={(n) => void navigate(nodeRoute(n) as never)} items={list.map((n) => ({ n, sub: `${BOOKS.find((b) => b.book === n.book)?.short}${area ? '' : ` · ${AREA_NAME[areaOfBook(n.book) ?? '']}`}` }))} />
       ) : (
         <p className="m-0 text-sm text-muted">
           <Moon className="mr-1 inline h-4 w-4" aria-hidden />O que você escrever nos livros aparece aqui.

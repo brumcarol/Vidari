@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, ShoppingBag } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, Card } from '@/design-system/components'
 import { useCollection } from '@/data/hooks'
@@ -7,6 +7,7 @@ import { wishOpen, type WishlistItem } from '@/domain/entities'
 import { spiritWishCats, wishAreaOfCat } from '@/domain/wishlist'
 import { formatCurrency } from '@/lib/format'
 import { Photo } from '../explore/PhotoField'
+import { WitchPic } from '../food/WitchVessels'
 import { WishDialog } from '../house/WishDialog'
 import { useWishCats } from '../wishlist/useWishCats'
 import { WishItemDialog } from '../wishlist/WishItemDialog'
@@ -27,7 +28,7 @@ export function ToBuy({ wide }: { wide?: boolean }) {
             <li key={w.id}>
               <button type="button" onClick={() => setOpen(w.id)}>
                 <span className="tobuy-pic">
-                  <Photo src={w.image} alt="" fallback={<ShoppingBag aria-hidden />} />
+                  <Photo src={w.image} alt="" fallback={<WitchPic name={w.title} />} />
                 </span>
                 <b>{w.title}</b>
                 {w.price != null && <small>{formatCurrency(w.price)}</small>}

@@ -3918,7 +3918,8 @@ span.panel-row-main { cursor: default; }
 .cap-dot { width: 1.15rem; height: 1.15rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); position: relative; }
 .cap-dot[aria-checked='true'] { box-shadow: 0 0 0 2px var(--v-surface), 0 0 0 3.5px var(--v-ink); }
 .cap-dot.is-auto { background: repeating-linear-gradient(135deg, var(--v-surface) 0 3px, color-mix(in srgb, var(--v-ink) 18%, var(--v-surface)) 3px 5px); }
-.cap-dot.is-any { background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); overflow: hidden; }
+.cap-dot.is-any { position: relative; background: conic-gradient(#e05a5a, #e6b84a, #6fb36a, #4fa7c4, #6f6fd6, #c563b4, #e05a5a); overflow: hidden; }
+.cap-dot.is-any::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#fff 0 0) 50% / 46% 2px no-repeat, linear-gradient(#fff 0 0) 50% / 2px 46% no-repeat; }
 .cap-dot.is-any input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .cap-menu { min-width: 0; }
 /* Kanban das coisas (Livros, Filmes, Séries), igual ao de Pendências (09/12) */
@@ -13726,18 +13727,23 @@ body:not(:has(.floating-candle)) .page-fabs.is-right { bottom: calc(18.8rem + en
 .au-like > span button { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.1rem; padding: 0 .4rem 0 .8rem; border: 0; border-radius: 99px; background: none; color: var(--v-ink); font: 600 .84rem var(--font-body); cursor: pointer; }
 .au-like > span button + button { padding: 0 .6rem 0 .2rem; color: var(--v-muted); } .au-like svg { width: .95rem; height: .95rem; }
 
-/* 29/12: a estante do Estoque de Espiritualidade, com ervas penduradas, noite no fundo e tábua escura */
-.shfs.is-witch .shf { position: relative; padding-top: 1.1rem; color: #f3ecff; --v-muted: #cbbde2; --v-brand: #d9c2ff; --v-ink: #f3ecff; --v-surface: #38285a; background: radial-gradient(70% 60% at 50% 8%, rgb(173 128 230 / .3), transparent), linear-gradient(170deg, #2b1c4a, #432b63 70%, #553763); }
-.shfs.is-witch .shf::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .8; background-image: radial-gradient(circle at 12% 18%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 78% 12%, #fff 0 1px, transparent 1.6px), radial-gradient(circle at 48% 26%, #fff 0 .7px, transparent 1.3px), radial-gradient(circle at 92% 38%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 30% 8%, #fff 0 .8px, transparent 1.3px); }
-.shfs.is-witch .shf > * { position: relative; }
-.shfs.is-witch .shf > header { min-height: 3.1rem; padding-left: 2.9rem; align-items: center; }
-.shfs.is-witch .shf > header::before { content: ''; position: absolute; left: -.2rem; top: -1.1rem; width: 2.7rem; height: 4.4rem; background: url('/cenas/ramo.svg') top / contain no-repeat; transform-origin: 50% 0; }
+/* 29/12: a estante do Estoque de Espiritualidade: madeira de verdade, com uma tábua embaixo de cada fileira */
+.shfs.is-witch .shf { position: relative; padding: 1.3rem 1.3rem 1.5rem; color: #35200f; --v-muted: #5d4027; --v-brand: #5a3413; --v-ink: #35200f; background: linear-gradient(rgb(255 236 206 / .3), rgb(255 236 206 / .12)), url('/cenas/madeira.webp') center / cover; box-shadow: inset 0 0 0 .55rem #7b4f2c, inset 0 0 0 .62rem #4a2c15, inset 0 1.4rem 1.6rem -1rem rgb(50 26 8 / .7), 0 12px 26px -18px rgb(50 26 8 / .8); }
+.shfs.is-witch .shf > header { position: relative; min-height: 2.8rem; margin: 0; padding-left: 3rem; align-items: center; }
+.shfs.is-witch .shf > header::before { content: ''; position: absolute; left: -.1rem; top: -.7rem; width: 2.5rem; height: 4.1rem; background: url('/cenas/ramo.svg') top / contain no-repeat; transform-origin: 50% 0; }
 .shfs.is-witch .shf:nth-child(even) > header::before { background-image: url('/cenas/ramo-lavanda.svg'); }
+.shfs.is-witch .shf > header button:hover { background: rgb(255 244 226 / .5); }
+.shfs.is-witch .shf > ul { gap: 1.1rem 0; align-content: start; overflow: hidden; } .shfs.is-witch .shf li { align-content: start; }
+.shfs.is-witch .shf .shf-pic { position: relative; width: 100%; height: 7rem; padding-bottom: .95rem; } .shfs.is-witch .shf .shf-pic > * { position: relative; z-index: 1; filter: drop-shadow(0 5px 4px rgb(50 26 8 / .45)); }
+.shfs.is-witch .shf .shf-pic::after { content: ''; position: absolute; left: -200vw; right: -200vw; bottom: 0; height: 1rem; background: linear-gradient(rgb(255 226 182 / .55), transparent 18%, transparent 60%, rgb(40 20 6 / .5)), url('/cenas/madeira.webp') 0 40% / 60rem auto, #8a5a34; background-blend-mode: multiply; box-shadow: 0 7px 9px -3px rgb(40 20 6 / .55); }
+.shfs.is-witch .shf::after { content: none; }
+.shfs.is-witch .shf small, .shfs.is-witch .shf .card-count { color: #54361d; font-weight: 600; } .shfs.is-witch .shf-it b { margin-top: .5rem; padding-inline: .2rem; } .shfs.is-witch .shf-lvl { background: rgb(74 44 21 / .25); } .shfs.is-witch .shf small.is-low { color: #8a1330; }
+.shfs.is-witch .shf li button:not(.shf-it) { border-radius: 99px; border-color: transparent; background: rgb(255 246 230 / .78); color: #35200f; } .shfs.is-witch .shf li button:not(.shf-it):hover { background: #fff8ec; }
+@media (min-width: 768px) { .shfs.is-witch .shf:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (prefers-reduced-motion: no-preference) { .shfs.is-witch .shf > header::before { animation: ramo 6s ease-in-out infinite; } .wv-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: chama 1.4s infinite; } }
 @keyframes ramo { 50% { transform: rotate(4deg); } }
 @keyframes chama { 50% { transform: scale(.88, 1.12); } }
-.shfs.is-witch .shf::after { height: .95rem; background: linear-gradient(#8a5d3f, #5b3826 55%, #3c2318); box-shadow: 0 -10px 18px -12px rgb(0 0 0 / .7); }
-.shfs.is-witch .shf-lvl { background: rgb(255 255 255 / .18); } .shfs.is-witch .shf small.is-low { color: #ffb3c4; }
+.stk-thumb { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; } .stk-thumb svg { width: 1.6rem; height: 1.9rem; display: block; } .stk-thumb img { width: 1.9rem; height: 1.9rem; border-radius: 7px; object-fit: cover; }
 
 /* 29/12: Alimentação com as três colunas da mesma altura */
 .bls.is-even { columns: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .bls.is-even .bl { margin: 0; } .bls-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; } .bls-col > .bl { flex: 1 1 auto; }
@@ -13745,5 +13751,4 @@ body:not(:has(.floating-candle)) .page-fabs.is-right { bottom: calc(18.8rem + en
 
 /* 29/12: sem o bloco atrás da tabela; só a tabela tem fundo */
 .nt.nt { background: none !important; border: 0 !important; box-shadow: none !important; }
-.shfs.is-witch .shf li button:not(.shf-it) { border-radius: 99px; background: rgb(255 255 255 / .16); color: #f7f0ff; border-color: transparent; } .shfs.is-witch .shf li button:not(.shf-it):hover { background: rgb(255 255 255 / .28); }
 @media (min-width: 768px) { .shfs.is-witch .shf:last-child:nth-child(odd) { grid-column: 1 / -1; } }

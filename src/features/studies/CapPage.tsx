@@ -4,7 +4,7 @@ import { NO_LINK } from '@/domain/spirit-links'
 import { CapLinksContext } from './capLinks'
 
 /** Ligar uma cápsula a uma página: a que ela abre hoje, procurar outra ou tirar a ligação. */
-export function CapPage({ label, group, to, onChange }: { label: string; group?: string; to?: string; onChange: (to: string | undefined) => void }) {
+export function CapPage({ name, label, group, to, onChange }: { /** quando há mais de uma cápsula, de qual é a página */ name?: string; label: string; group?: string; to?: string; onChange: (to: string | undefined) => void }) {
   const links = useContext(CapLinksContext)
   const [q, setQ] = useState('')
   if (!links) return null
@@ -12,7 +12,7 @@ export function CapPage({ label, group, to, onChange }: { label: string; group?:
   const found = q.trim() ? links.search(q) : []
   return (
     <div className="cap-page">
-      <p className="note-menu-k">Abre a página</p>
+      <p className="note-menu-k">{name ? `“${name}” abre a página` : 'Abre a página'}</p>
       {cur ? (
         <div className="cap-page-cur">
           <button type="button" onClick={() => links.open(cur.id)}>

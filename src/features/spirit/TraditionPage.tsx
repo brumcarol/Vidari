@@ -38,7 +38,7 @@ export function TraditionPart() {
   const actions = useSpiritActions(data)
   const [search] = useSpiritSearch()
   const navigate = useNavigate()
-  useEffect(() => window.scrollTo({ top: 0 }), [page.key])
+  useEffect(() => void window.scrollTo({ top: 0 }), [page.key])
   const open = (n: SpiritNode) => void navigate(nodeRoute(n) as never)
   return (
     <>

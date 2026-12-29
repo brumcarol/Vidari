@@ -12,16 +12,16 @@ import { cardArt, fieldOf, SUIT_LOOK } from '@/domain/cards'
 import { Icon } from '@/design-system/icons/Icon'
 import { PAGES, pageByKey } from '@/config/navigation'
 import { DECK_BOOKS } from '@/domain/spirit-catalog'
-import { SubpageHub } from '../common/SubpageHub'
+import { DeckHome } from './DeckHome'
 import { Button } from '@/design-system/components'
 import type { SpiritNode } from '@/domain/entities'
-import { inDeckBook, nodeRoute, nodeText, STUDY_STATE } from '@/domain/spirit'
+import { inDeckBook, isDeckGroup, nodeRoute, nodeText, STUDY_STATE } from '@/domain/spirit'
 import { matchesQuery } from '@/lib/search'
 import { PageHeader } from '../common/PageHeader'
 import { ViewTabs } from '../common/PageViews'
 import { SearchBox } from '../common/SearchBox'
 import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
-import { NodeDialog, NodeView, RecordList } from './NodeView'
+import { NodeDialog, NodeView } from './NodeView'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
 import { Heading, Loading, WRAP } from './ui'
 
@@ -41,11 +41,13 @@ function CardsPage({ deck }: { deck: Deck }) {
   if (page !== last) setLast(page)
   const part = page === root ? null : idOf(page.key)
   const data = useSpirit()
-  const actions = useSpiritActions(data)
+  const base = useSpiritActions(data)
+  // o que nasce dentro de uma carta é do Grimório do baralho
+  const actions: SpiritActions = { ...base, addInside: (p, b, k, t, more = {}) => base.addInside(p, b, k, t, { ...more, meta: { ...more.meta, grimorio: true } }) }
   const [search, go] = useSpiritSearch()
   const navigate = useNavigate()
   const cur = search.p ? data.byId.get(search.p) : undefined
-  const open = (n: SpiritNode) => (n.book === deck && !inDeckBook(n) ? (go({ p: n.id }), window.scrollTo({ top: 0 })) : void navigate(nodeRoute(n) as never))
+  const open = (n: SpiritNode) => (n.book === deck && !inDeckBook(n) && !n.meta.grimorio ? (go({ p: n.id }), window.scrollTo({ top: 0 })) : void navigate(nodeRoute(n) as never))
   const goPart = (id: string, s: Record<string, string> = {}) => (void navigate({ to: pageByKey(`${root.key}-${id}`)!.path, search: s } as never), window.scrollTo({ top: 0 }))
   const cards = data.cards(deck)
   const [draft, setDraft] = useState<RecordDraft | null>(null)
@@ -128,29 +130,7 @@ function CardsPage({ deck }: { deck: Deck }) {
   )
 }
 
-/** A página do baralho: os blocos das partes e as últimas tiragens. */
-function DeckHome({ deck, root, data, onRecord }: { deck: Deck; root: string; data: SpiritData; onRecord: (id: string) => void }) {
-  const cards = data.cards(deck)
-  const minor = cards.filter((c) => c.meta.arcano === 'menor').length
-  const recs = data.records.filter((r) => r.kind === 'tiragem' && (r.area ?? 'taro') === deck).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-  const groups = groupsOf(deck, data).length
-  const cardsOf = (n: number) => `${n} ${n === 1 ? 'carta' : 'cartas'}`
-  const info = { maiores: cardsOf(cards.length - minor), menores: cardsOf(minor), cartas: cardsOf(cards.length), naipes: `${groups} ${groups === 1 ? 'naipe' : 'naipes'}`, grupos: `${groups} ${groups === 1 ? 'grupo' : 'grupos'}`, significados: 'o que observar', tiragens: `${data.of('metodo', deck).length} jeitos de tirar`, estudos: `${cards.filter((c) => c.study === 'estudado').length} de ${cards.length} cartas`, sombras: recs.length === 1 ? '1 tiragem' : `${recs.length} tiragens` }
-  return (
-    <>
-      <div className={deck === 'taro' ? 'hub-scenes is-few' : 'hub-scenes'}>
-        <SubpageHub parent={root} info={Object.fromEntries(Object.entries(info).map(([k, v]) => [`${root}-${k}`, v]))} label={`Partes de ${pageByKey(root)!.label}`} />
-      </div>
-      {recs.length > 0 && (
-        <section aria-label="Últimas tiragens">
-          <Heading title="Últimas tiragens" count={recs.length} />
-          <RecordList recs={recs.slice(0, 5)} onOpen={(r) => onRecord(r.id)} photos />
-        </section>
-      )}
-    </>
-  )
-}
-const groupsOf = (deck: Deck, data: SpiritData) => data.of('capitulo', deck).filter((g) => !inDeckBook(g) && (deck === 'cigano' || (g.builtinKey !== 'taro:maiores' && g.builtinKey !== 'taro:menores')))
+const groupsOf = (deck: Deck, data: SpiritData) => data.of('capitulo', deck).filter((g) => isDeckGroup(g) && (deck === 'cigano' || (g.builtinKey !== 'taro:maiores' && g.builtinKey !== 'taro:menores')))
 
 const CardFace = ({ c, onOpen }: { c: SpiritNode; onOpen: (n: SpiritNode) => void }) => (
   <button type="button" className="tcard" onClick={() => onOpen(c)} aria-label={c.title}>
@@ -172,7 +152,7 @@ function Gallery({ deck, part, suit, data, actions, onOpen }: { deck: Deck; part
   const groups = new Map<string, SpiritNode[]>()
   for (const c of cards) groups.set(way(c), [...(groups.get(way(c)) ?? []), c])
   const add = () => {
-    const home = suit ?? (deck === 'cigano' ? data.kids.get('raiz:cigano')?.find((x) => x.kind === 'capitulo' && !inDeckBook(x)) : data.nodes.find((n) => n.builtinKey === (part === 'maiores' ? 'taro:maiores' : 'taro:menores')))
+    const home = suit ?? (deck === 'cigano' ? data.kids.get('raiz:cigano')?.find((x) => x.kind === 'capitulo' && isDeckGroup(x)) : data.nodes.find((n) => n.builtinKey === (part === 'maiores' ? 'taro:maiores' : 'taro:menores')))
     const model = data.cards(deck)[0]
     onOpen({ ...(model ?? home!), id: actions.add({ book: deck, kind: 'carta', title: 'Nova carta', parentId: home?.id ?? null, fields: (model?.fields ?? []).map((f) => ({ ...f, value: '', photos: undefined })), meta: deck === 'taro' ? { arcano: part === 'maiores' ? 'maior' : 'menor', ...(suit ? { naipe: suit.title } : {}) } : {} }) })
   }

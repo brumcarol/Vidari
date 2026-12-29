@@ -24,7 +24,7 @@ export function DeckLeaf({ n, actions }: { n: SpiritNode; actions: SpiritActions
           <SwapImage name={n.title} own={!!n.image} onChange={(image) => actions.patch(n, { image })} />
         </figure>
       )}
-      <div>
+      <div className="dk-parts">
         {n.fields.map((f) => (
           <Part key={f.id} title={f.label} value={f.value} onSave={(value) => actions.patch(n, { fields: n.fields.map((x) => (x.id === f.id ? { ...x, value } : x)) })} />
         ))}

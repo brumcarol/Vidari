@@ -7,6 +7,8 @@ import { MediaError, uploadPhoto } from '@/data/media'
 import type { SpiritNode } from '@/domain/entities'
 import { bookInfo, DECK_BOOKS } from '@/domain/spirit-catalog'
 import { celebrationDate, leafOf, nodeRoute, nodeText, SPIRIT_COLOR, STUDY_STATE, subtree } from '@/domain/spirit'
+import { cardArt } from '@/domain/cards'
+import { CardImg } from './CardImg'
 import { symbolFor } from '@/domain/topic-symbols'
 import { cn } from '@/lib/cn'
 import { dateWithWeekday, todayISO } from '@/lib/format'
@@ -26,11 +28,11 @@ import { AutoText, FavHeart, Glyph, PHOTOS } from './ui'
  * as divisórias em pastas coloridas e as folhas em galeria ou lista. Capa, ícone, capa da galeria e cor são de cada folha.
  */
 export type SheetLook = { cover?: string | null; y?: number; card?: string | null; cardY?: number }
-export const TREE = new Set(['capitulo', 'pagina', 'ficha', 'pratica'])
+export const TREE = new Set(['capitulo', 'pagina', 'ficha', 'pratica', 'carta', 'metodo'])
 const lookOf = (n: SpiritNode) => n.look as SheetLook
 export const colorOf = (n: SpiritNode) => n.color ?? (bookInfo(n.book) ?? DECK_BOOKS[n.book as 'taro'])?.c1 ?? SPIRIT_COLOR
 const SABA_ICON: Record<string, string> = { Samhain: '🎃', Yule: '🌲', Imbolc: '🕯️', Ostara: '🌷', Beltane: '🔥', Litha: '☀️', Lughnasadh: '🌾', Mabon: '🍂' }
-export const iconOf = (n: SpiritNode) => n.icon || SABA_ICON[(n.builtinKey ?? '').replace(/^.*saba:/, '')] || ((n.kind === 'celebracao' || /:esba:/.test(n.builtinKey ?? '')) && '🌕') || symbolFor(n.title).replace('🔖', '🪶')
+export const iconOf = (n: SpiritNode) => n.icon || SABA_ICON[(n.builtinKey ?? '').replace(/^.*saba:/, '')] || ((n.kind === 'celebracao' || /:esba:/.test(n.builtinKey ?? '')) && '🌕') || symbolFor(n.title).replace('🔖', n.kind === 'carta' ? '🃏' : '🪶')
 /** A capa da folha: a que ela pôs, a foto que já tinha ou nenhuma (`null`). `undefined` = o desenho na cor da folha. */
 const coverOf = (n: SpiritNode) => (n.kind === 'carta' && lookOf(n).cover === undefined ? undefined : lookOf(n).cover !== undefined ? lookOf(n).cover : (n.image ?? undefined))
 const cardOf = (n: SpiritNode) => lookOf(n).card ?? coverOf(n) ?? undefined
@@ -40,9 +42,10 @@ const SCENES = ['samhain', 'yule', 'imbolc', 'ostara', 'beltane', 'litha', 'lugh
 const EMOJIS = ['🌙', '☀️', '✨', '🔮', '🕯️', '🔥', '💧', '🍃', '⛰️', '🌿', '🌹', '🌲', '🍂', '🌷', '🎃', '🌾', '🗝️', '📿', '🪄', '🧿', '🐈‍⬛', '🦉', '🐍', '🦋', '⚗️', '🏺', '🛁', '🫙', '💎', '🪨', '🔢', '🎨', '🃏', '📖', '📜', '🙏', '🪷', '🤍', '💋', '🥂', '🍷', '🗡️']
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0)
 
-function CoverArt({ v, n, y = 50 }: { v: string | undefined; n: SpiritNode; y?: number }) {
+function CoverArt({ v, n, y = 50, card }: { v: string | undefined; n: SpiritNode; y?: number; /** na galeria, a carta mostra o desenho dela */ card?: boolean }) {
   const deck = n.kind === 'carta' ? (n.book === 'taro' ? 'taro' : 'cigano') : n.kind === 'metodo' ? (n.book === 'taro' ? 'tiragens' : 'tiragens-verde') : null
   const auto = deck ? <img src={`/cenas/blocos/${deck}.svg`} alt="" loading="lazy" decoding="async" /> : n.kind === 'celebracao' || sceneOf(n) ? <Scene n={n} /> : <i className={`cov-auto is-${hash(n.id) % 4}`} />
+  if (card && !v && n.kind === 'carta' && (n.image || cardArt(n))) return <span className="cov is-card" style={{ '--c': colorOf(n) } as CSSProperties} aria-hidden><CardImg n={n} /></span>
   const g = v?.match(/^g(\d)$/)
   const s = v?.match(/^s:([a-z-]+)$/)
   return (
@@ -51,7 +54,7 @@ function CoverArt({ v, n, y = 50 }: { v: string | undefined; n: SpiritNode; y?: 
     </span>
   )
 }
-const CardArt = ({ n }: { n: SpiritNode }) => <CoverArt v={cardOf(n)} n={n} y={lookOf(n).card ? lookOf(n).cardY : lookOf(n).y} />
+const CardArt = ({ n }: { n: SpiritNode }) => <CoverArt card v={cardOf(n)} n={n} y={lookOf(n).card ? lookOf(n).cardY : lookOf(n).y} />
 
 /* ---------- Aparência ---------- */
 

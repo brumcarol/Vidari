@@ -41,6 +41,7 @@ const SHARED_PARTS = (of: string): [string, string, string, string, string, stri
   ['significados', 'significados', 'Significados', 'eye', '#8a4a86', 'O que observar em cada desenho, para mudar como quiser.'],
   ['tiragens', 'tipos-de-tiragem', 'Tipos de tiragem', 'layout-grid', '#6b4c9a', 'Os métodos, com a posição de cada carta.'],
   ['estudos', 'estudos', 'Estudos', 'book-open', '#57508c', `O que você já estudou ${of}.`],
+  ['grimorio', 'grimorio', 'Grimório', 'star', '#5a5fae', `As cartas e as tiragens ${of} em livro, com os mesmos textos.`],
   ['sombras', 'livro-das-sombras', 'Livro das Sombras', 'moon', '#3f5296', `As suas tiragens e anotações ${of}.`],
 ]
 
