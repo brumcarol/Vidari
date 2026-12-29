@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+29/12 (5): páginas principais no mesmo padrão (D358), sem SQL. **Próximo:** ela preenche os dados e manda melhorias por página; no final, **LEMBRAR** de instalar no PC, tablet e celular e ligar os avisos.
 29/12 (4): Altar de hoje novo, vela com folha dos livros e ordem dos botões do canto (D352) e a segunda leva de Espiritualidade (D353), sem SQL. **Próximo:** as melhorias de Favoritos do Mês e Planejamento, se ela mandar; ver se vale trazer as ligações do Notion; **lembrar** de instalar o Vidari no computador, tablet e celular e ligar os avisos em cada um.
 
 29/12 (3): folhas dos livros como as do Fichário (D350), sem SQL. Depois aprovado e feito (D352): Altar de hoje novo, floresta mágica com caldeirão na página inicial, “Fechar o dia” menor, vela com práticas e folhas dos livros, ordem dos botões flutuantes. Favoritos do Mês (D318–D320) e Planejamento (D321–D324) já estão prontos; só faltam as melhorias que ela mandar. Depois, lembrar ela de instalar o Vidari no PC, no tablet e no celular e ligar os avisos em cada um.

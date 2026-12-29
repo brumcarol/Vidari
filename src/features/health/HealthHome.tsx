@@ -1,13 +1,18 @@
-import { useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { Apple, CalendarPlus, Dumbbell, FileText, Stethoscope } from 'lucide-react'
 import { useCollection, useUpdate } from '@/data/hooks'
-import { MEAL_SLOT_LABELS } from '@/domain/food'
+import { isRecipe, MEAL_SLOT_LABELS } from '@/domain/food'
 import { checkups } from '@/domain/health-progress'
 import type { HealthItem } from '@/domain/entities'
 import { HealthItemDialog, type HealthItemDraft } from './dialogs'
 import { HealthWeek, useMealNames } from './HealthWeek'
 import { startWorkout } from './runStore'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
+import type { CalendarData } from '@/domain/calendar'
+import { useCalendarData } from '@/domain/calendar-hooks'
+import { HomeFrame, type FindGroup } from '../common/PageFind'
+import { DayMenu } from '../food/FoodPages'
+import { useFood } from '../food/useFood'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
 import { healthGroup, isOverdue, measureSeries, nextAppointments, num, saturdayOf, sessionsOnWeekday, trainingStats, weekStart } from '@/domain/health'
@@ -15,7 +20,7 @@ import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO, weekdayO
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
 import { AreaRoutine } from '../dashboard/widgets/RoutineWidget'
-import { PagePending, PendingLink } from '../common/PageBlocks'
+import { PagePending, PendingLink, usePagePending } from '../common/PageBlocks'
 import { SubpageHub } from '../common/SubpageHub'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { useOpenItem } from '../item/useOpenItem'
@@ -39,6 +44,20 @@ export function HealthHome() {
   const ongoing = (useCollection('health_episodes').data ?? []).filter((e) => !e.deletedAt && !e.endDate).length
   const mealsToday = useMealNames().meals.filter((m) => m.day === today).length
   const weights = measureSeries(data.checkins, 'peso', 'semana')
+  const food = useFood()
+  const navigate = useNavigate()
+  const openItem = useOpenItem()
+  const openFood = (id: string) => void navigate({ to: '/corpo/alimentacao', search: { item: id } } as never)
+  const viewData = useHealthViewData()
+  const pend = usePagePending('saude')
+  const situations = useCollection('health_situations').data ?? []
+  const groups: FindGroup[] = [
+    { title: 'Médicos', items: [...data.items.map((i) => ({ id: i.id, label: i.name, sub: i.date ? dateShort(i.date) : data.specialties.find((s) => s.key === i.specialty)?.name, open: () => openItem('consulta', i.id) })), ...data.pros.map((p) => ({ id: p.id, label: p.name, sub: data.specialties.find((s) => s.key === p.specialty)?.name, open: () => openItem('profissional', p.id) }))] },
+    { title: 'Treinos', items: [...data.sessions.filter((x) => !x.archived).map((x) => ({ id: x.id, label: x.name, sub: 'treino', open: () => openItem('treino', x.id) })), ...data.exercises.map((x) => ({ id: x.id, label: x.name, sub: 'exercício', open: () => openItem('exercicio', x.id) }))] },
+    { title: 'Pendências', items: pend.map((t) => ({ id: t.id, label: t.title, open: () => openItem('tarefa', t.id) })) },
+    { title: 'Alimentação', items: food.items.filter((x) => x.kind !== 'produto').map((x) => ({ id: x.id, label: x.name, sub: isRecipe(x) ? 'receita' : 'alimento', open: () => openFood(x.id) })) },
+    { title: 'Ocorrências', items: situations.map((x) => ({ id: x.id, label: x.name, open: () => void navigate({ to: '/pilares/saude/ocorrencias', search: { id: x.id } } as never) })) },
+  ]
   return (
     <>
       <PageHeader page={page} />
@@ -54,22 +73,28 @@ export function HealthHome() {
             'saude-treinos': `${st.done} de ${st.planned} na semana`,
           }}
         />
+        <HomeFrame pageKey="saude-inicio" label="Saúde" data={viewData} groups={groups}>
+          {(tools) => (
+            <>
         <TodayRow data={data} />
         <HubPanel
           pageKey="saude"
+          slot={tools}
           pageLabel="Saúde"
           blocks={[
             { id: 'rotina', title: 'Treinos', w: 1, fit: true, action: <Link to={'/corpo/treinos' as never} className="text-brand">Ver tudo</Link>, body: <AreaRoutine bare area="treinos" title="Treinos" icon="dumbbell" to="/corpo/treinos" empty="Nenhum treino para hoje" emptyWeek="Nenhum treino nesta semana" emptyMonth="Nenhum treino neste mês" ornament="laurel" /> },
             { id: 'tarefas', title: 'Pendências', w: 1, fit: true, action: <PendingLink area="saude" />, body: <PagePending area="saude" /> },
             { id: 'pendencias', title: 'Médicos para resolver', label: 'Para resolver', w: 1, fit: true, action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">Ver tudo</Link>, body: <TodoList data={data} /> },
-            { id: 'semana', title: 'Semana', size: 'm', fit: true, body: <HealthWeek data={data} /> },
+            { id: 'cardapio-hoje', title: 'Cardápio de hoje', w: 1, fit: true, action: <Link to={'/corpo/alimentacao' as never} className="text-brand">Ver tudo</Link>, body: <DayMenu food={food} day={today} onOpen={openFood} label="Cardápio de hoje" /> },
+            { id: 'cardapio-amanha', title: 'Cardápio de amanhã', w: 1, fit: true, action: <Link to={'/corpo/alimentacao/refeicoes' as never} className="text-brand">Ver tudo</Link>, body: <DayMenu food={food} day={addDaysISO(today, 1)} onOpen={openFood} label="Cardápio de amanhã" /> },
+            { id: 'semana', title: 'Semana', w: 1, fit: true, body: <HealthWeek data={data} /> },
             { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', hidden: true, action: <Link to={'/corpo/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
             { id: 'consultas', title: 'Próximas consultas', size: 'm', hidden: true, body: <NextList data={data} /> },
             { id: 'especialidades', title: 'Especialidades', size: 'p', hidden: true, action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">médicos ›</Link>, body: <SpecRows data={data} /> },
             {
               id: 'progresso',
               title: 'Progresso',
-              size: 'm',
+              size: 'g',
               fit: true,
               action: <Link to={'/pilares/saude/progresso' as never} className="text-brand">Ver tudo</Link>,
               body: data.checkins.length ? (
@@ -90,9 +115,23 @@ export function HealthHome() {
             },
           ]}
         />
+            </>
+          )}
+        </HomeFrame>
       </div>
     </>
   )
+}
+
+const NONE: never[] = []
+/** A Saúde no formato das visualizações do app: os treinos, as consultas, as refeições e as pendências dela. */
+function useHealthViewData(): CalendarData {
+  const { data } = useCalendarData()
+  return useMemo(() => {
+    const tasks = data.tasks.filter((t) => t.area === 'saude' || t.area === 'alimentacao')
+    const ids = new Set(tasks.map((t) => t.id))
+    return { events: NONE, eventLogs: NONE, tasks, taskLogs: data.taskLogs.filter((l) => ids.has(l.taskId)), routine: NONE, routineLogs: NONE, habits: NONE, habitLogs: NONE, fitSessions: data.fitSessions, fitLogs: data.fitLogs, foodMeals: data.foodMeals, foodItems: data.foodItems, healthItems: data.healthItems }
+  }, [data])
 }
 
 export function TodayWorkouts({ data }: { data: HealthData }) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
-import { Button, Card, Checkbox } from '@/design-system/components'
+import { Button, Card, Checkbox, Segmented } from '@/design-system/components'
 import { isOpen, sortTasksForDisplay, useTasks } from '@/domain/hooks'
 import { useToggleTaskOn } from '@/domain/calendar-hooks'
 import { isRecurring, nextOccurrence, taskDoneOn, taskOccursOn } from '@/domain/tasks'
@@ -11,6 +11,7 @@ import { dateShort, relativeDay, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import type { TaskDestination } from '../inbox/inbox'
 import { TaskDialog } from '../pending/TaskDialog'
+import { filterTasks, TASK_FILTERS, type TaskFilter } from '../dashboard/widgets/TaskListWidget'
 import { usePeek } from '../item/peek'
 import { useFood } from '../food/useFood'
 import { StockShape } from '../food/Shapes'
@@ -37,12 +38,17 @@ export const PendingLink = ({ area }: { area: TaskDestination }) => (
 /** As pendências da página: o check, a data e o + para criar uma já marcada para ela. */
 export function PagePending({ area, max = 6 }: { area: TaskDestination; max?: number }) {
   const today = todayISO()
-  const list = usePagePending(area)
+  const all = usePagePending(area)
+  const [filter, setFilter] = useState<TaskFilter>('todas')
+  const list = filterTasks(all, filter, today)
   const toggle = useToggleTaskOn()
   const peek = usePeek((s) => s.open)
   const [adding, setAdding] = useState(false)
   return (
     <>
+      <div className="filter-seg rt-tools">
+        <Segmented<TaskFilter> label="Filtrar Pendências" value={filter} onChange={setFilter} options={TASK_FILTERS} />
+      </div>
       {list.length > 0 && (
         <ul className="hs-list pg-pend" aria-label="Pendências da página">
           {list.slice(0, max).map((t) => {
@@ -54,13 +60,13 @@ export function PagePending({ area, max = 6 }: { area: TaskDestination; max?: nu
                 <button type="button" onClick={() => peek({ tipo: 'tarefa', id: t.id, data: date ?? undefined })}>
                   {t.title}
                 </button>
-                <small>{date ? `${late ? 'atrasada, ' : ''}${relativeDay(date, today) ?? dateShort(date)}` : 'sem prazo'}</small>
+                <small title={late ? 'Atrasada' : undefined}>{date ? (relativeDay(date, today) ?? dateShort(date)) : 'sem prazo'}</small>
               </li>
             )
           })}
         </ul>
       )}
-      {!list.length && <p className="bl-empty">Nenhuma pendência aqui.</p>}
+      {!list.length && <p className="bl-empty">{all.length ? 'Nada neste filtro.' : 'Nenhuma pendência aqui.'}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
           <Plus aria-hidden /> Pendência
@@ -92,7 +98,7 @@ export function LowStock({ inGroup, onOpen, empty = 'Nada abaixo do mínimo.' }:
   const { food, low } = useLowStock(inGroup)
   if (!low.length) return <p className="bl-empty">{empty}</p>
   return (
-    <div role="group" aria-label="Acabando">
+    <div role="group" aria-label="Acabando" style={{ '--c': '#805a43' } as React.CSSProperties}>
       {low.slice(0, 6).map((i) => (
         <Line
           key={i.id}

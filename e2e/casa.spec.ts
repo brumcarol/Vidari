@@ -76,13 +76,13 @@ test('Casa: cômodos, catálogo com o "quando", rotina da casa e Calendário', a
 
   // a Casa principal resume e a Wishlist da casa recebe um desejo
   await page.goto('/casa')
-  // Hoje só com as de todo dia; a semanal fica em Esta semana, e dá para marcar ali
+  // a rotina dentro do bloco: Diária com tudo o que cai hoje (igual ao Início); em Semanal dá para marcar a da semana
   const hojeCasa = page.getByRole('region', { name: 'Hoje na casa' })
-  await expect(hojeCasa.getByText('1 de 1')).toBeVisible()
-  await expect(hojeCasa.getByText('Limpar o fogão')).toHaveCount(0)
-  const naSemana = page.getByRole('region', { name: 'Esta semana' })
-  await naSemana.getByRole('checkbox', { name: 'Concluir: Limpar o fogão' }).click()
-  await expect(naSemana.getByText('1 de 1')).toBeVisible()
+  await expect(hojeCasa.getByRole('checkbox', { name: /Lavar a louça/ })).toBeChecked()
+  await hojeCasa.getByText('Semanal', { exact: true }).click()
+  const fogao = hojeCasa.getByRole('checkbox', { name: /Limpar o fogão/ }).first()
+  await fogao.click()
+  await expect(fogao).toBeChecked()
   // o cartão do cômodo abre o Catálogo nele
   await page.getByRole('list', { name: 'A semana por cômodo' }).getByRole('link', { name: /Cozinha/ }).click()
   await expect(page).toHaveURL(/\/casa\/catalogo\?comodo=/)

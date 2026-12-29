@@ -65,7 +65,7 @@ const V = '#6b4c9a', B = '#3f6799', G = '#2f7a55', M = '#805a43', K = '#a8335f',
 /** O desenho e a cor dos blocos das páginas com painel, pelo nome interno do bloco. */
 const LOOKS: Record<string, [LucideIcon, string]> = {
   hoje: [ListChecks, V], semana: [CalendarDays, B], 'casa-atrasadas': [History, K], 'casa-grandes': [ListChecks, K], 'casa-mes': [CalendarDays, T],
-  rotina: [Target, G], tarefas: [ListChecks, K], visual: [Palette, V], look: [Shirt, B], acabando: [PackageOpen, M], proximos: [Clock, T], areas: [Flower2, K], recentes: [History, V],
+  'cardapio-hoje': [Utensils, G], 'cardapio-amanha': [CalendarDays, V], rotina: [Target, G], tarefas: [ListChecks, K], visual: [Palette, V], look: [Shirt, B], acabando: [PackageOpen, M], proximos: [Clock, T], areas: [Flower2, K], recentes: [History, V],
   ultimos: [History, B], colecoes: [Layers, M], ano: [TrendingUp, G], favoritos: [Heart, K], generos: [Tv, T], avaliacoes: [NotebookPen, V],
   continuar: [BookOpen, B], revisar: [History, K], anotacoes: [FileText, V], momento: [Clock, T], playlists: [Music, V], frequencias: [Waves, B],
   pendencias: [ListChecks, K], 'treinos-hoje': [Target, G], consultas: [Stethoscope, B], especialidades: [Stethoscope, T], progresso: [TrendingUp, V],

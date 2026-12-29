@@ -1596,3 +1596,6 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 
 ## 29/12: conserto de abertura
 - Um arquivo antigo do app que já não existe responde "não encontrado" (antes vinha a página inicial no lugar, guardada por um ano). A página que não abre busca a versão nova sozinha uma vez e, se continuar, mostra o motivo.
+
+## 29/12: páginas principais no mesmo padrão (D358)
+Beleza, Saúde, Casa, Alimentação, Finanças, Estudos e Espiritualidade com atalhos em cima e blocos embaixo: rotina, pendências da página (com filtros), o que está acabando e um pouco de cada subpágina. Busca e olho em Beleza e Saúde. Velas palito na Conexão da semana. Sem “Tudo | Hoje”. Sem SQL.

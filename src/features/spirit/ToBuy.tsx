@@ -23,7 +23,7 @@ export function ToBuy({ wide }: { wide?: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   return (
-    <Card className={wide ? 'is-two' : undefined} icon="shopping-bag" label="Para comprar" title={<>Para comprar {list.length > 0 && <span className="card-count">{list.length}</span>}</>} headExtra={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus aria-hidden /> Item</Button>} action={{ label: 'Ver tudo', to: pageByKey('wishlist')!.path }}>
+    <Card className={wide ? 'is-two is-full' : undefined} icon="shopping-bag" label="Para comprar" title={<>Para comprar {list.length > 0 && <span className="card-count">{list.length}</span>}</>} headExtra={<Button size="sm" variant="secondary" onClick={() => setAdding(true)}><Plus aria-hidden /> Item</Button>} action={{ label: 'Ver tudo', to: pageByKey('wishlist')!.path }}>
       {list.length ? (
         <ul ref={row} className="tobuy">
           {list.map((w) => (

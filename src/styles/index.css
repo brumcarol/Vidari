@@ -13837,3 +13837,5 @@ small.alt-why { color: var(--v-brand) !important; font-weight: 600; } .alt-none 
 .pg-pend .hs-it, .pg-pend .hs-it + .hs-it { padding: 8px 11px; margin-top: 7px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--c, var(--v-brand)) 12%, var(--v-surface)); }
 .bl > header > a { margin-left: auto; font-size: .78rem; font-weight: 600; text-decoration: none; }
 .hub-blk-body .bh-near { grid-template-columns: minmax(0, 1fr); gap: 7px; } .hub-blk-body .bh-near > li { grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: .35rem .7rem; padding: 9px 12px; border-radius: 12px; } .hub-blk-body .bh-near-main { grid-column: 1 / -1; display: flex; align-items: center; gap: .6rem; text-align: left; } .hub-blk-body .bh-near .shf-pic { flex: none; height: 2.1rem; } .hub-blk-body .bh-near > li > span:last-child { grid-column: 1 / -1; }
+.pg-pend .hs-it > small { white-space: nowrap; }
+@media (max-width: 639px) { .page-toolbar > .ml-auto:has(> .tb-search):has(> .contents) { width: 100%; margin-left: 0; flex-wrap: nowrap; } .page-toolbar > .ml-auto:has(> .contents) > .tb-search { flex: 1 1 0; width: auto; min-width: 0; } }

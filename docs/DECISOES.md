@@ -1470,3 +1470,11 @@ Em Montar prato, o jeito escolhido troca o produto pela receita dele no prato (n
 
 ## D357. Quando uma página não abre (29/12)
 `ErrorScreen`: para um pedaço do app que não carregou, apaga só o pré-cache e recarrega (no máximo uma vez a cada 2 minutos); não toca em dados, entrada nem fila de envio. `/assets/` fica fora do redirecionamento da Vercel e sem `immutable`; o service worker já guarda esses arquivos.
+
+## D358. Páginas principais no mesmo padrão (29/12)
+- Toda página principal de um pilar: atalhos das subpáginas em cima e blocos embaixo. Quem tem rotina mostra a rotina (`AreaRoutine bare`, dentro do painel); todas mostram as **Pendências** da página (`common/PageBlocks.tsx`), com os mesmos filtros do bloco do Início, o check, o + (já marcado para a página) e o “Ver tudo”, que abre Pendências filtrada (`/pendencias?pagina=beleza`).
+- Alimentação virou uma página possível para as pendências (`area: 'alimentacao'`, texto livre no banco, sem SQL).
+- Os botões “Tudo | Hoje” saíram.
+- Beleza e Saúde ganharam a barra de cima (`common/PageFind.tsx`): visões (Resumo, Lista, Calendário e as outras pelo olho), a busca, que procura em todas as subpáginas, o olho, a engrenagem e o lápis.
+- Beleza: rotina, pendências, perto de acabar, look de hoje e Identidade Visual. Saúde: treinos, pendências, médicos, cardápio de hoje e de amanhã, semana e progresso. Casa: rotina, pendências e acabando; “Esta semana”, “Atrasadas” e “Este mês” começam escondidos (engrenagem). Alimentação: seis blocos iguais, e o Mercado mostra a lista aberta mais recente que ainda tem o que comprar. Estudos: últimas páginas no fim, na largura toda.
+- Espiritualidade: Sabá e Esbá um pouco menores, sem o último sonho, com pendências e acabando. A Conexão da semana são sete velas palito realistas (imagens próprias em `public/cenas/velas`, sem foto de terceiros), acesas nos dias com conexão. Sem livro terminado no ano, a estante fica pequena, para a grade fechar.

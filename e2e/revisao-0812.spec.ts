@@ -7,9 +7,12 @@ async function withDemo(page: Page) {
   await page.getByRole('button', { name: 'Apagar exemplos' }).waitFor()
 }
 
-test('Casa: Resumo com Hoje, Esta semana e Este mês; a frequência aparece em cada tarefa', async ({ page }) => {
+test('Casa: Resumo com a rotina, e Esta semana e Este mês pela engrenagem; a frequência aparece em cada tarefa', async ({ page }) => {
   await withDemo(page)
   await page.goto('/casa')
+  await page.getByRole('button', { name: 'Personalizar', exact: true }).click()
+  for (const name of ['Esta semana', 'Este mês']) await page.getByRole('dialog').getByRole('checkbox', { name, exact: true }).check()
+  await page.keyboard.press('Escape')
   for (const name of ['Hoje na casa', 'Esta semana', 'Este mês']) await expect(page.getByRole('region', { name })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Esta semana' }).getByRole('list', { name: 'Tarefas da semana' })).toContainText('Limpar o fogão (exemplo)')
   await expect(page.getByRole('region', { name: 'Hoje na casa' }).getByText('Lavar a louça (exemplo)').first()).toBeVisible()

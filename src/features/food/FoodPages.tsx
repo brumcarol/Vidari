@@ -298,7 +298,7 @@ function MealHabitPick({ food }: { food: Food }) {
 }
 
 /** Um dia do cardápio, em lista pequena: o prato, o nome e o feito (prévia aprovada em 23/12: nada grande). */
-function DayMenu({ food, day, onOpen, label }: { food: Food; day: string; onOpen: (id: string) => void; label: string }) {
+export function DayMenu({ food, day, onOpen, label }: { food: Food; day: string; onOpen: (id: string) => void; label: string }) {
   const [slot, setSlot] = useState<MealSlot | null>(null)
   const [consume, setConsume] = useState<FoodMeal | null>(null)
   const meals = food.meals.filter((m) => m.day === day)
@@ -370,7 +370,10 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
   const low = food.items.filter((i) => (i.kind === 'ingrediente' || i.kind === 'produto') && !['casa', 'bruxaria'].includes(food.marketCatOf(i.marketCat)?.group ?? '') && ['acabando', 'acabou'].includes(stockState(i)))
   const toGet = food.toBuy.filter((s) => s.kind === 'mercado' && food.isFood(s))
   const pending = toGet.length
-  const cost = toGet.reduce((n, s) => n + (estimate(food, s) ?? 0), 0)
+  // a lista aberta mais recente que ainda tem coisa para comprar; sem nenhuma, tudo o que está solto no Mercado
+  const list = food.lists.find((l) => l.status === 'aberta' && toGet.some((x) => x.listId === l.id))
+  const market = list ? toGet.filter((x) => x.listId === list.id) : toGet
+  const cost = market.reduce((n, s) => n + (estimate(food, s) ?? 0), 0)
   const ready = makeNow(food)
   const recipes = food.items.filter(isRecipe).length
   const td = food.planned.filter((m) => m.day === today)
@@ -389,7 +392,6 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
         }}
       />
       <div className="bls is-even">
-        <div className="bls-col is-first">
         <Block icon={Utensils} color="#a8760f" title="Hoje" label="Cardápio de hoje" note={td.length ? `${td.filter((m) => m.done).length} de ${td.length}` : undefined}>
           <DayMenu food={food} day={today} onOpen={onOpen} label="Hoje" />
           {missing.length > 0 && (
@@ -406,14 +408,43 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
             </p>
           )}
         </Block>
-        <Block icon={ListChecks} color="#a8335f" title="Pendências" action={<PendingLink area="alimentacao" />}>
-          <PagePending area="alimentacao" max={4} />
-        </Block>
-        </div>
         <Block icon={CalendarDays} color="#6b4c9a" title="Amanhã" note={dm(tomorrow)}>
           <DayMenu food={food} day={tomorrow} onOpen={onOpen} label="Amanhã" />
         </Block>
-        <div className="bls-col">
+        <Block icon={ShoppingBasket} color="#2f7a55" title={list ? list.name : 'Mercado'} label="Mercado" note={market.length ? [`${market.length} ${market.length === 1 ? 'item' : 'itens'}`, cost ? fmtMoney(cost) : null].filter(Boolean).join(', ') : undefined}>
+          {market.length > 0 && (
+            <ul className="mkb">
+              {market.slice(0, 5).map((x) => {
+                const est = estimate(food, x)
+                const got = inCart(x)
+                return (
+                  <li key={x.id} className={cn(got && 'is-got')}>
+                    <ShopPic food={food} s={x} />
+                    <button type="button" className="mkb-t" onClick={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })}>
+                      <b>{x.name}</b>
+                      <span>comprar {fmtQty(x.qty || 1, x.unit || 'un')}</span>
+                      <small>{boughtAgo(food, x, today)}</small>
+                    </button>
+                    <span className="mkb-v">
+                      <b>{est == null ? 'sem preço' : fmtMoney(est)}</b>
+                      {est != null && <small>estimado</small>}
+                    </span>
+                    <Checkbox checked={got} onChange={() => toggleCart(food, x)} label={`${got ? 'Tirar do carrinho' : 'Peguei'}: ${x.name}`} />
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          {!market.length && <p className="bl-empty">Nada para comprar.</p>}
+          {market.length > 5 && (
+            <button type="button" className="bl-more" onClick={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })}>
+              mais {market.length - 5} no Mercado
+            </button>
+          )}
+        </Block>
+        <Block icon={ListChecks} color="#a8335f" title="Pendências" action={<PendingLink area="alimentacao" />}>
+          <PagePending area="alimentacao" max={4} />
+        </Block>
         <Block icon={PackageOpen} color="#805a43" title="Acabando" label="Acabando em casa" note={low.length || undefined}>
           {low.length ? (
             low.slice(0, 6).map((i) => (
@@ -454,38 +485,6 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
             </button>
           )}
         </Block>
-        <Block icon={ShoppingBasket} color="#2f7a55" title="Mercado" note={toGet.length ? [`${toGet.length} ${toGet.length === 1 ? 'item' : 'itens'}`, cost ? fmtMoney(cost) : null].filter(Boolean).join(', ') : undefined}>
-          {toGet.length > 0 && (
-            <ul className="mkb">
-              {toGet.slice(0, 5).map((x) => {
-                const est = estimate(food, x)
-                const got = inCart(x)
-                return (
-                  <li key={x.id} className={cn(got && 'is-got')}>
-                    <ShopPic food={food} s={x} />
-                    <button type="button" className="mkb-t" onClick={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })}>
-                      <b>{x.name}</b>
-                      <span>comprar {fmtQty(x.qty || 1, x.unit || 'un')}</span>
-                      <small>{boughtAgo(food, x, today)}</small>
-                    </button>
-                    <span className="mkb-v">
-                      <b>{est == null ? 'sem preço' : fmtMoney(est)}</b>
-                      {est != null && <small>estimado</small>}
-                    </span>
-                    <Checkbox checked={got} onChange={() => toggleCart(food, x)} label={`${got ? 'Tirar do carrinho' : 'Peguei'}: ${x.name}`} />
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-          {!toGet.length && <p className="bl-empty">Nada para comprar.</p>}
-          {toGet.length > 5 && (
-            <button type="button" className="bl-more" onClick={() => void navigate({ to: '/corpo/alimentacao/mercado' as never })}>
-              mais {toGet.length - 5} no Mercado
-            </button>
-          )}
-        </Block>
-        </div>
       </div>
       <MealHabitPick food={food} />
       <GenerateDialog food={food} open={gen} onClose={() => setGen(false)} initial={{ mode: 'dias', from: today, to: tomorrow }} />

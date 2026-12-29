@@ -20,7 +20,8 @@ import { useLateShown } from '../common/LateToggle'
 import { PageHeader } from '../common/PageHeader'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
 import { AreaRoutine } from '../dashboard/widgets/RoutineWidget'
-import { PagePending, PendingLink } from '../common/PageBlocks'
+import { PagePending, PendingLink, usePagePending } from '../common/PageBlocks'
+import { HomeFrame, type FindGroup } from '../common/PageFind'
 import { VisualPeek } from '../visual/VisualPeek'
 import { SubpageHub } from '../common/SubpageHub'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
@@ -32,7 +33,7 @@ import { useOpenItem } from '../item/useOpenItem'
 import { SpaceCatalog } from '../house/CatalogPage'
 import { SpaceRoutine } from '../house/HouseRoutinePage'
 import { RoomDialog } from '../house/RoomDialog'
-import { useBeautySpace } from '../house/space'
+import { useBeautySpace, useSpaceViewData } from '../house/space'
 import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
 import { areaOf, BEAUTY_COLOR, beautyDay, nearEnd, productTail, toBuy } from './parts'
 import type { Beauty } from './useBeauty'
@@ -84,6 +85,20 @@ export function BeautyHome() {
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
     .slice(0, 8)
 
+  const viewData = useSpaceViewData('beleza')
+  const palettes = useCollection('visual_palettes').data ?? NONE
+  const refs = useCollection('visual_refs').data ?? NONE
+  const clothes = useCollection('wardrobe_items').data ?? NONE
+  const looks = useCollection('wardrobe_looks').data ?? NONE
+  const pend = usePagePending('beleza')
+  const groups: FindGroup[] = [
+    { title: 'Cuidados', items: beauty.tasks.map((t) => ({ id: t.id, label: t.title, sub: areaOf(beauty, t.roomId)?.name, open: () => openTask(t) })) },
+    { title: 'Produtos', items: beauty.products.map((x) => ({ id: x.id, label: x.name, sub: x.brand, open: () => openItem('produto', x.id) })) },
+    { title: 'Pendências', items: pend.map((t) => ({ id: t.id, label: t.title, open: () => openItem('tarefa', t.id) })) },
+    { title: 'Guarda-roupa', items: [...clothes.filter((x) => !x.archived).map((x) => ({ id: x.id, label: x.name, sub: 'peça', open: () => openItem('peca', x.id) })), ...looks.map((x) => ({ id: x.id, label: x.name, sub: 'look', open: () => openItem('look', x.id) }))] },
+    { title: 'Identidade Visual', items: [...palettes.filter((x) => !x.archived).map((x) => ({ id: x.id, label: x.name, sub: 'paleta', open: () => openItem('paleta', x.id) })), ...refs.filter((x) => !x.archived).map((x) => ({ id: x.id, label: x.title, sub: 'referência', open: () => openItem('referencia', x.id) }))] },
+  ]
+
   return (
     <>
       <PageHeader page={page} />
@@ -99,8 +114,11 @@ export function BeautyHome() {
             'guarda-roupa': `${pieces} ${pieces === 1 ? 'peça' : 'peças'}`,
           }}
         />
+        <HomeFrame pageKey="beleza-inicio" label="Beleza" data={viewData} groups={groups}>
+          {(tools) => (
         <HubPanel
           pageKey="beleza"
+          slot={tools}
           pageLabel="Beleza"
           blocks={[
             {
@@ -243,6 +261,8 @@ export function BeautyHome() {
             },
           ]}
         />
+          )}
+        </HomeFrame>
       </div>
       <PackDialog beauty={beauty} product={buying} onOpenChange={(o) => !o && setBuying(null)} />
     </>

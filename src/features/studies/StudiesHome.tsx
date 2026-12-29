@@ -82,7 +82,6 @@ export function StudiesHome() {
           <PendingCard area="estudos" />
           <WeekBars byDay={minutesByDay(sessions, logs)} today={today} />
         </div>
-        <LastPages data={data} entries={notes.slice(0, 5)} />
         <div className="esh-two">
           <ToReview data={data} today={today} />
           <section className="card" aria-label="Quanto já andei">
@@ -110,6 +109,7 @@ export function StudiesHome() {
             </ul>
           </section>
         </div>
+        <LastPages data={data} entries={notes.slice(0, 5)} />
       </div>
       <StudySessionDialog open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} event={dlg?.event ?? null} draft={dlg && !dlg.event ? { date: today } : null} occurrence={today} />
     </>

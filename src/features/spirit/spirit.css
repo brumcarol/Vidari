@@ -179,7 +179,7 @@
 .cel:not(.is-wide, .is-top) .scene { height: 87%; }
 .cel b { font: 500 1.12rem/1.15 var(--font-display); } .cel small { font-size: .78rem; opacity: .95; margin-top: .15rem; }
 .cel:hover .scene { filter: brightness(1.05); } .cel:focus-visible { outline: 3px solid var(--v-brand); outline-offset: 2px; }
-.cel.is-wide { height: 13.4rem; border-radius: 22px; padding: 1.1rem 1.3rem; } .cel.is-wide::after, .cel.is-top::after { background: linear-gradient(transparent 30%, rgb(16 8 34 / .78)); }
+.cel.is-wide { height: 11.4rem; border-radius: 22px; padding: 1.1rem 1.3rem; } .cel.is-wide::after, .cel.is-top::after { background: linear-gradient(transparent 30%, rgb(16 8 34 / .78)); }
 .cel.is-wide .scene { --p: 72%; } .bnd-top .chip svg { width: 1rem; height: 1rem; }
 .cel.is-wide b { font-size: 1.85rem; line-height: 1.08; }
 .nexts { display: grid; gap: 1rem; } @media (min-width: 700px) { .nexts:has(> :nth-child(2)) { grid-template-columns: 1fr 1fr; } }
@@ -332,9 +332,6 @@
 .sp-study i { flex: 0 0 100%; height: .4rem; border-radius: 9px; overflow: hidden; background: color-mix(in srgb, var(--v-brand) 14%, transparent); } .sp-study i span { display: block; height: 100%; border-radius: 9px; background: var(--v-brand); }
 .sp-card1 { display: flex; gap: .9rem; align-items: flex-start; } .sp-card1 > img { width: 4.3rem; border-radius: 9px; }
 .sp-card1 > span { display: grid; justify-items: start; gap: .45rem; } .sp-card1 b { font: 500 1.15rem/1.2 var(--font-display); } .sp-card1 small { color: var(--v-muted); font-size: .82rem; line-height: 1.45; }
-.sp-dream1 { display: grid; gap: .2rem; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.sp-dream1 > span { display: block; aspect-ratio: 2; margin-bottom: .4rem; border-radius: 14px; overflow: hidden; } .sp-dream1 .dream-art { width: 100%; height: 100%; object-fit: cover; display: block; }
-.sp-dream1 b { font: 500 1.1rem/1.2 var(--font-display); } .sp-dream1 small { color: var(--v-muted); }
 
 /* a estante de tábua, igual à da prévia */
 .sp-lib-book { width: 100%; }
@@ -484,13 +481,6 @@ main:has(.sb) { background: #fff; }
 .moon-next { margin: .5rem 0 0; color: var(--v-muted); font-size: .8rem; } .moon-next b { color: var(--v-ink); font-weight: 600; }
 
 /* 29/12: a semana em lanternas */
-.lan-sky { position: relative; flex: 1; min-height: 13rem; display: flex; flex-direction: column; border-radius: 1.1rem; overflow: hidden; background: radial-gradient(circle at 12% 44%, #fff 0 .8px, transparent 1.4px), radial-gradient(circle at 34% 62%, #fff 0 .7px, transparent 1.3px), radial-gradient(circle at 56% 40%, #fff 0 .9px, transparent 1.5px), radial-gradient(circle at 82% 52%, #fff 0 .8px, transparent 1.4px), linear-gradient(#1a1747, #3c2f78 60%, #64509c); }
-.lan-back, .lan-bough { position: absolute; left: 0; width: 100%; } .lan-back { bottom: 0; height: 100%; } .lan-bough { top: 0; height: 2.6rem; z-index: 1; }
-.lan-sky ol { position: relative; flex: 1; display: flex; justify-content: space-between; margin: .9rem 0 0; padding: 0 .7rem; list-style: none; } .lan-sky li { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; color: #cfc7ee; }
-.lan-sky li::before { content: ''; width: 1px; height: var(--h); background: #a2908a; } .lan-sky li svg { width: 2rem; height: 2.9rem; margin-top: -.25rem; overflow: visible; } .lan-sky li small { margin-top: .1rem; font-size: .74rem; } .lan-sky li.is-today small { color: #fff; font-weight: 700; }
-.lan-glass { fill: rgb(190 180 230 / .22); } .lan-fire { fill: transparent; transform-box: fill-box; transform-origin: 50% 100%; } .is-lit .lan-glass { fill: #ffd59a; } .is-lit .lan-fire { fill: #ff8f3c; } .is-lit svg { filter: drop-shadow(0 0 9px rgb(255 190 110 / .95)); } .lan-sky li.is-lit small { color: #ffe3bd; }
-.lan-sky > .btn { position: relative; align-self: center; margin: 0 0 .8rem; }
-@media (prefers-reduced-motion: no-preference) { .lan-sky li { animation: lanterna 5s ease-in-out var(--d) infinite alternate; } .is-lit .lan-fire { animation: chama 1.4s infinite; } } @keyframes lanterna { from { transform: rotate(-1.6deg); } to { transform: rotate(1.6deg); } }
 
 /* 29/12: cartas do tamanho do bloco */
 .sp-card2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } .sp-card2.is-one { grid-template-columns: 1fr; }
@@ -546,3 +536,14 @@ main:has(.sb) { background: #fff; }
 .slog-cal .has { cursor: pointer; color: #fff; background: #2b2050; } .slog-cal .has::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#170c22a8, transparent 55%); } .slog-cal .has b, .slog-cal .has em { z-index: 1; } .slog-cal em { position: absolute; right: .35rem; bottom: .3rem; padding: 0 .4rem; border-radius: 99px; background: #fff; color: #3b2a63; font: 700 .72rem/1.35rem var(--font-body); } .slog-cal .is-today { box-shadow: inset 0 0 0 2px var(--nc); } .slog-cal .has.is-on { outline: 2px solid var(--nc); outline-offset: 2px; }
 .slog-found { display: grid; gap: .5rem; } .slog-found h3 { margin: 0 0 .4rem; font: 500 1.25rem var(--font-display); } .slog-found button { display: flex; align-items: center; gap: .85rem; padding: .55rem; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--nc) 7%, var(--v-surface)); color: inherit; font: inherit; text-align: left; cursor: pointer; } .slog-found button:hover { background: color-mix(in srgb, var(--nc) 13%, var(--v-surface)); } .slog-found button > span:last-child { min-width: 0; display: grid; } .slog-found small { color: var(--v-muted); } .slog-found i { overflow: hidden; font-style: normal; font-size: .88rem; white-space: nowrap; text-overflow: ellipsis; }
 @media (max-width: 599px) { .slog .bnd-top { flex-wrap: wrap; } .slog .bnd-top .sb-back { order: -1; width: auto; } .slog .bnd-top .tb-search { flex: 1 1 100%; margin-left: 0; } .slog-cal { gap: .25rem; } .slog-cal button { border-radius: 10px; } .slog-cal button b { left: .3rem; top: .2rem; font-size: .76rem; } .slog-cal button > svg { width: .7rem; height: .7rem; right: .25rem; bottom: .25rem; } .slog-cal em { right: .2rem; bottom: .2rem; padding: 0 .28rem; font-size: .66rem; line-height: 1.1rem; } }
+/* A semana em velas (29/12): fotos sobre a mesa; --t é a altura do topo da vela na foto (180 de altura) */
+.vela-mesa { --k: .79px; position: relative; flex: 1; min-height: 13.4rem; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 1.1rem; overflow: hidden; background: #150d10 url('/cenas/velas/mesa.webp') center bottom / max(100%, 29rem) 18rem no-repeat; }
+.vela-mesa ol { display: flex; justify-content: space-between; margin: 0; padding: 0 .55rem; list-style: none; } .vela-mesa li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; color: #d9c6b6; }
+.vela-mesa li > span { position: relative; width: calc(44 * var(--k)); height: calc(180 * var(--k)); } .vela-mesa li img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; } .vela-mesa li small { font-size: .74rem; line-height: 1.2; } .vela-mesa li.is-today small { color: #fff; font-weight: 700; } .vela-mesa li.is-lit small { color: #ffe0b4; }
+.vela-mesa li.is-lit > span::before { content: ''; position: absolute; left: 50%; top: calc((var(--t) - 18) * var(--k)); width: 7rem; height: 7rem; margin: -3.5rem 0 0 -3.5rem; border-radius: 50%; background: radial-gradient(circle, rgb(255 176 84 / .42), rgb(255 140 50 / .13) 38%, transparent 68%); mix-blend-mode: screen; pointer-events: none; }
+.vela-mesa li img.vela-chama { inset: auto; left: 50%; top: calc((var(--t) - 33) * var(--k)); width: calc(18 * var(--k)); height: calc(36 * var(--k)); margin-left: calc(-9 * var(--k)); transform-origin: 50% 92%; }
+.vela-mesa > .btn { align-self: center; margin: .45rem 0 .7rem; }
+@media (prefers-reduced-motion: no-preference) { .vela-chama { animation: vela-chama 2.3s ease-in-out var(--d) infinite alternate; } .vela-mesa li.is-lit > span::before { animation: vela-luz 3.1s ease-in-out var(--d) infinite alternate; } }
+@keyframes vela-chama { 0% { transform: scale(1, .96) rotate(-1.2deg); } 35% { transform: scale(.95, 1.05) rotate(.8deg); } 65% { transform: scale(1.03, .98) rotate(-.4deg); } 100% { transform: scale(.98, 1.03) rotate(1.3deg); } } @keyframes vela-luz { from { opacity: .82; } to { opacity: 1; } }
+/* os blocos fecham certinho: datas (1) + páginas (2); Para comprar na largura toda */
+.sp-mas > .is-full { grid-column: 1 / -1; }
