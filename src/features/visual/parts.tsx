@@ -1,3 +1,4 @@
+import { BlockIcon } from '../common/Blocks'
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Check, ImagePlus, Pencil, X, type LucideIcon } from 'lucide-react'
@@ -26,10 +27,11 @@ export function useVisualNav() {
 }
 
 /** Título de uma seção (fonte de título, com uma linha de explicação). */
-export function VHead({ title, text, children, level = 2 }: { title: string; text?: ReactNode; children?: ReactNode; level?: 2 | 3 }) {
+export function VHead({ title, text, children, level = 2, icon: Ic, color }: { icon?: LucideIcon; color?: string; title: string; text?: ReactNode; children?: ReactNode; level?: 2 | 3 }) {
   const H = level === 2 ? 'h2' : 'h3'
   return (
     <div className="vi-head">
+      {Ic && <BlockIcon icon={Ic} color={color ?? '#6b4c9a'} />}
       <div className="min-w-0 flex-1">
         <H className={level === 2 ? 'vi-h2' : 'vi-h3'}>{title}</H>
         {text && <p className="vi-lead">{text}</p>}

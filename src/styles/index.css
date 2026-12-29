@@ -9744,8 +9744,6 @@ button.cap-n { cursor: pointer; } button.cap-n:hover { background: color-mix(in 
 .ml-fit { display: flex; align-items: center; gap: .35rem; margin: 0 0 .5rem; font-size: .75rem; font-weight: 600; color: var(--v-muted); }
 .jn-summary { margin: 0 0 1rem; font-size: .8125rem; color: var(--v-muted); }
 /* Modo Hoje: em “Hoje”, o que vem depois na página some */
-.today-mode.is-on ~ * { display: none !important; }
-.today-mode.is-on { padding: 1rem; border-radius: 18px; background: var(--v-surface); box-shadow: 0 0 0 1px var(--v-line); }
 
 /* ======================================================================================================
  * 22/12, primeira parte da lista grande (prévia aprovada)
@@ -13829,3 +13827,13 @@ small.alt-why { color: var(--v-brand) !important; font-weight: 600; } .alt-none 
 .wish-form-top { padding: 0; background: none; box-shadow: none; }
 .g-form-field input, .unit-sel { border: 1px solid color-mix(in srgb, var(--v-ink) 15%, var(--v-surface)); border-radius: 99px; background-color: var(--v-surface); }
 .month-day-picker .weekday-chip { justify-content: center; padding-inline: 0; text-align: center; }
+/* Páginas principais iguais (29/12): rotina, pendências, acabando e um pouco de cada subpágina */
+.hub-blk-body .rt-tools { margin-bottom: .55rem; }
+.esh-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.1rem; }
+.vp { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr); gap: 1.1rem; align-items: center; } .vp-colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; height: 7.5rem; padding: 0; border: 0; background: none; cursor: pointer; } .vp-colors i { border-radius: 12px; } .vp-colors i:first-child { grid-row: span 2; }
+.vp h3 { margin: .1rem 0 .2rem; font: 500 1.25rem/1.2 var(--font-display); } .vp p { margin: 0; color: var(--v-muted); font-size: .88rem; } .vp-bar { display: block; height: 6px; margin: .55rem 0 .8rem; border-radius: 99px; background: color-mix(in srgb, var(--v-ink) 8%, var(--v-surface)); overflow: hidden; } .vp-bar u { display: block; height: 100%; border-radius: inherit; background: var(--v-brand); }
+.vi-head .bl-ic { align-self: flex-start; }
+@media (max-width: 30rem) { .vp { grid-template-columns: 1fr; } .vp-colors { height: 5rem; } }
+.pg-pend .hs-it, .pg-pend .hs-it + .hs-it { padding: 8px 11px; margin-top: 7px; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--c, var(--v-brand)) 12%, var(--v-surface)); }
+.bl > header > a { margin-left: auto; font-size: .78rem; font-weight: 600; text-decoration: none; }
+.hub-blk-body .bh-near { grid-template-columns: minmax(0, 1fr); gap: 7px; } .hub-blk-body .bh-near > li { grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: .35rem .7rem; padding: 9px 12px; border-radius: 12px; } .hub-blk-body .bh-near-main { grid-column: 1 / -1; display: flex; align-items: center; gap: .6rem; text-align: left; } .hub-blk-body .bh-near .shf-pic { flex: none; height: 2.1rem; } .hub-blk-body .bh-near > li > span:last-child { grid-column: 1 / -1; }

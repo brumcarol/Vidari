@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ExternalLink, House, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { useCollection, useUpdate } from '@/data/hooks'
 import { wishOpen, PRIORITY_LABELS, TASK_PRIORITIES, WISH_STATUS_LABELS, WISH_STATUSES, type HouseTask, type RoutineFrequency, type WishlistItem } from '@/domain/entities'
-import { describeWhen, houseCount, houseItemsOn, houseLate, houseWeek, lateLabel, monthRange, roomLabel, timesLabel, weekCheckDay, weekRange, type HouseWeekItem } from '@/domain/house'
-import { LowStockAlert } from '../food/LowStockAlert'
+import { describeWhen, houseCount, houseItemsOn, houseLate, houseWeek, lateLabel, monthRange, roomLabel, weekCheckDay, weekRange, type HouseWeekItem } from '@/domain/house'
+import { AreaRoutine } from '../dashboard/widgets/RoutineWidget'
+import { LowStock, PagePending, PendingLink } from '../common/PageBlocks'
 import { PageHeader } from '../common/PageHeader'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { SubpageHub } from '../common/SubpageHub'
@@ -45,6 +46,8 @@ const FREQ_COLS: { freq: RoutineFrequency; label: string; color: string }[] = [
   { freq: 'mensal', label: 'Todo mês', color: 'var(--v-muted)' },
 ]
 
+const HOME_STOCK = ['limpeza', 'banheiro', 'lavanderia', 'casa', 'gatos']
+
 /** Casa: o resumo, atalhos para o Catálogo de cômodos e a Rotina da casa, e a Wishlist da casa. */
 export function HousePage() {
   const page = pageByKey('casa')!
@@ -53,6 +56,7 @@ export function HousePage() {
   const house = find.trim() ? { ...houseAll, tasks: houseAll.tasks.filter((t) => matchesItem(t, find)) } : houseAll
   const today = todayISO()
   const openItem = useOpenItem()
+  const navigate = useNavigate()
   const openTask = (t: HouseTask) => openItem('casa', t.id)
   const wishes = (useCollection('wishlist_items').data ?? []).filter((w) => w.area === 'casa' && matchesItem(w, find)).sort((a, b) => a.position - b.position)
   const [wishId, setWishId] = useState<string | null>(null)
@@ -142,21 +146,12 @@ export function HousePage() {
       <PeekPencil tipo="casa" id={p.task.id} title={p.task.title} />
     </li>
   )
-  const roomName = (t: HouseTask) => house.rooms.find((r) => r.id === t.roomId)?.name
   const [showLate, setShowLate] = useLateShown('casa')
   const lateToggle = <LateToggle count={late.length} shown={showLate} onChange={setShowLate} />
   const lateRows = late.map((l) => line({ key: `late-${l.block.id}`, task: l.task, done: false, late: true, right: lateLabel(l), onToggle: (v) => house.toggle(l.block.id, today, null, v) }))
   const lateList = (
     <ul className="hs-list" aria-label="Tarefas atrasadas">
       {lateRows}
-    </ul>
-  )
-  const todayList = (
-    <ul className="hs-list" aria-label="Tarefas de hoje">
-      {items.map((it) =>
-        line({ key: it.block.id, task: it.task, done: it.done, right: [roomName(it.task), timesLabel(it.perDay, it.times)].filter(Boolean).join(' · '), onToggle: (v) => house.toggle(it.block.id, today, it.logId, v) }),
-      )}
-      {showLate && lateRows}
     </ul>
   )
   const weekRows = (only?: string | null) =>
@@ -205,8 +200,6 @@ export function HousePage() {
             'casa-rotina': `hoje ${doneToday} de ${items.length} · semana ${weekCount.done} de ${weekCount.total}`,
           }}
         />
-        <LowStockAlert />
-
         <div className="page-toolbar">
           <ViewTabs label="Visualização da casa" options={OPTIONS} enabled={views.enabled} value={view} onChange={setPicked} />
           <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -242,34 +235,19 @@ export function HousePage() {
           blocks={[
             {
               id: 'hoje',
-              title: 'Hoje',
+              title: 'Rotina da casa',
               label: 'Hoje na casa',
-              size: 'm',
+              w: 1,
               fit: true,
-              h: 1.6,
-              action: (
-                <span className="flex items-center gap-2">
-                  {lateToggle}
-                  {items.length > 0 && <small className="text-muted">{doneToday} de {items.length}</small>}
-                </span>
-              ),
-              body:
-                items.length === 0 && late.length === 0 ? (
-                  <PanelEmpty>
-                    Nada da casa para hoje.{' '}
-                    {house.tasks.length === 0 ? (
-                      <Link to="/casa/catalogo" className="font-semibold text-brand">
-                        Comece pelo Catálogo de cômodos.
-                      </Link>
-                    ) : null}
-                  </PanelEmpty>
-                ) : (
-                  todayList
-                ),
+              action: <Link to="/casa/rotina" className="text-brand">Ver tudo</Link>,
+              body: <AreaRoutine bare area="casa" title="Rotina da casa" icon="house" to="/casa/rotina" empty="Nada da casa para hoje" emptyWeek="Nada da casa nesta semana" emptyMonth="Nada mensal da casa neste mês" ornament="sprig" />,
             },
+            { id: 'casa-grandes', title: 'Pendências', w: 1, fit: true, action: <PendingLink area="casa" />, body: <PagePending area="casa" /> },
+            { id: 'acabando', title: 'Acabando', w: 1, fit: true, action: <Link to={'/casa/estoque' as never} className="text-brand">Ver tudo</Link>, body: <LowStock inGroup={(c) => HOME_STOCK.includes(c)} onOpen={(id) => void navigate({ to: '/casa/estoque', search: { item: id } } as never)} /> },
             {
               id: 'semana',
               title: 'Esta semana',
+              hidden: true,
               size: 'm',
               fit: true,
               h: 1.6,
@@ -279,6 +257,7 @@ export function HousePage() {
             {
               id: 'casa-atrasadas',
               title: 'Tarefas atrasadas',
+              hidden: true,
               w: 1,
               fit: true,
               h: 1.6,
@@ -286,17 +265,9 @@ export function HousePage() {
               body: late.length && !showLate ? <PanelEmpty>Escondidas. Toque no reloginho para ver.</PanelEmpty> : late.length ? lateList : <PanelEmpty>Nada atrasado.</PanelEmpty>,
             },
             {
-              id: 'casa-grandes',
-              title: 'Próximas tarefas grandes',
-              label: 'Outras tarefas da casa',
-              w: 1,
-              fit: true,
-              h: 1.6,
-              body: loose.length ? looseList : <PanelEmpty>Tarefas soltas da casa (de Pendências ou da Caixa de entrada) aparecem aqui, pela data.</PanelEmpty>,
-            },
-            {
               id: 'casa-mes',
               title: 'Este mês',
+              hidden: true,
               w: 1,
               fit: true,
               h: 1.6,

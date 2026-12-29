@@ -1,3 +1,4 @@
+import { PendingCard } from '../common/PageBlocks'
 import { BlockIcon } from '../common/Blocks'
 import { CoverStrip } from './PageCover'
 import { useMemo, useState, type CSSProperties } from 'react'
@@ -67,7 +68,7 @@ export function StudiesHome() {
           }}
         />
         {current && <Continue t={current} data={data} />}
-        <div className="esh-two">
+        <div className="esh-three">
           <section className="card" aria-label="Hoje">
             <div className="esh-head">
               <BlockIcon icon={CalendarCheck} color="#6b4c9a" />
@@ -78,6 +79,7 @@ export function StudiesHome() {
             </div>
             <DayList iso={today} sessions={todays} logs={logs} data={data} onOpen={(e) => setDlg({ event: e })} empty="Nenhuma sessão de estudo hoje." />
           </section>
+          <PendingCard area="estudos" />
           <WeekBars byDay={minutesByDay(sessions, logs)} today={today} />
         </div>
         <LastPages data={data} entries={notes.slice(0, 5)} />

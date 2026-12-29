@@ -28,6 +28,7 @@ import {
 import { PageHeader } from '../common/PageHeader'
 import { SearchBox } from '../common/SearchBox'
 import { matchesQuery } from '@/lib/search'
+import { PendingCard } from '../common/PageBlocks'
 import { SubpageHub } from '../common/SubpageHub'
 import { useCollection } from '@/data/hooks'
 import { usePageViews, ViewsMenu, ViewTabs } from '../common/PageViews'
@@ -159,6 +160,7 @@ export function FinanceOverviewPage() {
           <ForeignView id="list" data={NO_DATES} today={today} options={{}} setOptions={() => {}} items={movementItems(data, settings, null, setEdit).filter((i) => matchesQuery([i.title, ...i.facts.map((f) => f.value), i.note].join(' '), search))} />
         ) : view === 'dashboard' ? (
           empty ? (
+            <>
             <FinEmpty
               title="Suas finanças começam aqui"
               actions={
@@ -172,11 +174,14 @@ export function FinanceOverviewPage() {
             >
               Comece informando quanto você tem disponível hoje e a partir de quando quer acompanhar. Depois, registre as entradas, as contas fixas e os gastos: os indicadores e gráficos aparecem com os seus números, nunca com valores inventados.
             </FinEmpty>
+              <PendingCard area="financas" />
+            </>
           ) : (
             <>
               <MonthNav ym={ym} onChange={setYm} />
               <OverviewPanel data={data} settings={settings} ym={ym} today={today} summary={m} available={available} reserve={mainReserve} onOpenBill={(b) => openItem('conta', b.id)} onOpenIncome={(i) => openItem('entrada', i.id)} />
               {m.warnings.length > 0 && <Warnings list={m.warnings} />}
+              <PendingCard area="financas" />
               <PlansBlock ym={ym} currentYm={ymOf(today)} available={available} />
               <details className="fin-more">
                 <summary>Comparar com o mês passado e ver os gráficos</summary>

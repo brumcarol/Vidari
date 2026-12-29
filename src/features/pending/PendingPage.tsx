@@ -77,7 +77,7 @@ export function PendingPage() {
   const view: PView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
   const [scope, setScope] = useState<PendingScope | null>(null)
   const activeScope = scope ?? scopeFor()
-  const [areas, setAreas] = useState<TaskArea[]>([])
+  const [areas, setAreas] = useState<TaskArea[]>(() => { const p = new URLSearchParams(window.location.search).get('pagina') as TaskArea | null; return p && AREAS.includes(p as never) ? [p] : [] })
   const [pillar, setPillar] = useState('')
   const [find, setFind] = useState('')
   const [editing, setEditing] = useState<Task | null>(null)

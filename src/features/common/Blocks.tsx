@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { BookOpen, CalendarDays, Check, Clock, CookingPot, FileText, Flower2, Gauge, Heart, History, Home, Hourglass, Layers, ListChecks, MapPin, Moon, Music, NotebookPen, PackageOpen, Quote, Shirt, ShoppingBasket, Sparkles, Stethoscope, Target, TrendingUp, Tv, Utensils, Waves, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarDays, Check, Clock, CookingPot, FileText, Flower2, Gauge, Heart, History, Home, Hourglass, Layers, ListChecks, MapPin, Moon, Palette, Music, NotebookPen, PackageOpen, Quote, Shirt, ShoppingBasket, Sparkles, Stethoscope, Target, TrendingUp, Tv, Utensils, Waves, type LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
 /**
@@ -64,8 +64,8 @@ export function Line({ title, sub, done, onCheck, checkLabel, media, onOpen, ope
 const V = '#6b4c9a', B = '#3f6799', G = '#2f7a55', M = '#805a43', K = '#a8335f', T = '#1f6d73'
 /** O desenho e a cor dos blocos das páginas com painel, pelo nome interno do bloco. */
 const LOOKS: Record<string, [LucideIcon, string]> = {
-  hoje: [ListChecks, V], semana: [CalendarDays, B], 'casa-atrasadas': [History, K], 'casa-grandes': [Layers, M], 'casa-mes': [CalendarDays, T],
-  look: [Shirt, B], acabando: [PackageOpen, M], proximos: [Clock, T], areas: [Flower2, K], recentes: [History, V],
+  hoje: [ListChecks, V], semana: [CalendarDays, B], 'casa-atrasadas': [History, K], 'casa-grandes': [ListChecks, K], 'casa-mes': [CalendarDays, T],
+  rotina: [Target, G], tarefas: [ListChecks, K], visual: [Palette, V], look: [Shirt, B], acabando: [PackageOpen, M], proximos: [Clock, T], areas: [Flower2, K], recentes: [History, V],
   ultimos: [History, B], colecoes: [Layers, M], ano: [TrendingUp, G], favoritos: [Heart, K], generos: [Tv, T], avaliacoes: [NotebookPen, V],
   continuar: [BookOpen, B], revisar: [History, K], anotacoes: [FileText, V], momento: [Clock, T], playlists: [Music, V], frequencias: [Waves, B],
   pendencias: [ListChecks, K], 'treinos-hoje': [Target, G], consultas: [Stethoscope, B], especialidades: [Stethoscope, T], progresso: [TrendingUp, V],

@@ -16,6 +16,7 @@ export const AREA_LABELS: Record<TaskArea, string> = {
   casa: 'Casa',
   beleza: 'Beleza',
   saude: 'Saúde',
+  alimentacao: 'Alimentação',
   estudos: 'Estudos',
   financas: 'Finanças',
   espiritualidade: 'Espiritualidade',

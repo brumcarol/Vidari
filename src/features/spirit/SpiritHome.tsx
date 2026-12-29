@@ -23,6 +23,7 @@ import { usePeek } from '../item/peek'
 import { MiniShelf } from '../books/MiniShelf'
 import { BookCover } from './BookCover'
 import { CardPic } from './CardPic'
+import { LowStock, PendingCard } from '../common/PageBlocks'
 import { MoonToday, WeekLanterns } from './HomeBlocks'
 import { LeafCards } from './BookSheet'
 import { Scene } from './scenes'
@@ -127,11 +128,13 @@ function Body({ area, data }: { area?: SpiritArea; data: SpiritData }) {
         {!area && <WeekConnection data={data} />}
         <YearShelf wide={area !== 'bruxaria'} books={books.map((b) => b.item.id)} to={pageByKey(area ? `${area}-biblioteca` : 'biblioteca-espiritual')!.path} />
         <MoonToday />
+        {!area && <PendingCard area="espiritualidade" />}
+        {!area && <SpiritLow />}
         <Studying area={area} data={data} />
         {!area && <CardToStudy data={data} />}
         {!area && <LastDream data={data} />}
         {!area && <Dates data={data} />}
-        <LastPages area={area} data={data} />
+        <LastPages wide={!area} area={area} data={data} />
         {area !== 'pombagira' && <ToBuy wide={!area} />}
       </div>
       <Shelf area={area} />
@@ -140,6 +143,17 @@ function Body({ area, data }: { area?: SpiritArea; data: SpiritData }) {
 }
 
 /* ---------- Os blocos ---------- */
+
+/** Ervas, incensos, velas… abaixo do mínimo. */
+function SpiritLow() {
+  const navigate = useNavigate()
+  const to = pageByKey('estoque-espiritual')!.path
+  return (
+    <Card icon="package-open" label="Acabando" title="Acabando" action={{ label: 'Ver tudo', to }}>
+      <LowStock inGroup={(c) => c.startsWith('b-')} onOpen={(id) => void navigate({ to, search: { item: id } } as never)} />
+    </Card>
+  )
+}
 
 /** Os livros de espiritualidade terminados neste ano, em pé na estante. */
 function YearShelf({ books: ids, to, wide }: { wide?: boolean; books: string[]; to: string }) {
@@ -298,14 +312,14 @@ function Dates({ data }: { data: SpiritData }) {
   )
 }
 
-function LastPages({ area, data }: { area?: SpiritArea; data: SpiritData }) {
+function LastPages({ area, data, wide }: { wide?: boolean; area?: SpiritArea; data: SpiritData }) {
   const navigate = useNavigate()
   const list = data.nodes
     .filter((n) => BOOKS.some((b) => b.book === n.book && (!area || b.area === area)) && n.kind !== 'livro' && n.kind !== 'modelo' && Date.parse(n.updatedAt) - Date.parse(n.createdAt) > 1000)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 4)
   return (
-    <Card className="is-leaves" icon="feather" label="Últimas páginas escritas" title="Últimas páginas escritas">
+    <Card className={wide ? 'is-leaves is-two' : 'is-leaves'} icon="feather" label="Últimas páginas escritas" title="Últimas páginas escritas">
       {list.length ? (
         <LeafCards label="Últimas páginas" onOpen={(n) => void navigate(nodeRoute(n) as never)} items={list.map((n) => ({ n, sub: `${BOOKS.find((b) => b.book === n.book)?.short}${area ? '' : ` · ${AREA_NAME[areaOfBook(n.book) ?? '']}`}` }))} />
       ) : (

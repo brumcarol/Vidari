@@ -21,7 +21,7 @@ export const pillarKey = z.enum(PILLAR_KEYS)
 export const storedStatus = z.enum(STORED_STATUS_KEYS)
 
 /** Áreas que possuem tarefas (todas as tarefas vivem numa única tabela). */
-export const TASK_AREAS = ['inbox', 'pendencias', 'casa', 'beleza', 'saude', 'estudos', 'financas', 'espiritualidade', 'projetos'] as const
+export const TASK_AREAS = ['inbox', 'pendencias', 'casa', 'beleza', 'saude', 'alimentacao', 'estudos', 'financas', 'espiritualidade', 'projetos'] as const
 export const taskArea = z.enum(TASK_AREAS)
 export type TaskArea = z.infer<typeof taskArea>
 

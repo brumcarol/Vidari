@@ -23,6 +23,7 @@ const LOOK: Record<TaskDestination | 'compromisso', { icon: string; color: strin
   casa: { icon: 'house', color: 'var(--v-page-casa, #a45a3c)' },
   beleza: { icon: 'sparkles', color: originColor(null, 'beleza') },
   saude: { icon: 'heart-pulse', color: originColor(null, 'saude') },
+  alimentacao: { icon: 'utensils', color: '#2f7a55' },
   estudos: { icon: 'book-open', color: originColor(null, 'estudos') },
   financas: { icon: 'wallet', color: originColor(null, 'financas') },
   espiritualidade: { icon: 'moon', color: originColor(null, 'espiritualidade') },

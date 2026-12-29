@@ -1,5 +1,4 @@
 import { useState, type CSSProperties } from 'react'
-import { careEmoji } from '@/domain/careEmoji'
 import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -17,9 +16,12 @@ import { houseItemsOn, weekRange } from '@/domain/house'
 import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO } from '@/lib/format'
 import { fold, matchesItem } from '@/lib/search'
 import { cn } from '@/lib/cn'
-import { LateToggle, useLateShown } from '../common/LateToggle'
+import { useLateShown } from '../common/LateToggle'
 import { PageHeader } from '../common/PageHeader'
 import { NotionTable, textCol, type NCol } from '../common/NotionTable'
+import { AreaRoutine } from '../dashboard/widgets/RoutineWidget'
+import { PagePending, PendingLink } from '../common/PageBlocks'
+import { VisualPeek } from '../visual/VisualPeek'
 import { SubpageHub } from '../common/SubpageHub'
 import { HubPanel, PanelBars, PanelEmpty } from '../common/HubPanel'
 import { SearchBox } from '../common/SearchBox'
@@ -32,7 +34,7 @@ import { SpaceRoutine } from '../house/HouseRoutinePage'
 import { RoomDialog } from '../house/RoomDialog'
 import { useBeautySpace } from '../house/space'
 import { BeautyTaskDialog, PackDialog, ProductDialog, UseDialog } from './dialogs'
-import { areaOf, BEAUTY_COLOR, beautyDay, nearEnd, productNames, productTail, toBuy } from './parts'
+import { areaOf, BEAUTY_COLOR, beautyDay, nearEnd, productTail, toBuy } from './parts'
 import type { Beauty } from './useBeauty'
 
 const NONE: never[] = []
@@ -60,7 +62,7 @@ export function BeautyHome() {
   const today = todayISO()
   const [buying, setBuying] = useState<BeautyProduct | null>(null)
   const day = beautyDay(beauty, today)
-  const [showLate, setShowLate] = useLateShown('beleza')
+  const [showLate] = useLateShown('beleza')
   const week = weekRange(today)
   const totals = journeyTotals(useAnswerMap(useCollection('visual_answers').data ?? NONE))
   const journey = { done: totals.stagesDone, all: totals.stages }
@@ -103,48 +105,28 @@ export function BeautyHome() {
           blocks={[
             {
               id: 'hoje',
-              title: 'Cuidados de hoje',
+              title: 'Rotina de beleza',
               label: 'Hoje na beleza',
-              size: 'm',
+              w: 1,
               fit: true,
               action: (
-                <span className="flex items-center gap-2">
-                  <LateToggle count={day.late.length} shown={showLate} onChange={setShowLate} word="atrasados" />
-                  <Link to={'/pilares/beleza/rotina' as never} className="text-brand">
-                    rotina
-                  </Link>
-                </span>
-              ),
-              body: day.tasks.length || day.late.length ? (
-                <TodayCare showLate={showLate} beauty={beauty} openTask={openTask} />
-              ) : (
-                <PanelEmpty>
-                  Nada de beleza para hoje.{' '}
-                  {!beauty.tasks.length ? (
-                    <Link to={'/pilares/beleza/catalogo' as never} className="font-semibold text-brand">
-                      Crie o primeiro cuidado.
-                    </Link>
-                  ) : null}
-                </PanelEmpty>
-              ),
-            },
-            {
-              id: 'look',
-              title: 'Look de hoje',
-              size: 'm',
-              fit: true,
-              action: (
-                <Link to={'/pilares/beleza/guarda-roupa' as never} className="text-brand">
-                  guarda-roupa
+                <Link to={'/pilares/beleza/rotina' as never} className="text-brand">
+                  Ver tudo
                 </Link>
               ),
-              body: <TodayLook />,
+              body: <AreaRoutine bare area="beleza" title="Rotina de beleza" icon="sparkles" to="/pilares/beleza/rotina" empty="Nenhum cuidado para hoje" emptyWeek="Nenhum cuidado nesta semana" emptyMonth="Nenhum cuidado neste mês" ornament="blossom" />,
             },
+            { id: 'pendencias', title: 'Pendências', w: 1, fit: true, action: <PendingLink area="beleza" />, body: <PagePending area="beleza" /> },
             {
               id: 'acabando',
               title: 'Perto de acabar',
-              size: 'g',
+              w: 1,
               fit: true,
+              action: (
+                <Link to={'/pilares/beleza/produtos' as never} className="text-brand">
+                  Ver tudo
+                </Link>
+              ),
               body: near.length ? (
                 <ul className="bh-near" aria-label="Produtos perto de acabar">
                   {near.slice(0, 8).map((p) => {
@@ -168,8 +150,32 @@ export function BeautyHome() {
                   })}
                 </ul>
               ) : (
-                <PanelEmpty>A previsão vem dos usos (cada check de um cuidado conta) e das embalagens que já terminaram. Sem dados, o app não chuta.</PanelEmpty>
+                <PanelEmpty>Nada perto de acabar. A previsão vem dos seus usos.</PanelEmpty>
               ),
+            },
+            {
+              id: 'look',
+              title: 'Look de hoje',
+              w: 1,
+              fit: true,
+              action: (
+                <Link to={'/pilares/beleza/guarda-roupa' as never} className="text-brand">
+                  Guarda-roupa
+                </Link>
+              ),
+              body: <TodayLook />,
+            },
+            {
+              id: 'visual',
+              title: 'Identidade Visual',
+              w: 2,
+              fit: true,
+              action: (
+                <Link to={'/pilares/beleza/identidade-visual' as never} className="text-brand">
+                  Ver tudo
+                </Link>
+              ),
+              body: <VisualPeek />,
             },
             {
               id: 'proximos',
@@ -240,34 +246,6 @@ export function BeautyHome() {
       </div>
       <PackDialog beauty={beauty} product={buying} onOpenChange={(o) => !o && setBuying(null)} />
     </>
-  )
-}
-
-/** Os cuidados de hoje, um por linha, com “Fiz”. Tocar no nome abre o cuidado. */
-function TodayCare({ beauty, openTask, showLate }: { showLate: boolean; beauty: Beauty; openTask: (t: BeautyTask) => void }) {
-  const today = todayISO()
-  const day = beautyDay(beauty, today)
-  const rows = [
-    ...day.tasks.map((i) => ({ key: i.block.id, task: i.task, done: i.done, sub: [i.task.timeOfDay, i.task.minutes ? `${i.task.minutes} min` : null, i.perDay > 1 ? `${i.times} de ${i.perDay} vezes` : null, productNames(beauty, i.task).join(', ')].filter(Boolean).join(' · '), go: () => beauty.toggle(i.block.id, today, i.logId, !i.done) })),
-    ...(showLate ? day.late : []).map((l) => ({ key: `l-${l.block.id}`, task: l.task, done: false, sub: `atrasado, era ${relativeDay(l.date, today) ?? dateShort(l.date)}`, go: () => beauty.toggle(l.block.id, today, null, true) })),
-  ]
-  return (
-    <ul className="fin-lines" aria-label="Cuidados de hoje">
-      {rows.map((r) => (
-        <li key={r.key} className={cn('fin-line', r.done && 'is-done')} style={{ '--c': areaOf(beauty, r.task.roomId)?.color ?? BEAUTY_COLOR } as CSSProperties}>
-          <span className="fin-dot" aria-hidden>
-            {careEmoji(r.task.title, 'beleza')}
-          </span>
-          <button type="button" className="fin-soon-main" onClick={() => openTask(r.task)}>
-            <b>{r.task.title}</b>
-            <small>{r.sub || areaLabel(areaOf(beauty, r.task.roomId))}</small>
-          </button>
-          <Button size="sm" variant={r.done ? 'primary' : 'secondary'} role="checkbox" aria-checked={r.done} aria-label={`Concluir: ${r.task.title}`} onClick={r.go}>
-            <Check aria-hidden /> {r.done ? 'Feito' : 'Fiz'}
-          </Button>
-        </li>
-      ))}
-    </ul>
   )
 }
 

@@ -4,10 +4,11 @@ import { fold } from '@/lib/search'
 import { useCollection } from '@/data/hooks'
 import { Fragment, useState, type CSSProperties } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
+import { ListChecks, ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
 import { Button, Checkbox, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
+import { PagePending, PendingLink } from '../common/PageBlocks'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
 import { addDays, consolidate, isProduct, isRecipe, portionsPer, portionsText, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
@@ -388,6 +389,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
         }}
       />
       <div className="bls is-even">
+        <div className="bls-col is-first">
         <Block icon={Utensils} color="#a8760f" title="Hoje" label="Cardápio de hoje" note={td.length ? `${td.filter((m) => m.done).length} de ${td.length}` : undefined}>
           <DayMenu food={food} day={today} onOpen={onOpen} label="Hoje" />
           {missing.length > 0 && (
@@ -404,6 +406,10 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
             </p>
           )}
         </Block>
+        <Block icon={ListChecks} color="#a8335f" title="Pendências" action={<PendingLink area="alimentacao" />}>
+          <PagePending area="alimentacao" max={4} />
+        </Block>
+        </div>
         <Block icon={CalendarDays} color="#6b4c9a" title="Amanhã" note={dm(tomorrow)}>
           <DayMenu food={food} day={tomorrow} onOpen={onOpen} label="Amanhã" />
         </Block>

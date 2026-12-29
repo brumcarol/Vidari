@@ -140,7 +140,7 @@ function TrainCard({ i, session: s, date, today, onToggle, onOpen, tag }: { i: C
 }
 
 /** Um bloco de rotina da página inicial, igual em todas (28/12): Diária, Semanal e Mensal, com o check em cada linha. */
-export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMonth, ornament }: { area: AreaKey; title: string; icon: string; to: string; search?: (p: Period) => Record<string, string>; empty: string; emptyWeek: string; emptyMonth: string; ornament: 'laurel' | 'moon' | 'sprig' | 'blossom' }) {
+export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, emptyMonth, ornament, bare }: { /** só o conteúdo, para dentro de um bloco que já tem título */ bare?: boolean; area: AreaKey; title: string; icon: string; to: string; search?: (p: Period) => Record<string, string>; empty: string; emptyWeek: string; emptyMonth: string; ornament: 'laurel' | 'moon' | 'sprig' | 'blossom' }) {
   const today = todayISO()
   const [period, setPeriod] = useRoutinePeriod(area)
   const { data, isLoading } = useCalendarData()
@@ -193,18 +193,14 @@ export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, e
     const per = b ? perDayOf(b) : 1
     return timesLabel(per, timesDone(data.routineLogs.find((l) => l.routineBlockId === id && l.date === date), per))
   }
-  return (
-    <Card
-      icon={icon}
-      title={rows.length ? <>{title} <span className="card-count">{done}/{rows.length}</span></> : title}
-      action={{ label: 'Ver tudo', to, search: search?.(period) }}
-      tools={
-        <div className="filter-seg flex flex-wrap items-center gap-1.5">
-          <Segmented<Period> label={`Período: ${title}`} value={period} onChange={setPeriod} options={PERIODS} />
-          {!isLoading && <LateToggle count={lateCount} shown={showLate} onChange={setShowLate} word={area === 'beleza' ? 'atrasados' : undefined} />}
-        </div>
-      }
-    >
+  const tools = (
+    <div className="filter-seg flex flex-wrap items-center gap-1.5">
+      <Segmented<Period> label={`Período: ${title}`} value={period} onChange={setPeriod} options={PERIODS} />
+      {!isLoading && <LateToggle count={lateCount} shown={showLate} onChange={setShowLate} word={area === 'beleza' ? 'atrasados' : undefined} />}
+    </div>
+  )
+  const body = (
+    <>
       {isLoading ? (
         <p className="text-sm text-muted">Carregando…</p>
       ) : rows.length === 0 ? (
@@ -254,6 +250,23 @@ export function AreaRoutine({ area, title, icon, to, search, empty, emptyWeek, e
         </div>
       )}
       <ItemDialog target={target} onClose={() => setTarget(null)} />
+    </>
+  )
+  if (bare)
+    return (
+      <>
+        <div className="rt-tools">{tools}</div>
+        {body}
+      </>
+    )
+  return (
+    <Card
+      icon={icon}
+      title={rows.length ? <>{title} <span className="card-count">{done}/{rows.length}</span></> : title}
+      action={{ label: 'Ver tudo', to, search: search?.(period) }}
+      tools={tools}
+    >
+      {body}
     </Card>
   )
 }

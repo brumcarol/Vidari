@@ -48,6 +48,7 @@ export const DESTINATIONS: { value: TaskDestination; label: string; pillar?: Pil
   { value: 'casa', label: 'Casa' },
   { value: 'beleza', label: 'Beleza', pillar: 'beleza' },
   { value: 'saude', label: 'Saúde', pillar: 'saude' },
+  { value: 'alimentacao', label: 'Alimentação', pillar: 'saude' },
   { value: 'estudos', label: 'Estudos', pillar: 'estudos' },
   { value: 'financas', label: 'Finanças', pillar: 'financas' },
   { value: 'espiritualidade', label: 'Espiritualidade', pillar: 'espiritualidade' },

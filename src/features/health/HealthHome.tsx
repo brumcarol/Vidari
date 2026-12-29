@@ -14,6 +14,8 @@ import { healthGroup, isOverdue, measureSeries, nextAppointments, num, saturdayO
 import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO, weekdayOfISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
+import { AreaRoutine } from '../dashboard/widgets/RoutineWidget'
+import { PagePending, PendingLink } from '../common/PageBlocks'
 import { SubpageHub } from '../common/SubpageHub'
 import { HubPanel, PanelEmpty } from '../common/HubPanel'
 import { useOpenItem } from '../item/useOpenItem'
@@ -57,17 +59,19 @@ export function HealthHome() {
           pageKey="saude"
           pageLabel="Saúde"
           blocks={[
+            { id: 'rotina', title: 'Treinos', w: 1, fit: true, action: <Link to={'/corpo/treinos' as never} className="text-brand">Ver tudo</Link>, body: <AreaRoutine bare area="treinos" title="Treinos" icon="dumbbell" to="/corpo/treinos" empty="Nenhum treino para hoje" emptyWeek="Nenhum treino nesta semana" emptyMonth="Nenhum treino neste mês" ornament="laurel" /> },
+            { id: 'tarefas', title: 'Pendências', w: 1, fit: true, action: <PendingLink area="saude" />, body: <PagePending area="saude" /> },
+            { id: 'pendencias', title: 'Médicos para resolver', label: 'Para resolver', w: 1, fit: true, action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">Ver tudo</Link>, body: <TodoList data={data} /> },
             { id: 'semana', title: 'Semana', size: 'm', fit: true, body: <HealthWeek data={data} /> },
-            { id: 'pendencias', title: 'Para resolver', size: 'm', fit: true, body: <TodoList data={data} /> },
             { id: 'treinos-hoje', title: 'Treinos de hoje', size: 'm', hidden: true, action: <Link to={'/corpo/treinos' as never} className="text-brand">treinos ›</Link>, body: <TodayWorkouts data={data} /> },
             { id: 'consultas', title: 'Próximas consultas', size: 'm', hidden: true, body: <NextList data={data} /> },
             { id: 'especialidades', title: 'Especialidades', size: 'p', hidden: true, action: <Link to={'/pilares/saude/medicos' as never} className="text-brand">médicos ›</Link>, body: <SpecRows data={data} /> },
             {
               id: 'progresso',
               title: 'Progresso',
-              size: 'p',
-              hidden: true,
-              action: <Link to={'/pilares/saude/progresso' as never} className="text-brand">progresso ›</Link>,
+              size: 'm',
+              fit: true,
+              action: <Link to={'/pilares/saude/progresso' as never} className="text-brand">Ver tudo</Link>,
               body: data.checkins.length ? (
                 <div className="flex flex-col gap-1 text-sm">
                   <span>

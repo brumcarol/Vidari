@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, Camera, ImagePlus, LayoutDashboard, NotebookPen, Palette, Shirt } from 'lucide-react'
+import { ArrowRight, Camera, Compass, ImagePlus, Images, LayoutDashboard, Lightbulb, NotebookPen, Palette, Shirt, UserRound } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useInsert } from '@/data/hooks'
 import { matches } from '@/domain/visual'
@@ -127,7 +127,7 @@ function Discovery({ v }: { v: Visual }) {
   return (
     <div className="vi-grid-2">
       <section className="vi-card">
-        <VHead title="Continuar a jornada" text="Sem fim: sempre há o que explorar." level={3} />
+        <VHead icon={Compass} color="#6b4c9a" title="Continuar a jornada" text="Sem fim: sempre há o que explorar." level={3} />
         <ol className="vi-steps">
           {STAGES.map((s, i) => {
             const p = stageProgress(s, map)
@@ -153,7 +153,7 @@ function Discovery({ v }: { v: Visual }) {
       </section>
       <div className="flex flex-col gap-4">
         <section className="vi-card">
-          <VHead title="Hipóteses sobre você" text="Vêm das suas respostas. Nada aqui é definitivo." level={3} />
+          <VHead icon={Lightbulb} color="#3f6799" title="Hipóteses sobre você" text="Vêm das suas respostas. Nada aqui é definitivo." level={3} />
           {hyps.length ? (
             hyps.slice(0, 4).map((h) => <HypothesisCard key={h.key} text={h.text} why={`Apareceu em ${h.sources} respostas.`} onAccept={(t) => act.answerHypothesis(h, 'aceita', t)} onReject={() => act.answerHypothesis(h, 'recusada')} />)
           ) : (
@@ -166,7 +166,7 @@ function Discovery({ v }: { v: Visual }) {
           )}
         </section>
         <section className="vi-card">
-          <VHead title="Perfil da minha identidade visual" level={3}>
+          <VHead icon={UserRound} color="#a8335f" title="Perfil da minha identidade visual" level={3}>
             <Button size="sm" variant="ghost" onClick={() => nav.go('estilo', { aba: 'perfil' })}>
               Abrir
             </Button>
@@ -222,7 +222,7 @@ function Creation({ v }: { v: Visual }) {
       </ul>
       <div className="vi-grid-2">
         <section className="vi-card">
-          <VHead title="Painéis recentes" level={3}>
+          <VHead icon={LayoutDashboard} color="#805a43" title="Painéis recentes" level={3}>
             <Button size="sm" variant="ghost" onClick={() => nav.go('paineis')}>
               Todos
             </Button>
@@ -241,7 +241,7 @@ function Creation({ v }: { v: Visual }) {
           )}
         </section>
         <section className="vi-card">
-          <VHead title="Paletas" level={3}>
+          <VHead icon={Palette} color="#2f7a55" title="Paletas" level={3}>
             <Button size="sm" variant="ghost" onClick={() => nav.go('biblioteca', { aba: 'paletas' })}>
               Todas
             </Button>
@@ -264,7 +264,7 @@ function Creation({ v }: { v: Visual }) {
         </section>
       </div>
       <section className="vi-card">
-        <VHead title="Referências recentes" level={3}>
+        <VHead icon={Images} color="#1f6d73" title="Referências recentes" level={3}>
           <Button size="sm" variant="ghost" onClick={() => nav.go('arquivo')}>
             Arquivo visual
           </Button>
