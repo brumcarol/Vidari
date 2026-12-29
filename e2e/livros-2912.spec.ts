@@ -33,6 +33,10 @@ test('sumário com os tópicos; divisória, folha, capa em GIF, outra capa na ga
   await expect(page.getByText('Caderno de dúvidas')).toHaveCount(0)
   await page.locator('.sb-toc-go', { hasText: 'Altar e Ferramentas' }).click()
   await expect(page.getByRole('list', { name: 'Divisórias' }).getByRole('button', { name: /^Velas/ })).toBeVisible()
+  // as divisórias vêm antes do texto e as propriedades ficam em cima
+  const y = async (l: ReturnType<Page['getByRole']>) => (await l.boundingBox())!.y
+  expect(await y(page.getByRole('group', { name: 'Propriedades da página' }))).toBeLessThan(await y(page.getByRole('region', { name: 'Divisórias' })))
+  expect(await y(page.getByRole('region', { name: 'Divisórias' }))).toBeLessThan(await y(page.getByRole('region', { name: 'Texto', exact: true })))
   await page.getByRole('button', { name: 'Folha', exact: true }).click()
   await page.getByRole('textbox', { name: 'Título' }).fill('Folha nova (exemplo)')
   await page.getByRole('textbox', { name: 'Título' }).press('Tab')

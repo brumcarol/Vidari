@@ -35,12 +35,19 @@ test('Grimório: capítulo, ficha com modelo, texto, favorito, busca, excluir e 
   await page.getByRole('button', { name: 'Ficha com campos prontos' }).click()
   // a ficha nasce com o modelo de Ervas
   await page.getByRole('textbox', { name: 'Título' }).fill('Alecrim (exemplo)')
-  await page.getByRole('button', { name: 'Campos, propriedades e ligações' }).click()
   await page.getByRole('textbox', { name: 'Nome científico' }).fill('Salvia rosmarinus')
   await page.getByRole('button', { name: 'Favoritar: Alecrim (exemplo)' }).click()
-  await page.getByRole('article').getByRole('combobox', { name: 'Propriedades mágicas' }).fill('Proteção')
-  await page.keyboard.press('Enter')
-  await page.getByRole('combobox', { name: 'Estudo' }).selectOption('estudado')
+  await expect(page.getByRole('region', { name: 'Mais desta folha' })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Propriedades mágicas: vazio/ }).click()
+  await page.getByRole('option', { name: 'Proteção', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('combobox', { name: 'Status de Alecrim (exemplo)' }).selectOption('estudado')
+  // propriedade criada por ela, como no Fichário
+  await page.getByRole('button', { name: 'Nova propriedade' }).click()
+  await page.getByRole('button', { name: 'Texto', exact: true }).click()
+  await page.getByRole('group', { name: 'Propriedades da página' }).getByRole('textbox', { name: 'Texto', exact: true }).fill('Janela da cozinha (exemplo)')
+  await page.keyboard.press('Tab')
+  await expect.poll(async () => ((await alive(page, 'spirit_nodes')).find((x) => x.title === 'Alecrim (exemplo)')?.meta as { props?: { value: string }[] })?.props?.[0]?.value).toBe('Janela da cozinha (exemplo)')
   await expect.poll(async () => { const n = (await alive(page, 'spirit_nodes')).find((x) => x.title === 'Alecrim (exemplo)'); return [(n?.fields as { value: string }[])?.some((f) => f.value === 'Salvia rosmarinus'), n?.favorite, n?.study, (n?.propertyIds as string[])?.length] }).toEqual([true, true, 'estudado', 1])
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Título' })).toHaveValue('Alecrim (exemplo)')
@@ -114,7 +121,7 @@ test('prática: a ficha fica igual, cada realização é um registro, e ela acen
     await d.getByRole('button', { name: 'Salvar' }).click()
     await expect(d).toHaveCount(0)
   }
-  await expect(page.getByRole('region', { name: 'Histórico de realizações' }).getByRole('listitem')).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Realizações' }).getByRole('listitem')).toHaveCount(2)
   const n = (await alive(page, 'spirit_nodes')).find((x) => x.title === 'Banho (exemplo)')!
   expect([n.status, (n.materials as unknown[]).length]).toEqual(['realizado', 1])
   await page.goto(`${R}/conexao-espiritual`)

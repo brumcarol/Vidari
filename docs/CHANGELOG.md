@@ -1554,3 +1554,8 @@ Sem SQL. Encolher o menu dentro de Espiritualidade, Bruxaria ou Estudos mostrava
 - Campos, propriedades, estudo e ligações guardados numa parte que abre no fim da folha.
 - Livro das Sombras de Tarô e do Baralho Cigano com capa. GIF em qualquer campo de foto.
 - Saíram Caderno de dúvidas, Fontes e Histórico de alterações (nada foi apagado).
+
+## Folhas dos livros como no Fichário (29/12) ✔
+- Propriedades em cima, com “+ Nova propriedade”; saiu o bloco “Campos, propriedades e ligações”.
+- Folha sem margem, na página toda; divisórias antes do texto.
+- “Ligar a outra coisa” e “Mudar os campos” nos três pontinhos.

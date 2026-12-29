@@ -1,7 +1,7 @@
 import { symbolFor } from '@/domain/topic-symbols'
 import { IconPicker } from '../studies/StudyIcons'
 import { useMemo, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUp, CalendarPlus, Check, CheckCheck, ChevronRight, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarPlus, Check, CheckCheck, FileUp, History, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove } from '@/data/hooks'
@@ -19,6 +19,7 @@ import { LinksPanel } from '../links/LinksPanel'
 import { NoteEditor } from '../studies/NoteEditor'
 import { useNodeBlocks, type SpiritActions, type SpiritData } from './data'
 import { colorOf, Inside, SheetHead } from './BookSheet'
+import { SheetProps } from './SheetProps'
 import { RecordDialog, type RecordDraft } from './RecordDialog'
 import { AutoText, CatalogPick, FavHeart, FieldEditor, Glyph, Heading, Materials, NodePick, NodeRow, PHOTOS, recordText, Resources, StatePill } from './ui'
 
@@ -132,59 +133,51 @@ function PlainView(props: ViewProps) {
   )
 }
 
-/** A folha dos livros: capa, ícone, título e texto livre; o que é de ficha e de prática fica guardado embaixo. */
+/** A folha dos livros, como uma página do Fichário (29/12): capa, ícone, título, propriedades em cima e o texto livre. */
 function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: ViewProps) {
   const [editing, setEditing] = useState(false)
   const [versions, setVersions] = useState(false)
+  const [side, setSide] = useState<'campos' | 'ligacoes' | null>(null)
   const [draft, setDraft] = useState<RecordDraft | null>(null)
   const isPractice = n.kind === 'pratica'
   const loose = n.kind === 'duvida' || n.kind === 'fonte'
-  const study = n.book.endsWith('-grimorio')
   const rec = recordId ? data.records.find((r) => r.id === recordId) : undefined
-  const recs = data.records.filter((r) => r.nodeId === n.id || r.nodeIds.includes(n.id))
-  // já tem o que mostrar: vem aberto
-  const [more, setMore] = useState(() => loose || isPractice || recs.length > 0 || n.fields.some((f) => f.value.trim() || f.photos?.length) || n.propertyIds.length > 0 || n.studyBlocks.length > 0 || n.resources.length > 0)
-  const practice = { n, data, actions, onDraft: setDraft, onRecord }
+  const done = isPractice ? data.records.filter((r) => r.nodeId === n.id).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')) : []
+  // o que ela já tinha escrito na parte de estudo ou guardado em links continua na folha; vazio, não aparece
+  const studied = n.studyBlocks.some((b) => 'text' in b && String(b.text ?? '').trim())
   return (
     <article className="sp-node sb-sheet" aria-label={n.title} style={{ '--c': colorOf(n) } as CSSProperties}>
-      <SheetHead n={n} actions={actions} onEdit={() => setEditing(true)} onGone={onGone} onOpen={onOpen} onVersions={() => setVersions(true)}>
+      <SheetHead n={n} actions={actions} onEdit={() => setEditing(true)} onGone={onGone} onOpen={onOpen} onVersions={() => setVersions(true)} onLinks={() => setSide('ligacoes')} onFields={n.fields.length > 0 || n.kind === 'ficha' || isPractice ? () => setSide('campos') : undefined}>
         {n.summary && <p className="sp-summary">{n.summary}</p>}
-        {(isPractice || study || n.kind === 'duvida') && (
-          <div className="sp-node-tools">
-            {isPractice && <StatePill label="Status da prática" value={n.status ?? 'experimentar'} options={PRACTICE_STATUS} onChange={(status) => actions.patch(n, { status })} />}
-            {n.kind === 'duvida' && <StatePill label="Status da dúvida" value={n.status ?? 'pendente'} options={DOUBT_STATUS} onChange={(status) => actions.patch(n, { status })} />}
-            {study && !loose && <StatePill label="Estudo" value={n.study} options={STUDY_STATE} onChange={(v) => actions.patch(n, { study: v as SpiritNode['study'] })} />}
-          </div>
-        )}
-        {isPractice && <PracticeStart {...practice} />}
+        <SheetProps n={n} data={data} actions={actions} />
+        {isPractice && <PracticeStart n={n} onDraft={setDraft} />}
       </SheetHead>
       <div className="sh-body">
-        <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
-        <Inside n={n} data={data} actions={actions} onOpen={onOpen} />
-        <section aria-label="Mais desta folha" className="sh-more">
-          <button type="button" className="sh-more-btn" aria-expanded={more} onClick={() => setMore(!more)}>
-            <ChevronRight aria-hidden /> {isPractice ? 'Quando fazer, materiais e realizações' : 'Campos, propriedades e ligações'}
-          </button>
-          {more && (
-            <div className="sp-node">
-              {isPractice && <Practice {...practice} bare />}
-              {n.kind === 'fonte' && <Source n={n} actions={actions} />}
-              {(n.fields.length > 0 || n.kind === 'ficha' || isPractice) && <Fields key={`f-${n.id}`} n={n} data={data} actions={actions} />}
-              {!loose && <CatalogPick label="Propriedades mágicas" options={data.of('propriedade')} value={n.propertyIds} onChange={(propertyIds) => actions.patch(n, { propertyIds })} />}
-              {isPractice && <NodeLinks me={n} data={data} label="Ervas, cristais e outras fichas usadas" relation="usa" filter={(x) => x.kind === 'ficha' || x.kind === 'pagina'} onOpen={onOpen} />}
-              {n.kind === 'ficha' && <NodeLinks me={n} data={data} label="Práticas que usam esta ficha" relation="usa" filter={(x) => x.kind === 'pratica'} onOpen={onOpen} />}
-              {loose && <NodeLinks me={n} data={data} label={n.kind === 'duvida' ? 'Sobre o quê' : 'Usada em'} relation={n.kind} filter={(x) => x.book === n.book && !['duvida', 'fonte', 'modelo', 'livro'].includes(x.kind)} onOpen={onOpen} />}
-              {study && !loose ? <Study key={`s-${n.id}`} n={n} data={data} actions={actions} /> : n.kind !== 'duvida' && <Resources value={n.resources} onChange={(resources) => actions.patch(n, { resources })} />}
-              <Appears n={n} data={data} onRecord={onRecord} />
-              {!loose && <Asked n={n} data={data} onOpen={onOpen} />}
-              <section aria-label="Relações">
-                <Heading title="Relações" />
-                <LinksPanel me={{ type: 'espirito', id: n.id }} name={n.title} />
-              </section>
-            </div>
-          )}
-        </section>
+        <Inside n={n} data={data} actions={actions} onOpen={onOpen}>
+          <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
+        </Inside>
+        {n.kind === 'fonte' && <Source n={n} actions={actions} />}
+        {done.length > 0 && (
+          <section aria-label="Realizações">
+            <Heading title="Realizações" count={done.filter((r) => r.done).length} />
+            <RecordList recs={done} onOpen={(r) => onRecord(r.id)} />
+          </section>
+        )}
+        {studied ? <Study key={`s-${n.id}`} n={n} data={data} actions={actions} /> : n.resources.length > 0 && <Resources value={n.resources} onChange={(resources) => actions.patch(n, { resources })} />}
+        <Appears n={n} data={data} onRecord={onRecord} />
+        {!loose && <Asked n={n} data={data} onOpen={onOpen} />}
       </div>
+      <Dialog open={side === 'ligacoes'} onOpenChange={(o) => !o && setSide(null)} title="Ligações" eyebrow={n.title} accent={SPIRIT_COLOR} side>
+        <div className="sp-node">
+          {isPractice && <NodeLinks me={n} data={data} label="Ervas, cristais e outras fichas usadas" relation="usa" filter={(x) => x.kind === 'ficha' || x.kind === 'pagina'} onOpen={onOpen} />}
+          {n.kind === 'ficha' && <NodeLinks me={n} data={data} label="Práticas que usam esta ficha" relation="usa" filter={(x) => x.kind === 'pratica'} onOpen={onOpen} />}
+          {loose && <NodeLinks me={n} data={data} label={n.kind === 'duvida' ? 'Sobre o quê' : 'Usada em'} relation={n.kind} filter={(x) => x.book === n.book && !['duvida', 'fonte', 'modelo', 'livro'].includes(x.kind)} onOpen={onOpen} />}
+          <LinksPanel me={{ type: 'espirito', id: n.id }} name={n.title} />
+        </div>
+      </Dialog>
+      <Dialog open={side === 'campos'} onOpenChange={(o) => !o && setSide(null)} title="Campos da folha" eyebrow={n.title} accent={SPIRIT_COLOR} side>
+        <Fields key={`f-${n.id}`} n={n} data={data} actions={actions} open />
+      </Dialog>
       <NodeDialog key={`${n.id}-${editing}`} n={editing ? n : null} data={data} actions={actions} onClose={() => setEditing(false)} />
       <VersionsDialog n={versions ? n : null} actions={actions} onClose={() => setVersions(false)} />
       <RecordDialog rec={rec} draft={rec ? null : draft} data={data} actions={actions} onOpenNode={onOpen} onClose={() => (setDraft(null), onRecord(null))} />
@@ -276,13 +269,13 @@ export function FieldsSetup({ fields, onChange }: { fields: SpiritField[]; onCha
   )
 }
 
-function Fields({ n, data, actions }: { n: SpiritNode; data: SpiritData; actions: SpiritActions }) {
-  const [setup, setSetup] = useState(false)
+function Fields({ n, data, actions, open }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; /** já aberto para mudar os campos (a janela da folha) */ open?: boolean }) {
+  const [setup, setSetup] = useState(!!open)
   const models = data.of('modelo', n.book)
   const set = (id: string, p: Partial<SpiritField>) => actions.patch(n, { fields: n.fields.map((f) => (f.id === id ? { ...f, ...p } : f)) })
   return (
     <section aria-label="Ficha">
-      <Heading title="Ficha">
+      <Heading title={open ? 'Campos' : 'Ficha'}>
         {models.length > 0 && (
           <select className="select-sm" aria-label="Modelo da ficha" value={n.templateId ?? ''} onChange={(e) => { const m = data.byId.get(e.target.value); if (m) actions.useTemplate(n, m) }}>
             <option value="" disabled>
@@ -295,9 +288,11 @@ function Fields({ n, data, actions }: { n: SpiritNode; data: SpiritData; actions
             ))}
           </select>
         )}
-        <Button size="sm" variant="ghost" aria-pressed={setup} onClick={() => setSetup(!setup)}>
-          {setup ? <Check aria-hidden /> : <Pencil aria-hidden />} {setup ? 'Pronto' : 'Campos'}
-        </Button>
+        {!open && (
+          <Button size="sm" variant="ghost" aria-pressed={setup} onClick={() => setSetup(!setup)}>
+            {setup ? <Check aria-hidden /> : <Pencil aria-hidden />} {setup ? 'Pronto' : 'Campos'}
+          </Button>
+        )}
       </Heading>
       {setup ? (
         <>
@@ -420,14 +415,14 @@ function PracticeStart({ n, onDraft }: { n: SpiritNode; onDraft: (d: RecordDraft
   )
 }
 
-function Practice({ n, data, actions, onDraft, onRecord, bare }: { bare?: boolean; n: SpiritNode; data: SpiritData; actions: SpiritActions; onDraft: (d: RecordDraft) => void; onRecord: (id: string | null) => void }) {
+function Practice({ n, data, actions, onDraft, onRecord }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onDraft: (d: RecordDraft) => void; onRecord: (id: string | null) => void }) {
   const when = n.meta as PracticeWhen
   const setMeta = (p: PracticeWhen) => actions.patch(n, { meta: { ...n.meta, ...p } })
   const flip = <T,>(xs: T[] | undefined, x: T) => (xs?.includes(x) ? xs.filter((y) => y !== x) : [...(xs ?? []), x])
   const recs = data.records.filter((r) => r.nodeId === n.id).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   return (
     <>
-      {!bare && <PracticeStart n={n} onDraft={onDraft} />}
+      <PracticeStart n={n} onDraft={onDraft} />
       <div className="sp-two">
         <SelectField label="Tipo de prática" value={n.typeId ?? ''} onChange={(e) => actions.patch(n, { typeId: e.target.value || null })} options={[{ value: '', label: 'Sem tipo' }, ...data.of('tipo').map((t) => ({ value: t.id, label: t.title }))]} />
         <SelectField label="De onde veio" value={when.own ?? ''} onChange={(e) => setMeta({ own: (e.target.value || undefined) as PracticeWhen['own'] })} options={[{ value: '', label: 'Não informado' }, { value: 'propria', label: 'Criação própria' }, { value: 'fonte', label: 'Aprendida de uma fonte' }]} />

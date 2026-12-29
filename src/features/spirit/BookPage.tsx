@@ -19,6 +19,7 @@ import { usePreference } from '../prefs/usePreference'
 import { useSpirit, useSpiritActions, useSpiritSearch, type SpiritActions, type SpiritData } from './data'
 import { BookCover, bookVars, lookOf, type Look } from './BookCover'
 import { colorOf, iconOf, Inside, LeafCards, LeafList, SheetHead, TREE } from './BookSheet'
+import { SheetProps } from './SheetProps'
 import { FieldsSetup, NodeDialog, NodeView, SheetText } from './NodeView'
 import { AutoText, FavHeart, Glyph, Heading, Loading, NodeRow, PHOTOS } from './ui'
 
@@ -446,12 +447,14 @@ function Chapter({ n, data, actions, onOpen, onGone }: { n: SpiritNode; data: Sp
     <article aria-label={n.title} className="sb-sheet" style={{ '--c': colorOf(n) } as CSSProperties}>
       <SheetHead n={n} actions={actions} onEdit={() => setEditing(true)} onGone={onGone} onOpen={onOpen}>
         {n.summary && <AutoText key={n.id} className="sh-lead" label="Abertura" value={n.summary} max={8000} onSave={(v) => actions.patch(n, { summary: v || null })} />}
+        <SheetProps n={n} data={data} actions={actions} />
       </SheetHead>
       <div className="sh-body">
-        <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
-        <Mirror n={n} data={data} onOpen={onOpen} />
-        {n.meta.byProperty === true && <ByProperty n={n} kids={kids} props={data.of('propriedade')} data={data} onOpen={onOpen} onAdd={(p) => onOpen({ ...n, id: actions.addInside(n, n.book, 'pratica', `Nova prática de ${p.title}`, { propertyIds: [p.id] }), kind: 'pratica' })} />}
-        <Inside n={n} data={data} actions={actions} onOpen={onOpen} always={!n.meta.shows} />
+        <Inside n={n} data={data} actions={actions} onOpen={onOpen} always={!n.meta.shows}>
+          <SheetText key={n.id} n={n} data={data} actions={actions} onOpen={onOpen} />
+          <Mirror n={n} data={data} onOpen={onOpen} />
+          {n.meta.byProperty === true && <ByProperty n={n} kids={kids} props={data.of('propriedade')} data={data} onOpen={onOpen} onAdd={(p) => onOpen({ ...n, id: actions.addInside(n, n.book, 'pratica', `Nova prática de ${p.title}`, { propertyIds: [p.id] }), kind: 'pratica' })} />}
+        </Inside>
       </div>
       <NodeDialog key={String(editing)} n={editing ? n : null} data={data} actions={actions} onClose={() => setEditing(false)} />
     </article>

@@ -9,6 +9,39 @@ const TYPE_ICONS: Record<NoteColType, typeof Type> = { texto: Type, numero: Hash
 
 /** As propriedades da página: o status e o “revisado” do tópico (os mesmos de Estudos) e as que ela criar. */
 export function PageProps({ t, props, known, actions, onChange }: { t: StudyTopic; props: NoteProp[]; /** as já usadas em outras páginas, para repetir com as mesmas cápsulas */ known: NoteProp[]; actions: StudyActions; onChange: (next: NoteProp[]) => void }) {
+  return (
+    <PropList
+      props={props}
+      known={known}
+      onChange={onChange}
+      before={
+        <div className="pg-prop">
+          <span className="pg-prop-k">
+            <CircleDot aria-hidden /> Status
+          </span>
+          <select className="pg-status" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => actions.setStatus(t, e.target.value as StudyTopic['status'])} style={{ '--t': STATUS_COLORS[t.status] } as React.CSSProperties}>
+            {STATUS_ORDER.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+      }
+      after={
+        <label className="pg-prop">
+          <span className="pg-prop-k">
+            <SquareCheck aria-hidden /> Revisado
+          </span>
+          <input type="checkbox" className="ntb-check" checked={t.reviewed} aria-label={`Revisado: ${t.title}`} onChange={() => actions.toggle(t, 'reviewed')} />
+        </label>
+      }
+    />
+  )
+}
+
+/** A lista de propriedades no alto de uma página: as fixas dela (antes e depois) e as criadas, com “+ Nova propriedade”. Também nas folhas dos livros (29/12). */
+export function PropList({ props, known, onChange, before, after }: { props: NoteProp[]; known: NoteProp[]; onChange: (next: NoteProp[]) => void; before?: ReactNode; after?: ReactNode }) {
   const [adding, setAdding] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
   const patch = (id: string, p: Partial<NoteProp>) => onChange(props.map((x) => (x.id === id ? { ...x, ...p } : x)))
@@ -19,27 +52,11 @@ export function PageProps({ t, props, known, actions, onChange }: { t: StudyTopi
   const fresh = known.filter((k) => !props.some((p) => p.name.toLowerCase() === k.name.toLowerCase() && p.type === k.type))
   return (
     <div className="pg-props" role="group" aria-label="Propriedades da página">
-      <div className="pg-prop">
-        <span className="pg-prop-k">
-          <CircleDot aria-hidden /> Status
-        </span>
-        <select className="pg-status" aria-label={`Status de ${t.title}`} value={t.status} onChange={(e) => actions.setStatus(t, e.target.value as StudyTopic['status'])} style={{ '--t': STATUS_COLORS[t.status] } as React.CSSProperties}>
-          {STATUS_ORDER.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </div>
+      {before}
       {props.map((p, i) => (
         <Prop key={p.id} p={p} first={i === 0} last={i === props.length - 1} onPatch={(x) => patch(p.id, x)} onMove={(d) => onChange(props.map((x, k) => (k === i ? props[i + d]! : k === i + d ? p : x)))} onDelete={() => onChange(props.filter((x) => x.id !== p.id))} />
       ))}
-      <label className="pg-prop">
-        <span className="pg-prop-k">
-          <SquareCheck aria-hidden /> Revisado
-        </span>
-        <input type="checkbox" className="ntb-check" checked={t.reviewed} aria-label={`Revisado: ${t.title}`} onChange={() => actions.toggle(t, 'reviewed')} />
-      </label>
+      {after}
       <button ref={addRef} type="button" className="pg-prop-new" aria-expanded={adding} disabled={props.length >= 40} onClick={() => setAdding(!adding)}>
         <Plus aria-hidden /> Nova propriedade
       </button>

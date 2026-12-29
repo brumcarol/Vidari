@@ -176,7 +176,7 @@ function Appearance({ n, tab, onTab, actions }: { n: SpiritNode; tab: Tab | null
 
 /* ---------- O alto da folha ---------- */
 
-export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, children }: { n: SpiritNode; actions: SpiritActions; onEdit: () => void; onGone: () => void; onOpen: (n: SpiritNode) => void; onVersions?: () => void; children?: ReactNode }) {
+export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, onLinks, onFields, children }: { onLinks?: () => void; onFields?: () => void; n: SpiritNode; actions: SpiritActions; onEdit: () => void; onGone: () => void; onOpen: (n: SpiritNode) => void; onVersions?: () => void; children?: ReactNode }) {
   const [tab, setTab] = useState<Tab | null>(null)
   const cover = coverOf(n)
   const add = (kind: 'pagina' | 'capitulo') => onOpen({ ...n, id: actions.addInside(n, n.book, kind, kind === 'pagina' ? 'Nova folha' : 'Nova divisória', { templateId: null }), kind })
@@ -214,6 +214,16 @@ export function SheetHead({ n, actions, onEdit, onGone, onOpen, onVersions, chil
                 {n.kind !== 'capitulo' && (
                   <button type="button" onClick={() => (close(), onOpen({ ...n, id: actions.duplicate(n) }))}>
                     Duplicar
+                  </button>
+                )}
+                {onLinks && (
+                  <button type="button" onClick={() => (close(), onLinks())}>
+                    Ligar a outra coisa
+                  </button>
+                )}
+                {onFields && (
+                  <button type="button" onClick={() => (close(), onFields())}>
+                    Mudar os campos
                   </button>
                 )}
                 {onVersions && (
@@ -317,7 +327,7 @@ const inBlocks = (n: SpiritNode) => {
 }
 
 /** As divisórias (pastas) e as folhas de uma página do livro. */
-export function Inside({ n, data, actions, onOpen, always }: { n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; /** num capítulo, os botões aparecem mesmo vazio */ always?: boolean }) {
+export function Inside({ n, data, actions, onOpen, always, children }: { /** o texto da folha: as divisórias vêm antes dele e as folhas depois (29/12) */ children?: ReactNode; n: SpiritNode; data: SpiritData; actions: SpiritActions; onOpen: (n: SpiritNode) => void; /** num capítulo, os botões aparecem mesmo vazio */ always?: boolean }) {
   const pref = usePreference<{ view: string }>('livros-visao', { view: 'galeria' })
   const [show, setShow] = useState('')
   const shadows = n.book.endsWith('-sombras')
@@ -328,7 +338,7 @@ export function Inside({ n, data, actions, onOpen, always }: { n: SpiritNode; da
   const props = data.of('propriedade').filter((p) => all.some((x) => x.propertyIds.includes(p.id)))
   // com filtro, procura também nas folhas das divisórias de dentro
   const leaves = show ? all.filter((x) => (show === 'favorito' ? x.favorite : x.study === show || x.propertyIds.includes(show))) : kids.filter((x) => x.kind !== 'capitulo' && !linked(x.id))
-  if (!kids.length && !always) return null
+  if (!kids.length && !always) return children
   const add = (kind: 'capitulo' | 'pagina' | 'ficha' | 'pratica') => onOpen({ ...n, id: actions.addInside(n, n.book, kind, { capitulo: 'Nova divisória', pagina: 'Nova folha', ficha: 'Nova ficha', pratica: 'Nova prática' }[kind]), kind })
   const colors = FOLDERS[n.book] ?? [colorOf(n)]
   // no capítulo por propriedade, as folhas já estão nos grupos de cima
@@ -351,6 +361,7 @@ export function Inside({ n, data, actions, onOpen, always }: { n: SpiritNode; da
           />
         </section>
       )}
+      {children}
       <section aria-label="Folhas">
         <div className="sh-bar">
           <ViewTabs label="Jeito de ver" options={[{ id: 'galeria', label: 'Galeria', icon: LayoutGrid }, { id: 'lista', label: 'Lista', icon: List }] as never} enabled={['galeria', 'lista']} value={pref.value.view} onChange={(view) => pref.save({ view })} />

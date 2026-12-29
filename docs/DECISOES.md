@@ -1437,3 +1437,8 @@ Um padrão só para os quatro livros, sem SQL novo: `BookCover.tsx` (capa dura, 
 Cores: Bruxaria roxa e Pombagira vermelha, Grimório mais claro com o pentagrama e Livro das Sombras mais escuro com as três luas; Tarô azul-noite e Baralho Cigano esmeralda. Quem trocou o símbolo ou a cor da capa continua com a escolha.
 Saíram Caderno de dúvidas, Fontes e bibliografia e Histórico de alterações; o que já estava escrito não foi apagado: aparece na busca do livro e na folha a que está ligado. As versões anteriores de cada folha ficam nos três pontinhos.
 `uploadPhoto` manda o GIF inteiro (reduzir tirava o movimento), em qualquer campo de foto.
+
+## D350. Propriedades em cima e folha na página toda, nos livros (29/12)
+A folha dos Grimórios e dos Livros das Sombras segue a página do Fichário: `PropList` (saiu de `PageProps.tsx`) serve os dois. `SheetProps.tsx` mostra no alto o status, o que é da prática (tipo, dias, Lua, Sabás, materiais), as propriedades mágicas, os campos do modelo e as propriedades que ela criar (`meta.props`; “Revisado” em `meta.reviewed`), sem SQL.
+Saiu o bloco “Campos, propriedades e ligações”. Ligações e mudar os campos ficam nos três pontinhos. Realizações, “Aparece em”, anotações do estudo e links só aparecem se já têm algo: nada escrito foi apagado.
+A folha ocupa a página inteira, sem margem nem cantos, e as divisórias vêm antes do texto.

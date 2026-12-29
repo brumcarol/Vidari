@@ -411,7 +411,7 @@ function CardsView({ board, rows, groups, head, cols, group, opts, field, onDel,
 }
 
 /** Um valor de qualquer tipo, para escrever no lugar (tabela, cartões e propriedades da página). */
-export function ValueField({ type, value, options, label, onChange, onOptions }: { type: NoteColType; value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; onOptions: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
+export function ValueField({ type, value, options, label, onChange, onOptions }: { type: NoteColType; value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; /** sem isto, as opções são fixas: só escolher */ onOptions?: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
   if (isCap(type)) return <CapsuleCell type={type} value={value} options={options} label={label} onChange={onChange} onOptions={onOptions} />
   if (type === 'arquivo') return <FileCell value={value} label={label} onChange={onChange} />
   return (
@@ -479,7 +479,7 @@ function Cell({ type, value, label, onChange }: { type: NoteColType; value: stri
  * Célula de cápsula, como no Notion (pedido de 21/12): tocar abre as opções para escolher ou criar;
  * passar o mouse numa opção mostra um lápis pequeno para mudar o nome e a cor (com o círculo de qualquer cor) ou apagar.
  */
-function CapsuleCell({ type, value, options, label, onChange, onOptions }: { type: NoteColType; value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; onOptions: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
+function CapsuleCell({ type, value, options, label, onChange, onOptions }: { type: NoteColType; value: string; options: NoteOpt[]; label: string; onChange: (v: string) => void; onOptions?: (next: NoteOpt[], rename?: { from: string; to: string | null }) => void }) {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const [edit, setEdit] = useState<number | null>(null)
@@ -493,7 +493,7 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
     if (from === to || to < 0 || to >= options.length) return
     const next = [...options]
     next.splice(to, 0, ...next.splice(from, 1))
-    onOptions(next)
+    onOptions?.(next)
   }
   const found = options.filter((o) => !q.trim() || o.l.toLowerCase().includes(q.trim().toLowerCase()))
   const exact = options.some((o) => o.l.toLowerCase() === q.trim().toLowerCase())
@@ -510,7 +510,8 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
   const create = () => {
     const l = q.trim().slice(0, 80)
     if (!l) return
-    if (!exact) onOptions([...options, { l, c: tagColor(l) }])
+    if (!exact && !onOptions) return
+    if (!exact) onOptions?.([...options, { l, c: tagColor(l) }])
     pick(options.find((o) => o.l.toLowerCase() === l.toLowerCase())?.l ?? l)
   }
   const close = () => {
@@ -539,14 +540,14 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
               onBack={() => setEdit(null)}
               onSave={(o) => {
                 const old = options[edit]!
-                onOptions(
+                onOptions?.(
                   options.map((x, i) => (i === edit ? o : x)),
                   old.l !== o.l ? { from: old.l, to: o.l } : undefined,
                 )
               }}
               onDelete={() => {
                 const old = options[edit]!
-                onOptions(
+                onOptions?.(
                   options.filter((_, i) => i !== edit),
                   { from: old.l, to: null },
                 )
@@ -558,8 +559,8 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
               <input
                 className="ntb-capq"
                 autoFocus
-                placeholder="Procure ou crie uma opção"
-                aria-label="Procurar ou criar uma opção"
+                placeholder={onOptions ? 'Procure ou crie uma opção' : 'Procurar'}
+                aria-label={onOptions ? 'Procurar ou criar uma opção' : 'Procurar uma opção'}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => {
@@ -574,39 +575,43 @@ function CapsuleCell({ type, value, options, label, onChange, onOptions }: { typ
                   const i = options.indexOf(o)
                   return (
                     <div key={o.l} className={cn('ntb-opt', dragOpt === i && 'is-drag')} onDragOver={(e) => dragOpt != null && e.preventDefault()} onDrop={(e) => (e.preventDefault(), dragOpt != null && moveOpt(dragOpt, i), setDragOpt(null))}>
-                      <button
-                        type="button"
-                        className="ntb-opt-grip"
-                        draggable
-                        aria-label={`Mudar a ordem: ${o.l} (setas para cima e para baixo)`}
-                        title="Arraste para mudar a ordem"
-                        onDragStart={() => setDragOpt(i)}
-                        onDragEnd={() => setDragOpt(null)}
-                        onKeyDown={(e) => {
-                          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
-                          e.preventDefault()
-                          moveOpt(i, i + (e.key === 'ArrowUp' ? -1 : 1))
-                        }}
-                      >
-                        <GripVertical />
-                      </button>
+                      {onOptions && (
+                        <button
+                          type="button"
+                          className="ntb-opt-grip"
+                          draggable
+                          aria-label={`Mudar a ordem: ${o.l} (setas para cima e para baixo)`}
+                          title="Arraste para mudar a ordem"
+                          onDragStart={() => setDragOpt(i)}
+                          onDragEnd={() => setDragOpt(null)}
+                          onKeyDown={(e) => {
+                            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                            e.preventDefault()
+                            moveOpt(i, i + (e.key === 'ArrowUp' ? -1 : 1))
+                          }}
+                        >
+                          <GripVertical />
+                        </button>
+                      )}
                       <button type="button" role="option" aria-selected={has(o.l)} className="ntb-opt-pick" onClick={() => pick(o.l)}>
                         <span className="ntb-cap" style={{ '--t': o.c } as React.CSSProperties}>
                           {o.l}
                         </span>
                       </button>
-                      <button type="button" className="ntb-opt-pen" aria-label={`Editar a opção ${o.l}`} title="Nome, cor e excluir" onClick={() => setEdit(i)}>
-                        <MoreHorizontal />
-                      </button>
+                      {onOptions && (
+                        <button type="button" className="ntb-opt-pen" aria-label={`Editar a opção ${o.l}`} title="Nome, cor e excluir" onClick={() => setEdit(i)}>
+                          <MoreHorizontal />
+                        </button>
+                      )}
                     </div>
                   )
                 })}
-                {q.trim() && !exact && (
+                {onOptions && q.trim() && !exact && (
                   <button type="button" className="ntb-opt-new" onClick={create}>
                     Criar <span className="ntb-cap" style={{ '--t': tagColor(q) } as React.CSSProperties}>{q.trim()}</span>
                   </button>
                 )}
-                {!found.length && !q.trim() && <p className="ntb-none">Escreva para criar a primeira opção.</p>}
+                {!found.length && !q.trim() && <p className="ntb-none">{onOptions ? 'Escreva para criar a primeira opção.' : 'Nada para escolher ainda.'}</p>}
               </div>
               {value.trim() && (
                 <button type="button" className="ntb-opt-clear" onClick={() => pick('')}>
