@@ -1492,3 +1492,9 @@ Prévia aprovada. Só o geral muda (`WideWeek.tsx`, dentro do `WeekPlanner` quan
 ## D361. Quero pesquisar (29/12)
 Aba de Estudos › Curiosidades (`?v=pesquisar&t=<id>`), sem SQL: cada assunto é um tópico de Curiosidades com `info.pesquisa = '1'`, e o assunto, o link e os nomes ficam no `info`; o que ela descobre vai para o caderno do tópico. Não conta no progresso dos Estudos.
 Para não ficar esquecido (pedido dela): bloco em Estudos e na página inicial, com o que espera há mais tempo na frente e “guardado há N dias”. Na Principal que ela já tinha, o bloco entra uma vez só (`pesq29`); se ela tirar, não volta.
+
+## D362. O app aprende quanto cada produto rende, e a compra em embalagem fechada (30/12)
+Pedido dela, sem SQL. Tudo fica no `yieldText` do produto (“10 porções por kg (pelo uso) · saco de 5 kg”); as funções estão em `domain/food.ts`.
+- Embalagem: “Compro por” saco, pacote, caixa, lata ou garrafa pergunta quanto vem dentro. O estoque, o preço e as porções contam pelo que vem dentro; a compra e a lista falam em embalagens inteiras (`itemQty`, `buyAs`). Trocar a medida de um produto leva junto o estoque, o mínimo, o ideal e o histórico (`unitFactor`, `rescaleMoves`).
+- Rendimento: ao dar baixa (Fiz, refeição, prato ou o botão Usei do produto) ela diz quantas porções deu. A conta é porções ÷ quantidade de todas essas baixas; as porções ficam no fim do `ref` do movimento (`|p4`). O número escrito por ela no cadastro sempre vale mais.
+- Medida que não dá para converter (1 xícara de um produto em kg) não sai mais como se fosse 1 kg: o campo fica em branco, com o que a receita pede ao lado.

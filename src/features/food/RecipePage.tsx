@@ -11,7 +11,7 @@ import { Photo, PhotoField } from '../explore/PhotoField'
 import { ReviewDiary } from '../reviews/ReviewDiary'
 import { StarInput, Stars } from '../watch/parts'
 import { longDate } from '../reading/BookArea'
-import { FoodItemDialog, num, numIn } from './parts'
+import { FoodItemDialog, num, numIn, outRow, PortionsInput } from './parts'
 import { MadeWith } from './MadeWith'
 import { PutInMeal, recipeCost } from './ItemPage'
 import { Dish, symbolOf } from './Shapes'
@@ -321,16 +321,17 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
       ? []
       : consolidate(needsOf(it, servings ?? it.servings ?? 2, food.byId, { t: 'receita', id: it.id, label: it.name })).map((r) => {
           const ing = food.byId.get(r.itemId)
-          return { itemId: r.itemId, unit: r.unit, on: ing?.stock != null && ing.stock > 0, txt: numIn(r.need) }
+          return { ...outRow(food, { itemId: r.itemId, qty: r.need, unit: r.unit }), on: ing?.stock != null && ing.stock > 0 }
         }),
   )
+  const [gave, setGave] = useState(numIn(servings ?? it.servings ?? 2))
   const n = use ? usesInOrder(it).findIndex((u) => u.id === use.id) + 1 : it.uses.length + 1
   const save = (withReview: boolean) => {
     const data = withReview ? { day, rating, phrase: phrase.trim() || null, comment: comment.trim() || null, change: change.trim() || null, photo: photo[0] ?? null } : { day, rating: null, phrase: null, comment: null, change: null, photo: null }
     const uses = use ? it.uses.map((u) => (u.id === use.id ? { ...u, ...data } : u)) : [...it.uses, { id: crypto.randomUUID().slice(0, 12), ...data }].slice(-300)
     food.updateItem.mutate({ id: it.id, patch: { uses } })
     const out = rows.filter((r) => r.on).map((r) => ({ itemId: r.itemId, qty: num(r.txt) ?? 0 }))
-    if (out.length) food.consume(out, `item:${it.id}`, it.name)
+    if (out.length) food.consume(out, `item:${it.id}`, it.name, num(gave))
     else if (!use) toast({ message: 'Guardado em Como ficou.' })
     onSaved?.()
     onClose()
@@ -362,11 +363,13 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
                       <small>
                         {r.unit ?? ''} de {fmtQty(ing.stock, ing.unit)}
                       </small>
+                      {r.hint && <small className="rp-hint">{r.hint}</small>}
                     </>
                   )}
                 </label>
               )
             })}
+            {rows.some((r) => r.on) && <PortionsInput value={gave} onChange={setGave} />}
           </fieldset>
         )}
         <div className="flex justify-end gap-2">

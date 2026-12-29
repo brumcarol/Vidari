@@ -666,3 +666,4 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - 169. Boneca dos exercícios: ela decidiu deixar a que já está no app. Nada a fazer.
 - 170 (P). A paisagem em tema de bruxa: cabana de bruxa natural, na floresta. Aprovada em 28/12. ✔
 - ✔ (P) Montar a rotina geral com o peso dos dias e Quero pesquisar (29/12, D360 e D361).
+- ✔ (P) O app aprende quanto cada produto rende e a compra em embalagem fechada (30/12, D362).

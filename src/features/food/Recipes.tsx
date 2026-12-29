@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { ChefHat, Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { addDays, canMake, consolidate, convertQty, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart } from '@/domain/food'
+import { addDays, canMake, consolidate, itemQty, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { matchesQuery, deepText } from '@/lib/search'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -206,7 +206,7 @@ export function StockIdeas({ food, onClose, onOpen }: { food: Food; onClose: () 
   // juntas, o estoque ainda dá?
   const short = consolidate(sel.flatMap((id) => { const it = food.byId.get(id); return it ? needsOf(it, it.servings || 2, food.byId, { t: 'receita', id, label: it.name }) : [] })).filter((n) => {
     const it = food.byId.get(n.itemId)
-    return it?.stock != null && (convertQty(n.need, n.unit, it.unit) ?? 0) > it.stock
+    return it?.stock != null && (itemQty(n.need, n.unit, it) ?? 0) > it.stock
   })
   const ws = weekStart(today)
   const days = when === 'dia' ? [today, addDays(today, 1)] : Array.from({ length: 7 }, (_, i) => addDays(when === 'semana' ? ws : addDays(ws, 7), i)).filter((d) => d >= today)

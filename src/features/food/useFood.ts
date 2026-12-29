@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -35,6 +35,7 @@ export function useFood() {
   const updateMeal = useUpdate('food_meals')
   const removeMeal = useRemove('food_meals')
   const insertMove = useInsert('stock_moves')
+  const updateMove = useUpdate('stock_moves')
   const insertList = useInsert('shop_lists')
   const updateList = useUpdate('shop_lists')
   const removeList = useRemove('shop_lists')
@@ -78,10 +79,15 @@ export function useFood() {
   }
 
   /** Entrada ou saída no estoque: o movimento fica no histórico e a quantidade da coisa muda junto. */
-  const moveStock = (item: FoodItem, delta: number, reason: StockMove['reason'], extra: Partial<Pick<StockMove, 'price' | 'store' | 'note' | 'ref' | 'day'>> = {}) => {
+  const moveStock = (item: FoodItem, delta: number, reason: StockMove['reason'], extra: Partial<Pick<StockMove, 'price' | 'store' | 'note' | 'ref' | 'day'>> = {}, also: Partial<FoodItem> = {}) => {
     if (!delta) return
     insertMove.mutate({ itemId: item.id, day: extra.day ?? todayISO(), delta: round(delta, 3), reason, price: extra.price ?? null, store: extra.store ?? null, note: extra.note ?? null, ref: extra.ref ?? null })
-    updateItem.mutate({ id: item.id, patch: { stock: round((item.stock ?? 0) + delta, 3) } })
+    updateItem.mutate({ id: item.id, patch: { ...also, stock: round((item.stock ?? 0) + delta, 3) } })
+  }
+
+  /** Trocou a medida do produto (kg → g, pacote → saco de 5 kg): o histórico vai junto, senão a média do preço e o rendimento sairiam errados. */
+  const rescaleMoves = (itemId: string, factor: number) => {
+    if (factor !== 1) for (const m of moves) if (m.itemId === itemId) updateMove.mutate({ id: m.id, patch: { delta: round(m.delta * factor, 3) } })
   }
 
   /** O produto do estoque de um item comprado: o ligado, o de mesmo nome ou um novo (o que foi só digitado na lista também entra no estoque). */
@@ -95,17 +101,24 @@ export function useFood() {
     return { ...data, id, stock: 0 } as unknown as FoodItem
   }
 
-  /** Dar baixa (depois que ela confirmou as quantidades). */
-  const consume = (rows: { itemId: string; qty: number }[], ref: string, note: string) => {
+  /**
+   * Dar baixa (depois que ela confirmou as quantidades). Dizendo quantas porções deu, o app aprende quanto cada produto rende (30/12);
+   * o que ela escreveu no cadastro continua valendo.
+   */
+  const consume = (rows: { itemId: string; qty: number }[], ref: string, note: string, portions?: number | null) => {
     let n = 0
+    const learned: string[] = []
     for (const r of rows) {
       const it = byId.get(r.itemId)
       if (it && r.qty > 0) {
-        moveStock(it, -r.qty, 'uso', { ref, note })
+        const said = it.kind !== 'produto' && portions && portions > 0 ? withPortions(ref, portions) : ref
+        const per = said !== ref && (!portionsPer(it) || yieldLearned(it)) ? learnedPer([...moves, { itemId: it.id, reason: 'uso', delta: -r.qty, ref: said }], it.id) : null
+        moveStock(it, -r.qty, 'uso', { ref: said, note }, per ? { yieldText: yieldOf(per, it.unit, true, packInfo(it)) } : {})
+        if (per) learned.push(it.name)
         n++
       }
     }
-    if (n) toast({ message: `Baixa no estoque de ${n} ${n === 1 ? 'item' : 'itens'}.` })
+    if (n) toast({ message: `Baixa no estoque de ${n} ${n === 1 ? 'item' : 'itens'}.${learned.length ? ` Anotei quanto rende: ${learned.slice(0, 3).join(', ')}${learned.length > 3 ? ' e outros' : ''}.` : ''}` })
   }
 
   /**
@@ -119,13 +132,15 @@ export function useFood() {
       const it = byId.get(r.itemId)
       if (!it) continue
       const sources: ShopSource[] = r.sources.map((s) => ({ t: s.t, id: s.id, label: s.label }))
-      const same = shop.find((s) => s.itemId === r.itemId && (s.listId ?? null) === listId && s.status !== 'comprado' && s.status !== 'cancelado' && (s.unit ?? '') === (r.unit ?? ''))
+      const as = buyAs(it, r.buy, r.unit)
+      const open = shop.filter((s) => s.itemId === r.itemId && (s.listId ?? null) === listId && s.status !== 'comprado' && s.status !== 'cancelado')
+      const same = open.find((s) => (s.unit ?? '') === (as.unit ?? '')) ?? open.find((s) => (s.unit ?? '') === (r.unit ?? ''))
       if (same) {
         const merged = [...same.sources]
         for (const s of sources) if (!merged.some((m) => m.t === s.t && m.id === s.id && m.label === s.label)) merged.push(s)
-        updateShop.mutate({ id: same.id, patch: { qty: round((same.qty ?? 0) + r.buy, 3), sources: merged.slice(0, 60) } })
+        updateShop.mutate({ id: same.id, patch: { qty: round((same.qty ?? 0) + ((same.unit ?? '') === (as.unit ?? '') ? as.qty : r.buy), 3), sources: merged.slice(0, 60) } })
       } else {
-        insertShop.mutate({ kind: marketCatOf(it.marketCat)?.gerais ? 'geral' : 'mercado', listId, itemId: it.id, name: it.name, category: marketCatOf(it.marketCat)?.gerais ? marketCatOf(it.marketCat)!.label : (it.marketCat ?? null), image: it.photo ?? null, qty: r.buy, unit: r.unit ?? it.unit ?? null, priceEst: it.priceEst ?? null, origin: sources[0]?.t ?? 'estoque', sources: sources.slice(0, 60), status: 'pendente', position: Date.now() + n })
+        insertShop.mutate({ kind: marketCatOf(it.marketCat)?.gerais ? 'geral' : 'mercado', listId, itemId: it.id, name: it.name, category: marketCatOf(it.marketCat)?.gerais ? marketCatOf(it.marketCat)!.label : (it.marketCat ?? null), image: it.photo ?? null, qty: as.qty, unit: as.unit ?? it.unit ?? null, priceEst: it.priceEst != null ? round(it.priceEst * (itemQty(as.qty, as.unit, it) ?? 1), 2) : null, origin: sources[0]?.t ?? 'estoque', sources: sources.slice(0, 60), status: 'pendente', position: Date.now() + n })
       }
       n++
     }
@@ -228,7 +243,7 @@ export function useFood() {
       scats.save({ list: general, emoji })
     },
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    moveStock, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
+    moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }
 export type Food = ReturnType<typeof useFood>

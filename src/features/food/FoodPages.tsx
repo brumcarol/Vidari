@@ -11,7 +11,7 @@ import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
 import { PagePending, PendingLink } from '../common/PageBlocks'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
-import { addDays, consolidate, isProduct, isRecipe, portionsPer, portionsText, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -221,6 +221,7 @@ function SlotCard({ food, day, slot, meal, onOpen, compact }: { food: Food; day:
           rows={needs.map((n) => ({ itemId: n.itemId, qty: n.need, unit: n.unit }))}
           refId={`meal:${meal.id}`}
           note={`${MEAL_SLOT_LABELS[slot]} ${dm(day)}`}
+          portions={mealPortions(meal, food.byId)}
           onDone={() => food.updateMeal.mutate({ id: meal.id, patch: { stockDone: true } })}
         />
       )}
@@ -349,6 +350,7 @@ export function DayMenu({ food, day, onOpen, label }: { food: Food; day: string;
           rows={needs.map((n) => ({ itemId: n.itemId, qty: n.need, unit: n.unit }))}
           refId={`meal:${consume.id}`}
           note={`${MEAL_SLOT_LABELS[consume.slot]} ${dm(day)}`}
+          portions={mealPortions(consume, food.byId)}
           onDone={() => food.updateMeal.mutate({ id: consume.id, patch: { stockDone: true } })}
         />
       )}
@@ -720,7 +722,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
     { key: 'name', label: 'Nome', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
     textCol('cat', 'Categoria', (it) => catInfo(food, it).label, { chipColor: (it) => catInfo(food, it).color }),
     textCol('unit', 'Compro por', (it) => (isProduct(it) ? it.unit : null)),
-    textCol('rende', 'Rende', (it) => (isProduct(it) ? (portionsPer(it) ? portionsText(portionsPer(it)!, it.unit) : null) : `${it.servings} porções`)),
+    textCol('rende', 'Rende', (it) => (isProduct(it) ? (yieldShown(it) ? portionsText(yieldShown(it)!.n, yieldShown(it)!.unit) : null) : `${it.servings} porções`)),
     textCol('price', 'Preço', (it) => priceLine(food, it)),
     textCol('stock', 'Estoque', (it) => (it.stock != null ? fmtQty(it.stock, it.unit) : null)),
   ]
@@ -770,7 +772,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
                   <span className="ph-info">
                     <b>{it.name}</b>
                     <Cap text={c.label} color={c.color} />
-                    <small>{isProduct(it) ? [it.unit && `compro por ${it.unit}`, portionsPer(it) && `${fmtQty(portionsPer(it))} porções`].filter(Boolean).join(', ') || 'sem medida ainda' : [`${it.servings} porções`, it.minutes != null && `${it.minutes} min`].filter(Boolean).join(', ')}</small>
+                    <small>{isProduct(it) ? [buyText(it), yieldShown(it) && portionsText(yieldShown(it)!.n, yieldShown(it)!.unit)].filter(Boolean).join(', ') || 'sem medida ainda' : [`${it.servings} porções`, it.minutes != null && `${it.minutes} min`].filter(Boolean).join(', ')}</small>
                     {priceLine(food, it) && <strong>{priceLine(food, it)}</strong>}
                   </span>
                 </button>

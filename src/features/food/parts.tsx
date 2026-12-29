@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { foodEmoji, avgUnitPrice, purchasesOf, convertQty, fmtMoney, portionsPer, portionsText, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { foodEmoji, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
@@ -162,15 +162,28 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   const flow = useCreateFlow()
   const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
   const home = base.kind === 'produto'
-  const [f, setF] = useState({ name: base.name ?? '', category: base.category ?? '', marketCat: base.marketCat ?? '', unit: base.unit ?? '', priceEst: numIn(base.priceEst), portions: numIn(portionsPer({ yieldText: base.yieldText ?? null })), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
+  const was = { unit: base.unit ?? null, yieldText: base.yieldText ?? null }
+  const pack0 = packInfo(was)
+  const [f, setF] = useState({ name: base.name ?? '', category: base.category ?? '', marketCat: base.marketCat ?? '', unit: pack0?.name ?? base.unit ?? '', packSize: numIn(pack0?.size), packUnit: pack0 ? (base.unit ?? 'kg') : 'kg', priceEst: numIn(base.priceEst != null ? round(base.priceEst * (pack0?.size ?? 1), 2) : null), portions: yieldLearned(was) ? '' : numIn(portionsPer(was)), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
-  const unit = f.unit || 'un'
-  const per = num(f.portions)
+  // comprado em embalagem fechada: o estoque, o preço e as porções contam pelo que vem dentro (saco de 5 kg = 5 kg)
+  const canPack = PACK_UNITS.includes(f.unit)
+  const size = canPack ? num(f.packSize) : null
+  const pack = size && size > 0 ? { name: f.unit, size } : null
+  const own = pack ? f.packUnit : f.unit || null
+  const unit = own || 'un'
+  const factor = item ? unitFactor(was, own, pack) : 1
+  const learned = item ? (learnedPer(food.moves, item.id) ?? (yieldLearned(was) ? portionsPer(was) : null)) : null
+  const typed = num(f.portions)
+  const per = typed && typed > 0 ? typed : learned ? learned / factor : null
   const avg = item ? avgUnitPrice(food.moves, item.id) : null
   // o preço das compras é na medida guardada; se ela trocar kg por g no formulário, a conta acompanha
-  const price = avg != null && item ? avg * (convertQty(1, unit, item.unit) ?? 1) : num(f.priceEst)
+  const est = num(f.priceEst)
+  const price = avg != null ? avg / factor : est != null ? est / (pack?.size ?? 1) : null
   const buys = item ? purchasesOf(food.moves, item.id).filter((m) => m.price != null).length : 0
+  // mínimo e ideal que ela não mexeu acompanham a troca da medida
+  const level = (k: 'stockMin' | 'stockIdeal') => (factor !== 1 && base[k] != null && f[k] === numIn(base[k]) ? round(base[k]! * factor, 3) : num(f[k]))
   const save = () => {
     const data: Partial<FoodItem> = {
       kind: home ? 'produto' : 'ingrediente',
@@ -178,16 +191,17 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       category: f.category || null,
       marketCat: f.marketCat || null,
       photo: photo[0] ?? null,
-      unit: f.unit || null,
-      yieldText: per && per > 0 ? portionsText(per, unit) : null,
-      priceEst: num(f.priceEst),
-      stockMin: num(f.stockMin),
-      stockIdeal: num(f.stockIdeal),
+      unit: own,
+      yieldText: yieldOf(per, unit, !(typed && typed > 0), pack),
+      priceEst: est != null ? round(est / (pack?.size ?? 1), 4) : null,
+      stockMin: level('stockMin'),
+      stockIdeal: level('stockIdeal'),
       brand: f.brand.trim().slice(0, 120) || null,
       location: f.location.trim().slice(0, 60) || null,
     }
     if (!item) return flow.after(food.insertItem.mutate({ ...data, stock: num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never), onClose)
-    food.updateItem.mutate({ id: item.id, patch: data })
+    food.updateItem.mutate({ id: item.id, patch: factor !== 1 && item.stock != null ? { ...data, stock: round(item.stock * factor, 3) } : data })
+    food.rescaleMoves(item.id, factor)
     onClose()
   }
   return (
@@ -200,15 +214,29 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
       <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
         <UnitField label="Compro por" value={f.unit} onChange={(u) => setF((s) => ({ ...s, unit: u }))} />
-        {!home && <TextField label={`Porções por ${unit}`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder="ex.: 8" />}
-        {avg == null && <TextField label={`Quanto custa (1 ${unit})`} value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" placeholder="R$ 0,00" />}
+        {canPack && (
+          <>
+            <TextField label={`Quanto vem em 1 ${f.unit}`} value={f.packSize} onChange={set('packSize')} inputMode="decimal" placeholder="ex.: 5" />
+            <SelectField label="Medida" value={f.packUnit} onChange={set('packUnit')} options={['kg', 'g', 'L', 'ml', 'un'].map((u) => ({ value: u, label: u }))} />
+          </>
+        )}
+        {!home && <TextField label={`Porções por ${unit}`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder={learned ? `${numIn(learned / factor)} pelo uso` : 'ex.: 8'} />}
+        {avg == null && <TextField label={`Quanto custa (1 ${pack?.name ?? unit})`} value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" placeholder="R$ 0,00" />}
       </div>
+      {!home && (!typed || (avg == null && est == null)) && <p className="m-0 text-xs text-muted">Se não souber, deixe em branco: o preço vem das compras e as porções, do que você usar.</p>}
+      {/^(kg|g|L|ml)$/.test(f.unit) && <p className="m-0 text-xs text-muted">Compra fechado, como um saco de 5 kg? Escolha saco ou pacote em “Compro por”.</p>}
       {price != null && (
         <div className="pf-price">
           <span>
             <b>{fmtMoney(price)}</b>
             <small>{unit === 'un' ? 'cada um' : `por ${unit}`}</small>
           </span>
+          {pack && (
+            <span>
+              <b>{fmtMoney(price * pack.size)}</b>
+              <small>{`1 ${pack.name} de ${numIn(pack.size)} ${unit}`}</small>
+            </span>
+          )}
           {!!per && per > 0 && (
             <span>
               <b>{fmtMoney(price / per)}</b>
@@ -221,7 +249,7 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       <details className="pf-more" open={stock || home || undefined}>
         <summary>Estoque em casa</summary>
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
-          {!item && <TextField label="Tenho agora" value={f.stock} onChange={set('stock')} inputMode="decimal" />}
+          {!item && <TextField label={pack ? `Tenho agora (em ${unit})` : 'Tenho agora'} value={f.stock} onChange={set('stock')} inputMode="decimal" />}
           <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />
           <TextField label="Ideal" value={f.stockIdeal} onChange={set('stockIdeal')} inputMode="decimal" />
           <TextField label="Marca" value={f.brand} onChange={set('brand')} />
@@ -435,11 +463,28 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
 }
 
 /** Conferir a baixa no estoque: nada sai sem ela confirmar, e dá para mudar cada quantidade. */
-export function ConsumeDialog({ food, rows, open, onClose, title, refId, note, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; open: boolean; onClose: () => void; title: string; refId: string; note: string; onDone?: () => void }) {
-  return open ? <ConsumeForm food={food} rows={rows} onClose={onClose} title={title} refId={refId} note={note} onDone={onDone} /> : null
+export function ConsumeDialog({ food, rows, open, onClose, title, refId, note, portions, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; open: boolean; onClose: () => void; title: string; refId: string; note: string; portions?: number | null; onDone?: () => void }) {
+  return open ? <ConsumeForm food={food} rows={rows} onClose={onClose} title={title} refId={refId} note={note} portions={portions} onDone={onDone} /> : null
 }
-function ConsumeForm({ food, rows, onClose, title, refId, note, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; onClose: () => void; title: string; refId: string; note: string; onDone?: () => void }) {
-  const [vals, setVals] = useState(() => rows.map((r) => ({ ...r, on: true, txt: numIn(r.qty) })))
+/** Quanto sai do estoque de cada coisa, na medida do estoque. O que não dá para converter (1 xícara de um produto em kg) fica em branco para ela dizer. */
+export function outRow(food: Food, r: { itemId: string; qty: number; unit: string | null }) {
+  const it = food.byId.get(r.itemId)
+  const q = it ? itemQty(r.qty, r.unit, it) : r.qty
+  return { itemId: r.itemId, unit: it?.unit ?? r.unit, txt: q ? numIn(q) : '', hint: q == null && r.qty ? `a receita pede ${fmtQty(r.qty, r.unit)}` : null }
+}
+/** “Deu quantas porções?”: é com isso que o app aprende quanto cada produto rende. */
+export const PortionsInput = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
+  <label className="fd-ing-row fd-gave">
+    <span>
+      <b>Deu quantas porções?</b> <small className="text-muted">Assim o app aprende quanto rende.</small>
+    </span>
+    <input aria-label="Deu quantas porções?" value={value} inputMode="decimal" onChange={(e) => onChange(e.target.value)} />
+  </label>
+)
+function ConsumeForm({ food, rows, onClose, title, refId, note, portions, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; onClose: () => void; title: string; refId: string; note: string; portions?: number | null; onDone?: () => void }) {
+  const [vals, setVals] = useState(() => rows.map((r) => ({ ...outRow(food, r), on: true })))
+  const [gave, setGave] = useState(numIn(portions))
+  const learns = vals.some((v) => food.byId.get(v.itemId)?.kind !== 'produto')
   return (
     <Dialog accent="#2f7a55" open onOpenChange={(o) => !o && onClose()} title={title} description="Confira o que realmente usou. Só sai do estoque o que estiver marcado.">
       <div className="flex flex-col gap-2">
@@ -452,7 +497,7 @@ function ConsumeForm({ food, rows, onClose, title, refId, note, onDone }: { food
                 <span className="truncate font-semibold">{it?.name}</span>
                 <input aria-label={`Quanto usou de ${it?.name ?? ''}`} value={v.txt} inputMode="decimal" onChange={(e) => setVals((s) => s.map((x, j) => (j === i ? { ...x, txt: e.target.value } : x)))} />
                 <span className="text-sm text-muted">
-                  {v.unit ?? it?.unit ?? ''} · tem {fmtQty(it?.stock, it?.unit)}
+                  {[v.unit, `tem ${fmtQty(it?.stock, it?.unit)}`, v.hint].filter(Boolean).join(' · ')}
                 </span>
               </label>
             )
@@ -460,6 +505,7 @@ function ConsumeForm({ food, rows, onClose, title, refId, note, onDone }: { food
         ) : (
           <p className="m-0 text-sm text-muted">Esta preparação ainda não tem ingredientes com quantidade.</p>
         )}
+        {learns && <PortionsInput value={gave} onChange={setGave} />}
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             Não dar baixa
@@ -467,7 +513,7 @@ function ConsumeForm({ food, rows, onClose, title, refId, note, onDone }: { food
           <Button
             disabled={!vals.some((v) => v.on)}
             onClick={() => {
-              food.consume(vals.filter((v) => v.on).map((v) => ({ itemId: v.itemId, qty: num(v.txt) ?? 0 })), refId, note)
+              food.consume(vals.filter((v) => v.on).map((v) => ({ itemId: v.itemId, qty: num(v.txt) ?? 0 })), refId, note, num(gave))
               onDone?.()
               onClose()
             }}
@@ -498,7 +544,7 @@ export function StockStepper({ food, it }: { food: Food; it: FoodItem }) {
 /** Registrar uma compra de verdade (vai para o histórico de preços e soma ao estoque). */
 export function PurchaseDialog({ food, it, open, onClose }: { food: Food; it: FoodItem; open: boolean; onClose: () => void }) {
   const [qty, setQty] = useState('')
-  const [unit, setUnit] = useState(it.unit ?? '')
+  const [unit, setUnit] = useState(packInfo(it)?.name ?? it.unit ?? '')
   const [price, setPrice] = useState('')
   const [store, setStore] = useState('')
   const [day, setDay] = useState(todayISO())

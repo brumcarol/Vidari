@@ -13891,3 +13891,7 @@ small.alt-why { color: var(--v-brand) !important; font-weight: 600; } .alt-none 
 .qp-add { display: flex; gap: .5rem; } .qp-add .input { flex: 1; min-width: 0; border-radius: 99px; }
 .qp-note { display: grid; gap: .5rem; justify-items: start; padding: .9rem 1rem; border-radius: 18px; background: color-mix(in srgb, var(--v-brand) 6%, var(--v-surface)); } .qp-note h3, .qp-note p { margin: 0; } .qp-note p { white-space: pre-line; overflow-wrap: anywhere; color: var(--v-muted); font-size: .9rem; }
 .qp-mini { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; } .qp-mini a { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; padding: .5rem .8rem; border-radius: 14px; background: color-mix(in srgb, var(--v-brand) 5%, var(--v-surface)); color: var(--v-ink); text-decoration: none; } .qp-mini b { min-width: 0; font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; } .qp-mini small { flex: none; color: var(--v-muted); font-size: .78rem; }
+
+/* 30/12: Deu quantas porções? */
+.fd-gave { margin-top: .35rem; padding-top: .6rem; border-top: 1px solid var(--v-line); } .fd-gave input { border-radius: 999px; text-align: center; background: #fff; }
+.rp-out:has(.rp-hint) { flex-wrap: wrap; } .rp-hint { flex-basis: 100%; padding-left: 2.9rem; margin-top: -.2rem; }

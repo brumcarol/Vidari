@@ -136,17 +136,43 @@ export function convertQty(qty: number, from: string | null | undefined, to: str
 }
 
 /** As medidas para escolher (28/12). */
-export const UNITS = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'caixa', 'lata', 'garrafa', 'dúzia', 'maço']
+export const UNITS = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'saco', 'caixa', 'lata', 'garrafa', 'dúzia', 'maço']
+
+/** As medidas que são embalagem fechada: dá para dizer quanto vem dentro (saco de 5 kg). */
+export const PACK_UNITS = ['pacote', 'saco', 'caixa', 'lata', 'garrafa']
+export interface PackInfo { name: string; size: number }
+/** A embalagem em que ele é comprado (30/12). O estoque conta pelo que vem dentro (kg); fica escrita no fim do rendimento: “… · saco de 5 kg”. */
+export function packInfo(it: Pick<FoodItem, 'yieldText'>): PackInfo | null {
+  const m = /(?:^|· )(pacote|saco|caixa|lata|garrafa) de ([\d.,]+) (?:mg|g|kg|ml|l|un)$/i.exec(it.yieldText ?? '')
+  const size = Number(m?.[2]?.replace(',', '.'))
+  return m && size > 0 ? { name: m[1]!, size } : null
+}
+const sameUnit = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+/** Uma quantidade na medida do estoque do produto: g vira kg, e 1 saco vira o que vem nele. Sem conta possível, null. */
+export function itemQty(qty: number, unit: string | null | undefined, it: Pick<FoodItem, 'unit' | 'yieldText'>): number | null {
+  const pack = packInfo(it)
+  return pack && sameUnit(unit, pack.name) ? round(qty * pack.size, 4) : convertQty(qty, unit, it.unit)
+}
+/** Quanto pôr na lista: quem é comprado em embalagem fechada vai em embalagens inteiras (faltam 3 kg = 1 saco de 5 kg). */
+export function buyAs(it: Pick<FoodItem, 'unit' | 'yieldText'>, qty: number, unit: string | null): { qty: number; unit: string | null } {
+  const pack = packInfo(it)
+  return pack && sameUnit(unit, it.unit) ? { qty: Math.ceil(round(qty / pack.size, 4)), unit: pack.name } : { qty, unit }
+}
+/** Quanto vale uma medida antiga na nova, quando ela troca “Compro por” (kg → g, ou pacote → pacote de 5 kg). Sem conta possível, 1. */
+export function unitFactor(old: Pick<FoodItem, 'unit' | 'yieldText'>, unit: string | null, pack: PackInfo | null): number {
+  if (!old.unit || !unit || sameUnit(old.unit, unit)) return 1
+  return pack && sameUnit(old.unit, pack.name) ? pack.size : (convertQty(1, old.unit, unit) ?? 1)
+}
 
 /**
  * Quanto uma compra soma no Estoque, na medida em que ele conta (500 g num produto em kg = 0,5).
  * Produto ainda sem medida e sem quantidade passa a contar na medida da compra; medidas que não conversam (500 g num que conta em pacote) somam as embalagens.
  */
-export function intoStock(qty: number, unit: string | null | undefined, item: Pick<FoodItem, 'unit' | 'stock'>, packs = 1): { qty: number; unit?: string } {
+export function intoStock(qty: number, unit: string | null | undefined, item: Pick<FoodItem, 'unit' | 'stock' | 'yieldText'>, packs = 1): { qty: number; unit?: string } {
   const u = (unit ?? '').trim()
   if (!u) return { qty }
   if (!item.unit && !((item.stock ?? 0) > 0)) return { qty, unit: u }
-  const c = convertQty(qty, u, item.unit || 'un')
+  const c = itemQty(qty, u, { ...item, unit: item.unit || 'un' })
   return { qty: c ?? (/^(mg|g|kg|ml|l)$/i.test(u) ? packs : qty) }
 }
 
@@ -158,7 +184,38 @@ export function portionsPer(it: Pick<FoodItem, 'yieldText'>): number | null {
   const n = Number(/^([\d.,]+) porç(?:ão|ões) por /.exec(it.yieldText ?? '')?.[1]?.replace(',', '.'))
   return n > 0 ? n : null
 }
-export const portionsText = (n: number, unit: string | null | undefined) => `${String(round(n, 2)).replace('.', ',')} ${n === 1 ? 'porção' : 'porções'} por ${unit || 'un'}`
+export const portionsText = (n: number, unit: string | null | undefined) => `${String(round(n, 4)).replace('.', ',')} ${n === 1 ? 'porção' : 'porções'} por ${unit || 'un'}`
+const BY_USE = ' (pelo uso)'
+/** O rendimento veio da conta do app (e não do que ela escreveu)? */
+export const yieldLearned = (it: Pick<FoodItem, 'yieldText'>) => !!it.yieldText?.includes(BY_USE)
+/** O texto do rendimento de um produto: as porções (escritas por ela ou aprendidas pelo uso) e a embalagem. */
+export function yieldOf(per: number | null, unit: string | null | undefined, learned: boolean, pack: PackInfo | null): string | null {
+  return [per ? portionsText(per, unit) + (learned ? BY_USE : '') : null, pack ? `${pack.name} de ${String(round(pack.size, 3)).replace('.', ',')} ${unit || 'un'}` : null].filter(Boolean).join(' · ') || null
+}
+/** “compro por kg” ou “compro saco de 5 kg”. */
+export function buyText(it: Pick<FoodItem, 'yieldText' | 'unit'>): string | null {
+  const pack = packInfo(it)
+  return pack ? `compro ${pack.name} de ${fmtQty(pack.size, it.unit)}` : it.unit ? `compro por ${it.unit}` : null
+}
+/** Para quantas porções foi a refeição: a maior conta entre as coisas dela. */
+export const mealPortions = (m: Pick<FoodMeal, 'items'>, byId: Map<string, FoodItem>) =>
+  Math.max(0, ...m.items.map((x) => { const it = byId.get(x.id); return it ? (x.servings ?? (isProduct(it) ? 1 : it.servings || 2)) : 0 })) || null
+/** O rendimento para ler: de g e ml em kg e L, porque “0,008 porção por g” não diz nada. */
+export function yieldShown(it: Pick<FoodItem, 'yieldText' | 'unit'>): { n: number; unit: string } | null {
+  const n = portionsPer(it)
+  if (!n) return null
+  const big = n < 1 ? { g: 'kg', ml: 'L' }[(it.unit ?? '').toLowerCase()] : undefined
+  return big ? { n: round(n * 1000, 1), unit: big } : { n, unit: it.unit ?? 'un' }
+}
+/** As porções feitas ficam na baixa do estoque, no fim da origem: “item:<id>|p4”. */
+export const withPortions = (ref: string, portions: number | null | undefined) => (portions && portions > 0 ? `${ref}|p${round(portions, 2)}` : ref)
+const usedPortions = (ref: string | null | undefined) => Number(/\|p([\d.]+)$/.exec(ref ?? '')?.[1] ?? 0)
+/** Quantas porções 1 unidade rende de verdade: tudo o que ela disse que fez ÷ tudo o que usou nessas vezes. */
+export function learnedPer(moves: Pick<StockMove, 'itemId' | 'reason' | 'delta' | 'ref'>[], itemId: string): number | null {
+  const us = moves.filter((m) => m.itemId === itemId && m.reason === 'uso' && m.delta < 0 && usedPortions(m.ref) > 0)
+  const qty = us.reduce((s, m) => s - m.delta, 0)
+  return qty > 0 ? round(us.reduce((s, m) => s + usedPortions(m.ref), 0) / qty, 4) : null
+}
 /** N porções de um produto na medida em que ele é comprado. Sem o rendimento, o que é por peso ou volume não é adivinhado (0). */
 export function portionsToQty(it: Pick<FoodItem, 'yieldText' | 'unit'>, portions: number): number {
   const per = portionsPer(it)
@@ -204,7 +261,7 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
     const qty = scaleQty(ing.qty, item.servings || 2, servings) ?? 0
     if ((it.kind === 'preparo' && !isProduct(it)) || it.kind === 'montagem') return needsOf(it, qty, byId, source, depth + 1)
     // na unidade do estoque (200 g de um produto guardado em kg = 0,2 kg), para comparar e dar baixa certo
-    const own = it.unit ? convertQty(qty, ing.unit, it.unit) : null
+    const own = it.unit ? itemQty(qty, ing.unit, it) : null
     return [own != null ? { itemId: it.id, qty: own, unit: it.unit ?? null, source } : { itemId: it.id, qty, unit: ing.unit ?? it.unit ?? null, source }]
   })
 }
@@ -251,7 +308,7 @@ export function canMake(needs: Consolidated[], byId: Map<string, FoodItem>) {
   return needs.length > 0 && needs.every((n) => {
     const it = byId.get(n.itemId)
     if (it?.stock == null || it.stock <= 0) return false
-    const q = convertQty(n.need, n.unit, it.unit)
+    const q = itemQty(n.need, n.unit, it)
     return q != null && q <= it.stock
   })
 }

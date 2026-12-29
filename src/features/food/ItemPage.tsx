@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { foodEmoji, isProduct, portionsPer, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { foodEmoji, isProduct, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
@@ -105,6 +105,8 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
 
 function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?: ReactNode }) {
   const [buy, setBuy] = useState(false)
+  const [use, setUse] = useState(false)
+  const pack = packInfo(it)
   const st = stockState(it)
   const ps = purchasesOf(food.moves, it.id)
   const restock = restockQty(it)
@@ -129,12 +131,15 @@ function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?
         <div>
           <small>Última compra</small>
           <b>{last ? longDate(last.day).replace(/ de \d{4}$/, '') : '—'}</b>
-          <span>{last ? [last.price != null ? fmtMoney(last.price) : null, last.store].filter(Boolean).join(', ') : 'nenhuma ainda'}</span>
+          <span>{last ? [last.price != null ? fmtMoney(last.price) : null, last.store].filter(Boolean).join(', ') : pack ? `compro ${pack.name} de ${fmtQty(pack.size, it.unit)}` : 'nenhuma ainda'}</span>
         </div>
       </section>
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => setBuy(true)}>
           <Plus aria-hidden className="h-4 w-4" /> Registrar compra
+        </Button>
+        <Button variant="secondary" disabled={!(it.stock != null && it.stock > 0)} onClick={() => setUse(true)}>
+          <Utensils aria-hidden className="h-4 w-4" /> Usei
         </Button>
         <Button
           variant="secondary"
@@ -180,6 +185,7 @@ function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?
           <p className="m-0 text-sm text-muted">Nenhum movimento ainda.</p>
         )}
       </section>
+      <ConsumeDialog food={food} open={use} onClose={() => setUse(false)} title={`Usei: ${it.name}`} rows={[{ itemId: it.id, qty: 0, unit: it.unit ?? null }]} refId={`item:${it.id}`} note="Usei" />
       <PurchaseDialog food={food} it={it} open={buy} onClose={() => setBuy(false)} />
     </>
   )
@@ -336,7 +342,7 @@ function RecipeSide({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (i
           <p className="m-0 text-sm text-muted">Quando fizer, registre aqui a nota, o que mudaria e uma foto.</p>
         )}
       </section>
-      <ConsumeDialog food={food} open={used} onClose={() => setUsed(false)} title={`Baixa: ${it.name}`} rows={rows.map((r) => ({ itemId: r.itemId, qty: r.need, unit: r.unit }))} refId={`item:${it.id}`} note={it.name} onDone={() => setUseLog(true)} />
+      <ConsumeDialog food={food} open={used} onClose={() => setUsed(false)} title={`Baixa: ${it.name}`} rows={rows.map((r) => ({ itemId: r.itemId, qty: r.need, unit: r.unit }))} refId={`item:${it.id}`} note={it.name} portions={servings} onDone={() => setUseLog(true)} />
       {useLog && <UseDialog food={food} it={it} onClose={() => setUseLog(false)} />}
     </>
   )
@@ -400,7 +406,7 @@ function ProdFacts({ food, it, stocky }: { food: Food; it: FoodItem; stocky: boo
   const facts = stocky
     ? [
                 { I: Wallet, v: cost == null ? '—' : fmtMoney(cost), l: `${it.unit ? `por ${it.unit}` : 'cada um'}${buys ? `, média de ${buys} ${buys === 1 ? 'compra' : 'compras'}` : cost == null ? ', sem preço ainda' : ', o que você pôs'}` },
-        ...(portionsPer(it) ? [{ I: Users, v: `${fmtQty(portionsPer(it))} porções`, l: `rende 1 ${it.unit ?? 'un'}` }] : []),
+        ...(portionsPer(it) ? [{ I: Users, v: `${fmtQty(yieldShown(it)!.n)} porções`, l: `rende 1 ${yieldShown(it)!.unit}${yieldLearned(it) ? ', pelo que você usou' : ''}` }] : []),
         ...(portionsPer(it) && cost != null ? [{ I: Utensils, v: fmtMoney(cost / portionsPer(it)!), l: 'cada porção' }] : []),
       ]
     : [

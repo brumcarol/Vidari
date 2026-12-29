@@ -1605,3 +1605,6 @@ Na página do produto, no Montar prato e como campo na receita. Sem SQL.
 
 ## 29/12: Montar a rotina geral e Quero pesquisar (D360, D361)
 A lista por área com busca ao lado da semana inteira, o peso de cada dia, o dia de perto e a sugestão. Em Curiosidades, a aba Quero pesquisar, com blocos em Estudos e na página inicial. Sem SQL.
+
+## 30/12: Quanto rende pelo uso e saco de 5 kg (D362)
+Preço e porções podem ficar em branco no cadastro: o preço vem das compras e as porções, do que ela usa. “Compro por” ganhou saco, e as embalagens dizem quanto vem dentro. Botão Usei na página do produto. Sem SQL.

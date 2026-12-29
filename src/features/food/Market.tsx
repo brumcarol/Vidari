@@ -11,7 +11,7 @@ import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { PickOrNew } from '../common/PickOrNew'
 import { type FoodMeal, type MealSlot, type ShopItem, type ShopList } from '@/domain/entities'
-import { addDays, avgUnitPrice, consolidate, foodEmoji, convertQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
+import { addDays, avgUnitPrice, consolidate, foodEmoji, itemQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
 import { catsOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -47,7 +47,7 @@ const countOf = (s: ShopItem) => round((s.boughtQty ?? 0) / packOf(s), 3)
 export function usualPrice(food: Food, s: ShopItem): number | null {
   const it = s.itemId ? food.byId.get(s.itemId) : undefined
   const avg = it ? avgUnitPrice(food.moves, it.id) : null
-  if (it && avg != null) return round(avg * (convertQty(packOf(s), s.unit, it.unit) ?? packOf(s)), 2)
+  if (it && avg != null) return round(avg * (itemQty(packOf(s), s.unit, it) ?? packOf(s)), 2)
   const same = food.shop
     .filter((x) => x.status === 'comprado' && x.paid != null && x.boughtQty && fold(x.name) === fold(s.name))
     .sort((a, b) => (b.boughtOn ?? '').localeCompare(a.boughtOn ?? ''))
@@ -61,7 +61,7 @@ export function estimate(food: Food, s: ShopItem): number | null {
   if (u != null) return round(u * ((s.qty || 1) / packOf(s)), 2)
   if (s.priceEst != null) return s.priceEst
   const it = s.itemId ? food.byId.get(s.itemId) : undefined
-  return it?.priceEst != null ? round(it.priceEst * (convertQty(s.qty || 1, s.unit, it.unit) ?? (s.qty || 1)), 2) : null
+  return it?.priceEst != null ? round(it.priceEst * (itemQty(s.qty || 1, s.unit, it) ?? (s.qty || 1)), 2) : null
 }
 
 /** Há quanto tempo comprou: pelo estoque ou pela última compra com o mesmo nome. */
@@ -1147,7 +1147,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
   const key = (c: Consolidated) => `${c.itemId}|${c.unit ?? ''}`
   const state = (l: (typeof lines)[number]) => edits[key(l.c)] ?? { on: l.buy > 0, qty: numIn(l.buy) }
   const chosen = lines.filter((l) => state(l).on && (num(state(l).qty) ?? 0) > 0)
-  const estGen = round(chosen.reduce((t, l) => t + (avgUnitPrice(food.moves, l.it.id) ?? 0) * (convertQty(num(state(l).qty) ?? 0, l.c.unit, l.it.unit) ?? 0), 0), 2)
+  const estGen = round(chosen.reduce((t, l) => t + (avgUnitPrice(food.moves, l.it.id) ?? 0) * (itemQty(num(state(l).qty) ?? 0, l.c.unit, l.it) ?? 0), 0), 2)
   const go = () => {
     let lid: string | null = target === 'solta' ? null : target === 'nova' ? null : target
     if (target === 'nova') {

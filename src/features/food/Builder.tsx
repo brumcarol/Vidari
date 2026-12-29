@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { consolidate, dishAsRecipe, madeWith, isProduct, isRecipe, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, portionsPer, portionsText, prepCategory, recipeRole } from '@/domain/food'
+import { consolidate, dishAsRecipe, madeWith, isProduct, isRecipe, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, portionsText, yieldShown, prepCategory, recipeRole } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
@@ -128,7 +128,7 @@ export function Builder({ food, onClose, onOpen }: { food: Food; onClose: () => 
                         <button key={it.id} type="button" className={cn('fd-pc', cur && 'is-on')} aria-pressed={!!cur} onClick={() => (cur ? setSel((x) => ({ ...x, [s.role]: (x[s.role] ?? []).filter((y) => !group.includes(y)) })) : flip(s.role, it.id))}>
                           <RecipeCover food={food} it={way ?? it} className="is-lib" />
                           <b>{it.name}</b>
-                          <small>{way ? way.name : prep.length ? `${prep.length} ${prep.length === 1 ? 'jeito' : 'jeitos'} de preparar` : isRecipe(it) ? 'receita' : portionsPer(it) && it.unit ? portionsText(portionsPer(it)!, it.unit) : 'biblioteca'}</small>
+                          <small>{way ? way.name : prep.length ? `${prep.length} ${prep.length === 1 ? 'jeito' : 'jeitos'} de preparar` : isRecipe(it) ? 'receita' : yieldShown(it) && it.unit ? portionsText(yieldShown(it)!.n, yieldShown(it)!.unit) : 'biblioteca'}</small>
                           <StockTag food={food} it={it} />
                         </button>
                       )
