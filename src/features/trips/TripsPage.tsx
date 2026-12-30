@@ -398,6 +398,9 @@ function TripForm({ t, onDone }: { t?: Trip; onDone: (id?: string) => void }) {
             Excluir
           </Button>
         )}
+        <Button variant="secondary" onClick={() => onDone()}>
+          Cancelar
+        </Button>
         <Button type="submit" disabled={!name.trim() || bad}>
           Salvar
         </Button>

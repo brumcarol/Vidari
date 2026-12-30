@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FoodItem, FoodMeal, StockMove } from './entities'
-import { avgUnitPrice, canMake, consolidate, dishAsRecipe, isProduct, portionsPer, portionsText, recipeRole, convertQty, isRecipe, madeWith, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
+import { witchCatOf, avgUnitPrice, canMake, consolidate, dishAsRecipe, isProduct, portionsPer, portionsText, recipeRole, convertQty, isRecipe, madeWith, needsOf, needsOfMeals, restockQty, scaleQty, stockState, toBuy, videoOf, weekStart, sameProduct } from './food'
 
 let n = 0
 const id = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
@@ -128,4 +128,8 @@ describe('produto da Biblioteca e Montar prato (29/12)', () => {
     // uma receita que usa a outra, e a outra ela, não prende a conta
     expect(madeWith(torta.id, [{ ...torta, ingredients: [{ id: cubinhos.id }] }, { ...cubinhos, ingredients: [{ id: torta.id }] }]).prep).toHaveLength(1)
   })
+})
+
+it('No Estoque de Espiritualidade, a prateleira segue o nome (30/12)', () => {
+  expect(['Vela branca', 'Incenso de rosas', 'Quartzo rosa', 'Lavanda seca', 'Sal grosso', 'Caldeirão', 'Fita'].map(witchCatOf)).toEqual(['b-velas', 'b-incensos', 'b-cristais', 'b-ervas', 'b-sais', 'b-ferramentas', 'b-outros'])
 })

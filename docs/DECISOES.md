@@ -1519,3 +1519,9 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 
 ## D366 — Musculação completa e boneca de frente (30/12)
 `domain/movement/strength.ts` guarda os exercícios da lista dela; `pose.ts`, as poses que se repetem; `front.js`, a boneca de frente/costas (mesma pose, `look` no movimento). `flip` espelha o desenho para o lado esquerdo; `flow` tira a parada entre as etapas. Prancha, Ponte e Superman passaram de Postura para Musculação. Nada vai para o banco até ela pôr num treino (D301). O alongamento ela vai listar depois.
+
+## D367. Revisão geral, usando o app como ela (30/12)
+- `routineLate` começa a contar na criação da atividade (`createdAt`), como `dailyCatchUp` já fazia.
+- `calendarAppointments` (domain/health) só lê os compromissos do tipo Consulta: não copia para `health_items`, então não há duas fichas da mesma consulta.
+- No Estoque, comida é `kind: ingrediente` e o resto é `produto`; `homeCatOf` decide pelo nome até ela escolher. O que já estava salvo sem categoria e com nome de limpeza some só da lista da Biblioteca (continua no Estoque).
+- O amarelo da Saúde continua (confirmado por ela em 23/12).

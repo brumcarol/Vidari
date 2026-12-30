@@ -419,7 +419,8 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
       </div>
       <div className="grid gap-3 tablet:grid-cols-3">
         <TextField label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-        <CatSelect label="Categoria" kind="variavel" settings={settings} value={category} onChange={setCategory} />
+        {/* as pílulas em cima já escolhem a categoria; a lista só aparece quando há subcategorias (30/12) */}
+        {(catTree(catsOf(settings, 'variavel')).some((t) => t.depth > 0) || (!!category && !cats.some((t) => t.cat.id === category))) && <CatSelect label="Categoria" kind="variavel" settings={settings} value={category} onChange={setCategory} />}
         <MethodSelect settings={settings} value={method} onChange={setMethod} />
       </div>
       <TripPills trips={money.trips} trip={trip} cat={tripCat || guessTripCat(description, trip?.costs ?? [])} onTrip={(id) => (setTripId(id), setTripCat(''), id && !category && setCategory(money.travel.id))} onCat={setTripCat} />

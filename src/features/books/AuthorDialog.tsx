@@ -48,8 +48,8 @@ function AuthorForm({ author: a, onDone }: { author: BookAuthor | null; onDone: 
         onDone()
       }}
     >
-      <PosterField label="Foto" value={photo} onChange={setPhoto} folder="autores" onUploaded={(r) => uploaded.current.push(r)} />
       <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required autoFocus={!a} />
+      <PosterField label="Foto" value={photo} onChange={setPhoto} folder="autores" onUploaded={(r) => uploaded.current.push(r)} />
       <GenrePicker kind="livro" value={genreIds} onChange={setGenreIds} />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="País" value={country} onChange={(e) => setCountry(e.target.value)} maxLength={80} />
@@ -74,7 +74,7 @@ function AuthorForm({ author: a, onDone }: { author: BookAuthor | null; onDone: 
           Cancelar
         </Button>
         {!a && <AndOpenButton flow={flow} />}
-        <Button type="submit">Salvar</Button>
+        <Button type="submit">{a ? 'Salvar' : 'Criar'}</Button>
       </div>
     </form>
   )

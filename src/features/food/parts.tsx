@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { unitWord, foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { homeCatOf, witchCatOf, unitWord, foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
 import { CAT_EXAMPLES, guessCats, guessMarket, looseByName } from '@/domain/kitchen'
 import { PLACES } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
@@ -150,16 +150,16 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
 }
 
 /** Cadastrar ou editar qualquer coisa da Biblioteca (o mesmo registro serve ao estoque e às compras). */
-export function FoodItemDialog({ food, open, onClose, item, preset, stock, onCreated }: { /** o que acabou de ser criado (ex.: já escolher no Montar prato) */ onCreated?: (id: string, category: string | null) => void; food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem>; /** abre com a parte do estoque à mostra (páginas de Estoque) */ stock?: boolean }) {
+export function FoodItemDialog({ food, open, onClose, item, preset, stock, onCreated }: { /** o que acabou de ser criado (ex.: já escolher no Montar prato) */ onCreated?: (id: string, category: string | null) => void; food: Food; open: boolean; onClose: () => void; item?: FoodItem | null; preset?: Partial<FoodItem>; /** abre com a parte do estoque à mostra (páginas de Estoque) */ stock?: boolean | 'witch' }) {
   return open ? <FoodItemForm food={food} onClose={onClose} item={item ?? null} preset={preset ?? {}} stock={stock} onCreated={onCreated} /> : null
 }
 
-function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem>; stock?: boolean; onCreated?: (id: string, category: string | null) => void }) {
+function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem>; stock?: boolean | 'witch'; onCreated?: (id: string, category: string | null) => void }) {
   const { item, onClose } = props
   const product = item ? isProduct(item) : ['ingrediente', 'produto'].includes(props.preset.kind ?? '')
   const recipe = item ? isRecipe(item) : (props.preset.kind ?? 'preparo') === 'preparo' && !!props.preset.category?.startsWith('receitas')
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} accent="#2f7a55" title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : 'Novo na Biblioteca'} wide>
+    <Dialog open onOpenChange={(o) => !o && onClose()} accent="#2f7a55" title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : props.stock || props.preset.kind === 'produto' ? 'Novo no Estoque' : 'Novo na Biblioteca'} wide>
       {product ? <ProductFormBody {...props} /> : recipe ? <RecipeFormBody {...props} /> : <FoodItemFormBody {...props} />}
     </Dialog>
   )
@@ -172,10 +172,13 @@ function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem |
 function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<typeof FoodItemForm>[0]) {
   const flow = useCreateFlow()
   const base = { ...preset, ...(item ?? {}) } as Partial<FoodItem>
-  const home = base.kind === 'produto'
   const was = { unit: base.unit ?? null, yieldText: base.yieldText ?? null }
   const pack0 = packInfo(was)
   const [f, setF] = useState({ name: base.name ?? '', marketCat: (base.marketCat ?? null) as string | null, unit: pack0?.name ?? base.unit ?? '', packSize: numIn(pack0?.size), packUnit: pack0 ? (base.unit ?? 'kg') : 'kg', priceEst: numIn(base.priceEst != null ? round(base.priceEst * (pack0?.size ?? 1), 2) : null), portions: yieldLearned(was) ? '' : numIn(portionsPer(was)), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
+  // no Estoque da casa entra comida e também limpeza, higiene…: segue o nome até ela escolher (30/12)
+  const both = !item && !!stock && base.kind === 'ingrediente'
+  const [homeSet, setHomeSet] = useState<boolean | null>(null)
+  const home = base.kind === 'produto' || (both && (homeSet ?? !!homeCatOf(f.name)))
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
   const set = (k: Exclude<keyof typeof f, 'marketCat'>) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   // comprado em embalagem fechada: o estoque, o preço e as porções contam pelo que vem dentro (saco de 5 kg = 5 kg)
@@ -188,7 +191,7 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   const [looseSet, setLooseSet] = useState<boolean | null>(item ? isLoose(item) : null)
   const loose = !home && (looseSet ?? looseByName(f.name))
   const [has, setHas] = useState(true)
-  const market = f.marketCat ?? (item || home ? '' : (food.marketCatOf(guessMarket(f.name, cats))?.id ?? ''))
+  const market = f.marketCat ?? (stock === 'witch' && !item ? (food.marketCatOf(witchCatOf(f.name))?.id ?? food.marketCats.find((c) => c.group === 'bruxaria')?.id ?? '') : both && home ? (food.marketCatOf(homeCatOf(f.name) ?? 'casa')?.id ?? '') : item || home ? '' : (food.marketCatOf(guessMarket(f.name, cats))?.id ?? ''))
   const [spots, setSpots] = useState<string[] | null>(null)
   const roles = (l: string[]) => l.map((c) => food.catOf(c)?.role).filter((r): r is string => !!r)
   const was0 = item ? food.catIdsOf(item) : []
@@ -241,6 +244,19 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
       <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
+      {both && (
+        <fieldset className="pf-what">
+          <legend>É comida?</legend>
+          <div className="mb-pills" role="group" aria-label="É comida?">
+            <button type="button" aria-pressed={!home} onClick={() => setHomeSet(false)}>
+              Comida
+            </button>
+            <button type="button" aria-pressed={home} onClick={() => setHomeSet(true)}>
+              Limpeza, higiene e casa
+            </button>
+          </div>
+        </fieldset>
+      )}
       {!home && (
         <fieldset className="pf-what">
           <legend>
@@ -324,7 +340,7 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
           </div>
         </details>
       )}
-      <details className="pf-more" open={stock || home || undefined}>
+      <details className="pf-more" open={!!stock || home || undefined}>
         <summary>Estoque em casa</summary>
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
           {!item && loose && <SelectField label="Tenho agora" value={has ? 'tem' : 'acabou'} onChange={(e) => setHas(e.target.value === 'tem')} options={[{ value: 'tem', label: 'Tem em casa' }, { value: 'acabou', label: 'Acabou' }]} />}

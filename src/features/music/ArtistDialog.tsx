@@ -50,9 +50,9 @@ function ArtistForm({ artist: a, onDone }: { artist: MusicArtist | null; onDone:
         onDone()
       }}
     >
+      <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required autoFocus={!a} />
       <Segmented label="Tipo" value={kind} onChange={setKind} options={ARTIST_KINDS.map(({ value, label }) => ({ value, label }))} />
       <PosterField label="Foto" value={photo} onChange={setPhoto} folder="artistas" onUploaded={(r) => uploaded.current.push(r)} />
-      <TextField label="Nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required autoFocus={!a} />
       <GenrePicker kind="musica" value={genreIds} onChange={setGenreIds} />
       <div className="grid grid-cols-2 gap-3">
         <TextField label="País" value={country} onChange={(e) => setCountry(e.target.value)} maxLength={80} />
@@ -78,7 +78,7 @@ function ArtistForm({ artist: a, onDone }: { artist: MusicArtist | null; onDone:
           Cancelar
         </Button>
         {!a && <AndOpenButton flow={flow} />}
-        <Button type="submit">Salvar</Button>
+        <Button type="submit">{a ? 'Salvar' : 'Criar'}</Button>
       </div>
     </form>
   )

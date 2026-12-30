@@ -172,7 +172,7 @@ export function PlaceReviews() {
           <FilterSelect label="Quando" value={when} onChange={setWhen} options={[{ value: 'mes', label: 'Este mês' }, { value: 'ano', label: 'Este ano' }]} />
         </div>
       </div>
-      {nothing && <p className="item-empty">{part === 'escrever' && !pending.length ? 'Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação.' : (part === 'escrever' ? pending : [...written, ...tried]).length ? 'Nada com esse filtro.' : 'As avaliações dos lugares e os itens que você marcar como “Já experimentei” aparecem aqui, com a sua nota.'}</p>}
+      {nothing && <p className={part !== 'escrever' && !written.length && !tried.length ? 'card m-0 text-sm text-muted' : 'item-empty'}>{part === 'escrever' && !pending.length ? 'Nada pendente. Quando você marcar um lugar como visitado, ele aparece aqui pedindo a avaliação.' : (part === 'escrever' ? pending : [...written, ...tried]).length ? 'Nada com esse filtro.' : 'As avaliações dos lugares e os itens que você marcar como “Já experimentei” aparecem aqui, com a sua nota.' + (part !== 'itens' && pending.length ? ` ${pending.length === 1 ? 'Um lugar visitado espera' : `${pending.length} lugares visitados esperam`} a sua avaliação: toque em “para escrever”.` : '')}</p>}
       {part === 'escrever' && shownPlaces.length > 0 && (
         <ul className="rv-waits" aria-label="Para escrever">
           {shownPlaces.map((p) => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Download, FileText, FileType2, ImagePlus, LockKeyhole, Plus } from 'lucide-react'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
@@ -88,6 +89,7 @@ export function DocumentsPage() {
 }
 
 function DocForm({ d, own, onDone }: { d?: LifeDocument; own: string[]; onDone: () => void }) {
+  const flow = useCreateFlow()
   const insert = useInsert('documents')
   const update = useUpdate('documents')
   const remove = useRemove('documents')
@@ -106,7 +108,7 @@ function DocForm({ d, own, onDone }: { d?: LifeDocument; own: string[]; onDone: 
         if (!name.trim()) return
         const data = { name: name.trim(), kind: kind === '+' ? newKind.trim() || 'pessoal' : kind, place: place.trim() || null, dueOn: dueOn || null, remindDays: Number(remind), notes: notes.trim() || null }
         if (d) update.mutate({ id: d.id, patch: data })
-        else insert.mutate({ ...data, favorite: false, position: Date.now() })
+        else return flow.after(insert.mutate({ ...data, favorite: false, position: Date.now() }), onDone, 'Documento guardado')
         onDone()
       }}
     >
@@ -124,11 +126,15 @@ function DocForm({ d, own, onDone }: { d?: LifeDocument; own: string[]; onDone: 
       <TextArea label="Anotações" rows={3} value={notes} maxLength={8000} onChange={(e) => setNotes(e.target.value)} hint="Não escreva números de documentos ou senhas aqui. Para isso, use o Cofre." />
       {d && <LinksBlock me={{ type: 'documento', id: d.id }} name={d.name} />}
       <div className="flex flex-wrap justify-end gap-2">
+        {!d && <FlowAnother flow={flow} />}
         {d && (
           <Button variant="danger" onClick={() => (remove.mutate(d, 'Documento excluído'), onDone())}>
             Excluir
           </Button>
         )}
+        <Button variant="secondary" onClick={() => onDone()}>
+          Cancelar
+        </Button>
         <Button type="submit" disabled={!name.trim()}>
           Salvar
         </Button>

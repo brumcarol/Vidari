@@ -61,6 +61,17 @@ export const DEFAULT_MARKET_CATS: MarketCat[] = [...mk('alimentacao', [
 export const WITCH_CATS: MarketCat[] = mk('bruxaria', [['b-ervas', 'Ervas', '🌿'], ['b-incensos', 'Incensos', '♨️'], ['b-velas', 'Velas', '🕯️'], ['b-cristais', 'Cristais', '💎'], ['b-oleos', 'Óleos e banhos', '🫧'], ['b-sais', 'Sais e pós', '🧂'], ['b-ferramentas', 'Ferramentas do altar', '🔔'], ['b-outros', 'Outras coisas de bruxaria', '🌙']])
 export const withWitchCats = (list: MarketCat[]) => (list.some((c) => c.group === 'bruxaria') ? list : [...list, ...WITCH_CATS])
 
+/** No Estoque de Espiritualidade, a prateleira que o nome indica (vela → Velas); sem pista, Outras coisas (30/12). */
+export const witchCatOf = (name: string): string => {
+  const n = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const cats: [RegExp, string][] = [
+    [/\bvelas?\b/, 'b-velas'], [/\bincensos?\b|\bdefumador/, 'b-incensos'], [/\boleos?\b|\bbanhos?\b|\bessencia/, 'b-oleos'], [/\bsal\b|\bsais\b|\bpos?\b/, 'b-sais'],
+    [/\b(cristal|cristais|pedras?|quartzo|ametista|turmalina|obsidiana|citrino|selenita)\b/, 'b-cristais'], [/\b(caldeirao|athame|calice|punhal|sino|pentagrama|castical|incensario|taca)\b/, 'b-ferramentas'],
+    [/\b(ervas?|folhas?|flor(es)?|petalas?|alecrim|arruda|lavanda|louro|manjericao|canela|cravo|anis|camomila|guine|artemisia|salvia|hortela|rosas?)\b/, 'b-ervas'],
+  ]
+  return cats.find(([r]) => r.test(n))?.[1] ?? 'b-outros'
+}
+
 const HOME_CATS: [RegExp, string][] = [
   [/\b(amaciante|sabao em po|sabao liquido|alvejante|tira manchas|prendedor)/, 'lavanderia'],
   [/\b(racao|petisco para gato|areia)/, 'gatos'],

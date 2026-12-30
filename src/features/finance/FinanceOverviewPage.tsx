@@ -179,8 +179,8 @@ export function FinanceOverviewPage() {
           ) : (
             <>
               <MonthNav ym={ym} onChange={setYm} />
+              {m.warnings.length > 0 && <Warnings list={m.warnings} onBalance={settings.startBalance == null ? () => setSetup(true) : undefined} />}
               <OverviewPanel data={data} settings={settings} ym={ym} today={today} summary={m} available={available} reserve={mainReserve} onOpenBill={(b) => openItem('conta', b.id)} onOpenIncome={(i) => openItem('entrada', i.id)} />
-              {m.warnings.length > 0 && <Warnings list={m.warnings} />}
               <PendingCard area="financas" />
               <PlansBlock ym={ym} currentYm={ymOf(today)} available={available} />
               <details className="fin-more">
@@ -206,7 +206,7 @@ export function FinanceOverviewPage() {
   )
 }
 
-function Warnings({ list }: { list: string[] }) {
+function Warnings({ list, onBalance }: { list: string[]; onBalance?: () => void }) {
   return (
     <div className="fin-warn" role="note">
       <AlertTriangle aria-hidden />
@@ -217,6 +217,11 @@ function Warnings({ list }: { list: string[] }) {
             <li key={w}>{w}</li>
           ))}
         </ul>
+        {onBalance && (
+          <Button size="sm" variant="secondary" className="mt-2" onClick={onBalance}>
+            Informar o saldo
+          </Button>
+        )}
       </div>
     </div>
   )

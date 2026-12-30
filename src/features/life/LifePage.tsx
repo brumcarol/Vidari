@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { LifeMark } from '@/domain/entities'
@@ -72,6 +73,7 @@ export function LifePage() {
 }
 
 function MarkForm({ m, onOpen, onDone }: { m?: LifeMark; onOpen?: () => void; onDone: () => void }) {
+  const flow = useCreateFlow()
   const insert = useInsert('life_marks')
   const update = useUpdate('life_marks')
   const remove = useRemove('life_marks')
@@ -90,7 +92,7 @@ function MarkForm({ m, onOpen, onDone }: { m?: LifeMark; onOpen?: () => void; on
         if (!ok) return
         const data = { year: y, date: date || null, title: title.trim(), body: body.trim() || null, photos }
         if (m) update.mutate({ id: m.id, patch: data })
-        else insert.mutate({ ...data, color: null, position: Date.now() })
+        else return flow.after(insert.mutate({ ...data, color: null, position: Date.now() }), onDone, 'Marco guardado')
         onDone()
       }}
     >
@@ -101,6 +103,7 @@ function MarkForm({ m, onOpen, onDone }: { m?: LifeMark; onOpen?: () => void; on
       <PhotoField label="Fotos" value={photos} onChange={setPhotos} folder="linha-da-vida" max={6} />
       {m && !m.refType && <LinksBlock me={{ type: 'marco', id: m.id }} name={m.title} />}
       <div className="flex flex-wrap justify-end gap-2">
+        {!m && <FlowAnother flow={flow} />}
         {m && (
           <Button variant="danger" onClick={() => (remove.mutate(m, m.refType ? 'Tirado da linha da vida' : 'Marco excluído'), onDone())}>
             {m.refType ? 'Tirar da linha' : 'Excluir'}
@@ -111,6 +114,9 @@ function MarkForm({ m, onOpen, onDone }: { m?: LifeMark; onOpen?: () => void; on
             Abrir registro
           </Button>
         )}
+        <Button variant="secondary" onClick={() => onDone()}>
+          Cancelar
+        </Button>
         <Button type="submit" disabled={!ok}>
           Salvar
         </Button>

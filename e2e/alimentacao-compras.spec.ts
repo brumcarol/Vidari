@@ -14,7 +14,7 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await page.goto('/corpo/alimentacao/estoque')
   await expect(page.getByRole('heading', { level: 1, name: 'Estoque' })).toBeVisible()
   await page.locator('button.btn-primary', { hasText: 'Produto' }).click()
-  let d = dialog(page, 'Novo na Biblioteca')
+  let d = dialog(page, 'Novo no Estoque')
   await d.getByLabel('Nome', { exact: true }).fill('Arroz teste')
   await d.getByLabel('Compro por').selectOption('g')
   await d.getByLabel('Tenho agora').fill('100')

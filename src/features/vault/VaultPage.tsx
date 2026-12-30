@@ -223,7 +223,7 @@ export function VaultContent() {
 /* ---------------------------------------------------------------- senha */
 
 /** O campo da senha (da conta ou, no modo local, do cofre) e o aviso de erro. */
-export function PasswordForm({ label, submit, busy, error, children, onSubmit, extra }: { label: string; submit: string; busy: boolean; error: string | null; children?: ReactNode; onSubmit: (pw: string) => void; extra?: ReactNode }) {
+export function PasswordForm({ label, submit, busy, error, children, after, onSubmit, extra }: { /** depois da senha (ex.: repetir) */ after?: ReactNode; label: string; submit: string; busy: boolean; error: string | null; children?: ReactNode; onSubmit: (pw: string) => void; extra?: ReactNode }) {
   const [pw, setPw] = useState('')
   return (
     <form
@@ -236,6 +236,7 @@ export function PasswordForm({ label, submit, busy, error, children, onSubmit, e
     >
       {children}
       <TextField label={label} type="password" autoComplete="current-password" required value={pw} onChange={(e) => setPw(e.target.value)} autoFocus />
+      {after}
       {error && (
         <p className="m-0 text-sm text-[color:var(--v-status-atrasado)]" role="alert">
           {error}
@@ -401,9 +402,8 @@ function SetupPanel({ store, onDone }: { store: ReturnType<typeof getVaultStore>
             setBusy(false)
           }
         }}
-      >
-        {local && <TextField label="Repita a senha do cofre" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}
-      </PasswordForm>
+        after={local && <TextField label="Repita a senha do cofre" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />}
+      />
     </Panel>
   )
 }

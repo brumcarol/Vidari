@@ -1,4 +1,4 @@
-import { addDaysISO, weekdayOfISO } from '@/lib/format'
+import { addDaysISO, toISODateInTZ, weekdayOfISO } from '@/lib/format'
 import type { DayPeriod, HouseRoom, HouseTask, RoutineBlock, RoutineLog, RoutineStep } from './entities'
 import { DAY_PERIOD_LABELS } from './entities'
 import { monthEndOf, monthStartOf, weekStartOf } from './habits'
@@ -155,12 +155,14 @@ export function houseLate<T extends Linked = HouseTask>(tasks: T[], blocks: Rout
   })
 }
 
-/** As atrasadas de qualquer rotina (28/12): a mesma regra da Casa, para a rotina geral e a página inicial. */
+/** As atrasadas de qualquer rotina (28/12): a mesma regra da Casa, para a rotina geral e a página inicial. Um dia de antes de a atividade existir não conta (30/12). */
 export function routineLate(blocks: RoutineBlock[], logs: RoutineLog[], today: string): { block: RoutineBlock; date: string }[] {
   const out: { block: RoutineBlock; date: string }[] = []
   for (const b of blocks) {
     if (b.onlyDate || b.deletedAt || (b.frequency !== 'semanal' && b.frequency !== 'mensal')) continue
-    const from = b.frequency === 'semanal' ? weekStartOf(today) : monthStartOf(today)
+    const start = b.frequency === 'semanal' ? weekStartOf(today) : monthStartOf(today)
+    const born = b.createdAt ? toISODateInTZ(new Date(b.createdAt)) : start
+    const from = born > start ? born : start
     const done = logs.filter((l) => l.routineBlockId === b.id && l.done && l.date >= from && l.date <= today).map((l) => l.date)
     let missed: string | null = null
     for (let d = from; d < today; d = addDaysISO(d, 1)) if (routineDueOn(b, d) && !done.some((x) => x >= d)) missed = d

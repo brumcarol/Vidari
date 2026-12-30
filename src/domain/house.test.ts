@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { HouseTask, RoutineBlock, RoutineLog } from './entities'
 import { calendarItemsOn } from './calendar'
-import { describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, houseWeek, lateLabel, perDayOf, periodOfTask, routineFieldsOf, stepTimes, timesDone, timesLabel, weekCheckDay } from './house'
+import { routineLate, describeWhen, houseCount, houseItemsOn, houseLate, houseTaskStatus, houseWeek, lateLabel, perDayOf, periodOfTask, routineFieldsOf, stepTimes, timesDone, timesLabel, weekCheckDay } from './house'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 const stamp = { createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z' }
@@ -174,5 +174,13 @@ describe('Casa: as coisas desta semana (23/12)', () => {
   it('o check vale hoje; se hoje já foi, o dia anterior desta semana ainda sem check', () => {
     expect(weekCheckDay({ doneOn: [] }, today)).toBe('2026-12-23')
     expect(weekCheckDay({ doneOn: ['2026-12-23'] }, today)).toBe('2026-12-22')
+  })
+})
+
+describe('atrasadas só depois de existir (30/12)', () => {
+  const b = (createdAt: string) => ({ id: 'b1', title: 'x', weekdays: [1], frequency: 'semanal', position: 0, spiritual: false, exdates: [], createdAt, updatedAt: createdAt }) as unknown as RoutineBlock
+  it('criada na quarta não fica devendo a segunda que passou; criada antes, fica', () => {
+    expect(routineLate([b('2026-12-30T15:00:00Z')], [], '2026-12-30')).toEqual([])
+    expect(routineLate([b('2026-12-20T15:00:00Z')], [], '2026-12-30').map((l) => l.date)).toEqual(['2026-12-28'])
   })
 })

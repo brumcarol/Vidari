@@ -127,7 +127,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
         </Button>
       </ToolbarTop>
       <div className="wsh-bar">
-        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || ['cafe', 'caseiro'].includes(c.id) || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id) || !all.length).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length })), ...(dishes.length || group === 'montagens' ? [{ value: 'montagens', label: 'Pratos montados', n: dishes.length }] : [])]} />
+        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || ['cafe', 'caseiro'].includes(c.id) || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id)).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length })), ...(dishes.length || group === 'montagens' ? [{ value: 'montagens', label: 'Pratos montados', n: dishes.length }] : [])]} />
         <div className="wsh-filters">
           <PillSelect label="Mostrar" value={made} neutral="todas" onChange={setMade} options={[{ value: 'todas', label: 'todas' }, { value: 'fiz', label: 'já fiz' }, { value: 'quero', label: 'quero fazer' }]} />
           <FavFilter on={fav} onChange={setFav} />

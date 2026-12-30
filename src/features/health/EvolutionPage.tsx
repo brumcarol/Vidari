@@ -128,7 +128,7 @@ export function TrainingEvolutionPage() {
       <div className={WRAP}>
         <ToolbarTop
           tabs={
-            left && right ? (
+            left && right && list.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2">
                 <PillSelect label="Comparar" value={left.id} options={weeks} onChange={setA} />
                 <PillSelect label="com" value={right.id} options={weeks} onChange={setB} />
@@ -147,7 +147,7 @@ export function TrainingEvolutionPage() {
               <section className="ev-box" aria-label="Comparar as fotos">
                 <div className="ev-pics">
                   {figure(left)}
-                  {figure(right)}
+                  {left.id !== right.id ? figure(right) : <p className="m-0 self-center text-center text-sm text-muted">Na semana que vem, a nova foto aparece aqui para comparar.</p>}
                 </div>
               </section>
               <section className="ev-box" aria-label="Medidas">

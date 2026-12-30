@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Gift, PackageCheck, Plus } from 'lucide-react'
+import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { Person } from '@/domain/entities'
@@ -152,6 +153,7 @@ function Sheet({ p, today, onEdit }: { p: Person; today: string; onEdit: () => v
 }
 
 function PersonForm({ p, own, onDone }: { p?: Person; own: string[]; onDone: (id?: string) => void }) {
+  const flow = useCreateFlow()
   const insert = useInsert('people')
   const update = useUpdate('people')
   const remove = useRemove('people')
@@ -171,8 +173,9 @@ function PersonForm({ p, own, onDone }: { p?: Person; own: string[]; onDone: (id
         e.preventDefault()
         if (!name.trim()) return
         const data = { name: name.trim(), circle: circle === '+' ? newCircle.trim() || 'familia' : circle, birthday: birthday || null, noYear, color, photo: photo[0] ?? null, notes: notes.trim() || null }
-        if (p) update.mutate({ id: p.id, patch: data })
-        onDone(p ? p.id : insert.mutate({ ...data, likes: [], gifts: [], told: [], asks: [], favorite: false, position: Date.now() }))
+        if (p) return update.mutate({ id: p.id, patch: data }), onDone(p.id)
+        const id = insert.mutate({ ...data, likes: [], gifts: [], told: [], asks: [], favorite: false, position: Date.now() })
+        flow.after(id, () => onDone(id), 'Pessoa guardada')
       }}
     >
       <TextField label="Nome" value={name} maxLength={120} autoFocus required onChange={(e) => setName(e.target.value)} />
@@ -195,11 +198,15 @@ function PersonForm({ p, own, onDone }: { p?: Person; own: string[]; onDone: (id
       <PhotoField label="Foto" value={photo} onChange={(v) => setPhoto(v.slice(-1))} folder="pessoas" max={1} />
       <TextArea label="Anotações" rows={3} value={notes} maxLength={20000} onChange={(e) => setNotes(e.target.value)} />
       <div className="flex flex-wrap justify-end gap-2">
+        {!p && <FlowAnother flow={flow} />}
         {p && (
           <Button variant="danger" onClick={() => (remove.mutate(p, 'Pessoa excluída'), onDone(''))}>
             Excluir
           </Button>
         )}
+        <Button variant="secondary" onClick={() => onDone()}>
+          Cancelar
+        </Button>
         <Button type="submit" disabled={!name.trim()}>
           Salvar
         </Button>

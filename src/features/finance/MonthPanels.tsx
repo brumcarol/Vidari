@@ -435,7 +435,7 @@ export function OverviewPanel({ data, settings, ym, today, summary, available, r
       <div className="fin-two">
         <section className="card fin-card" aria-label="Para pagar e receber">
           <header>
-            <h2>Para pagar</h2>
+            <h2>{soon.some((x) => x.kind !== 'bill') ? 'Para pagar e receber' : 'Para pagar'}</h2>
             <Link to={'/pilares/financas/despesas-fixas' as never}>ver todas</Link>
           </header>
           {!soon.length ? (

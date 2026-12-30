@@ -1628,3 +1628,13 @@ Categoria Temperos na Biblioteca, “Também é” para o mesmo produto ficar em
 - A boneca agora também aparece de frente, de costas e de cima, para elevação lateral, sumô, curva lateral, toque de calcanhar e parecidos.
 - Pontapé de burro, boca de incêndio, glúteo em pé e ponte com perna elevada têm lado direito e esquerdo.
 - Filtro de músculos: Quadríceps, Posterior, Tríceps e Bíceps separados; o que trabalha mais aquele músculo vem primeiro.
+
+## 30/12/2026 — Revisão do app inteiro, preenchendo de verdade (D367)
+- 129 páginas abertas vazias e cheias, e 26 formulários preenchidos (dados "(exemplo)", só no teste): nenhum erro ao abrir ou salvar.
+- Rotina: a atividade semanal ou mensal criada hoje não aparece mais como atrasada de um dia em que ainda não existia.
+- Saúde e Médicos: o compromisso do tipo Consulta marcado no Calendário aparece em "Próxima consulta" e em Agendados.
+- Estoque: o + Produto pergunta "É comida?" (o nome já escolhe); limpeza e higiene não entram mais na Biblioteca de alimentos. No Estoque de Espiritualidade a prateleira segue o nome (antes tudo caía em Ervas).
+- Finanças: o aviso do saldo que falta vem em cima, com o botão "Informar o saldo"; "Para pagar e receber" quando há entrada na lista; a categoria não é pedida duas vezes no gasto.
+- Evolução com uma semana só não compara a semana com ela mesma. Avaliações do Explorar avisa quando há lugar esperando.
+- Formulários: Documento, Pessoa, Marco e Viagem ganharam Cancelar (e "criar outro depois"); em Artista e Autor o nome vem primeiro; a senha do Cofre local vem antes da repetição.
+- Páginas vazias: a frase fica num cartão, e a Biblioteca e as Receitas vazias não mostram os filtros zerados.

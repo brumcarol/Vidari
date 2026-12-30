@@ -103,7 +103,7 @@ export function SpiritLibrary({ area, data }: { area?: SpiritArea; data: SpiritD
       )}
       <p className="sp-count m-0">{books.length === 1 ? '1 livro' : `${books.length} livros`}</p>
       {!books.length ? (
-        <p className="m-0 text-muted">{q.trim() ? 'Nenhum livro com esse nome.' : `Ponha um livro novo ou traga um da Biblioteca geral${cat === 'tudo' ? '' : ` para ${CAT_LABEL[cat]}`}. O livro continua sendo um só.`}</p>
+        <p className="item-empty">{q.trim() ? 'Nenhum livro com esse nome.' : `Ponha um livro novo ou traga um da Biblioteca geral${cat === 'tudo' ? '' : ` para ${CAT_LABEL[cat]}`}. O livro continua sendo um só.`}</p>
       ) : view === 'estante' ? (
         <MiniShelf books={books} scale={7.4} label="Estante" onOpen={open} />
       ) : view === 'livro' ? (

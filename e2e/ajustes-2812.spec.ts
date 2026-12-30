@@ -19,7 +19,7 @@ test('Ouvir › Artistas: cadastra, junta as músicas pelo nome e cadastra os no
   await page.getByRole('button', { name: 'Artista', exact: true }).click()
   const form = page.getByRole('dialog', { name: 'Novo artista' })
   await form.getByLabel('Nome', { exact: true }).fill('lua de vidro (exemplo)')
-  await form.getByRole('button', { name: 'Salvar', exact: true }).click()
+  await form.getByRole('button', { name: 'Criar', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Já estão nas suas músicas' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Abrir lua de vidro (exemplo)' }).first().click()
   const sheet = page.getByRole('dialog', { name: 'Página lateral' })

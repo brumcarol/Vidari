@@ -4,14 +4,14 @@ import { fold } from '@/lib/search'
 import { useCollection } from '@/data/hooks'
 import { Fragment, useState, type CSSProperties } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { CircleHelp, ListPlus, ListChecks, ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
+import { CircleHelp, ListPlus, ListChecks, ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Trash2, X } from 'lucide-react'
 import { Button, Checkbox, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
 import { PagePending, PendingLink } from '../common/PageBlocks'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
-import { isHomemade, isLoose, stockText, lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { homeCatOf, isHomemade, isLoose, stockText, lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { OLD_CATS, withPantry } from '@/domain/kitchen'
 import { ManyDialog, WhereDialog } from './PantryHelp'
 import { todayISO } from '@/lib/format'
@@ -718,7 +718,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const inCat = (it: FoodItem) => (cat === 'todas' ? true : food.catIdsOf(it).includes(cat))
   // as receitas completas têm a página delas (23/12)
   // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
-  const lib = food.items.filter((it) => !isRecipe(it) && it.kind !== 'montagem' && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria')
+  const lib = food.items.filter((it) => !isRecipe(it) && it.kind !== 'montagem' && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria' && (!!it.category || !homeCatOf(it.name)))
   const countOf = (id: string) => lib.filter((i) => food.catIdsOf(i).includes(id)).length
   // só as que têm alguma coisa; “Ver todas” mostra as que estão esperando. As antigas, de coisas preparadas, só com alguma dentro
   const libCats = food.foodCats.filter((c) => c.id !== 'receitas' && (countOf(c.id) > 0 || (!OLD_CATS.includes(c.id) && (allCats || c.id === cat || !lib.length))))
@@ -768,7 +768,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           label="Categorias"
           value={cat}
           onChange={setCat}
-          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: countOf(c.id) }))]}
+          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...(lib.length ? libCats : []).map((c) => ({ value: c.id, label: c.label, n: countOf(c.id) }))]}
         />
         {waiting && lib.length > 0 && (
           <button type="button" className="filter-pill" aria-expanded={allCats} onClick={() => setAllCats(!allCats)}>
@@ -778,10 +778,9 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
         <CatsButton onClick={() => setCats(true)} />
       </div>
       {!food.items.length && !food.loading && (
-        <div className="fd-alert">
-          <Sparkles aria-hidden className="h-4 w-4" />
-          <span>A Biblioteca está vazia. Quer começar com os nomes que você listou (proteínas, acompanhamentos, legumes, molhos, massas, extras, cafés e vitaminas)? Entram só os nomes, para você completar.</span>
-          <Button size="sm" className="ml-auto" onClick={seed}>
+        <div className="fd-empty">
+          <p>A Biblioteca está vazia. Quer começar com os nomes que você listou (proteínas, acompanhamentos, legumes, molhos, massas, extras, cafés e vitaminas)? Entram só os nomes, para você completar.</p>
+          <Button size="sm" onClick={seed}>
             Adicionar os nomes
           </Button>
         </div>
@@ -812,7 +811,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           )}
           </GroupList>
         ) : (
-          <p className="text-sm text-muted">Nada aqui ainda.</p>
+          food.items.length > 0 && <p className="fd-empty">{lib.length ? 'Nada aqui com esses filtros.' : 'Nada aqui ainda. Toque em + Novo.'}</p>
         )
       ) : (
         <NotionTable label="Biblioteca da Alimentação" rows={shown} columns={columns} rowKey={(it) => it.id} searchText={(it) => it.name} countLabel={(n) => `${n} na Biblioteca`} onNew={(name) => food.insertItem.mutate({ kind: 'ingrediente', name, category: cur?.id ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)} newLabel="Novo" />
@@ -1086,7 +1085,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
       {cats && <MarketCatsDialog food={food} witch={witch} onClose={() => setCats(false)} />}
       {ideas && <StockIdeas food={food} onClose={() => setIdeas(false)} onOpen={onOpen} />}
       {view === 'table' && <NotionTable label="Estoque" rows={rows} columns={columns} rowKey={(it) => it.id} icon={(it) => <StockThumb it={it} witch={witch} />} searchText={(it) => `${it.name} ${it.location ?? ''}`} countLabel={(n) => `${n} produtos`} defaults={{ group: 'cat' }} empty="Nenhum produto no estoque ainda. Toque em + Produto." />}
-      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} stock preset={witch ? { kind: 'produto', marketCat: food.marketCats.find((c) => c.label === where)?.id ?? food.marketCats.find((c) => c.group === 'bruxaria')!.id } : { kind: 'ingrediente', ...(where && where !== '!' ? { location: where } : {}) }} />
+      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} stock={witch ? 'witch' : true} preset={witch ? { kind: 'produto', marketCat: food.marketCats.find((c) => c.label === where)?.id } : { kind: 'ingrediente', ...(where && where !== '!' ? { location: where } : {}) }} />
     </>
   )
 }

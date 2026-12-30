@@ -15,7 +15,7 @@ import { DayMenu } from '../food/FoodPages'
 import { useFood } from '../food/useFood'
 import { pageByKey } from '@/config/navigation'
 import { Button } from '@/design-system/components'
-import { healthGroup, isOverdue, measureSeries, nextAppointments, num, saturdayOf, sessionsOnWeekday, trainingStats, weekStart } from '@/domain/health'
+import { calendarAppointments, healthGroup, isOverdue, measureSeries, nextAppointments, num, saturdayOf, sessionsOnWeekday, trainingStats, weekStart } from '@/domain/health'
 import { addDaysISO, dateShort, dateWithWeekday, relativeDay, todayISO, weekdayOfISO, formatHM } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -37,7 +37,9 @@ export function HealthHome() {
   const today = todayISO()
   const ws = weekStart(today)
   const st = trainingStats(data.sessions, data.logs, ws, addDaysISO(ws, 6))
+  const calNext = calendarAppointments(useCollection('events').data ?? [], today)[0]
   const next = nextAppointments(data.items, today)
+  const nextDay = [next[0]?.date, calNext?.date].filter((d): d is string => !!d).sort()[0]
   const todo = data.items.filter((i) => healthGroup(i.status) === 'afazer')
   const sat = saturdayOf(today)
   const thisWeek = data.checkins.find((c) => c.date > addDaysISO(sat, -7) && c.date <= sat)
@@ -66,7 +68,7 @@ export function HealthHome() {
           parent="saude"
           label="Partes da Saúde"
           info={{
-            'saude-medicos': todo.length ? `${todo.length} a agendar` : next[0] ? `próxima: ${dateShort(next[0].date!)}` : 'tudo em dia',
+            'saude-medicos': todo.length ? `${todo.length} a agendar` : nextDay ? `próxima: ${dateShort(nextDay)}` : 'tudo em dia',
             'saude-ocorrencias': ongoing ? `${ongoing} em andamento` : 'tudo calmo',
             'saude-progresso': thisWeek ? 'registro da semana feito' : `sábado, ${Number(sat.slice(8))}`,
             alimentacao: `${mealsToday} ${mealsToday === 1 ? 'refeição' : 'refeições'} hoje`,
@@ -151,7 +153,8 @@ export function NextList({ data, max = 6 }: { data: HealthData; max?: number }) 
   const openItem = useOpenItem()
   const today = todayISO()
   const next = nextAppointments(data.items, today).slice(0, max)
-  if (!next.length) return <PanelEmpty>Nenhuma consulta agendada.</PanelEmpty>
+  const cal = calendarAppointments(useCollection('events').data ?? [], today).slice(0, max)
+  if (!next.length && !cal.length) return <PanelEmpty>Nenhuma consulta agendada.</PanelEmpty>
   return (
     <ul className="m-0 flex list-none flex-col gap-1 p-0" aria-label="Próximas consultas">
       {next.map((i) => {
@@ -168,6 +171,17 @@ export function NextList({ data, max = 6 }: { data: HealthData; max?: number }) 
           </li>
         )
       })}
+      {cal.map(({ event: e, date }) => (
+        <li key={e.id} className="pend-row">
+          <button type="button" className="pend-title flex-1 text-left" onClick={() => openItem('compromisso', e.id)}>
+            {e.title}
+          </button>
+          <span className="text-xs text-muted">
+            {relativeDay(date, today) ?? dateWithWeekday(date)}
+            {e.startTime ? ` ${formatHM(e.startTime)}` : ''}
+          </span>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -182,7 +196,11 @@ function TodayRow({ data }: { data: HealthData }) {
   const train = left[0]
   const order = Object.keys(MEAL_SLOT_LABELS)
   const meal = [...meals].filter((m) => m.day === today && !m.done).sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot))[0]
-  const appt = nextAppointments(data.items, today)[0]
+  // a próxima, venha ela de Médicos ou de um compromisso do tipo Consulta marcado no Calendário
+  const doc = nextAppointments(data.items, today)[0]
+  const cal = calendarAppointments(useCollection('events').data ?? [], today)[0]
+  const useCal = !!cal && (!doc || `${cal.date}${cal.event.startTime ?? ''}` < `${doc.date}${doc.time ?? ''}`)
+  const appt = useCal ? { id: cal.event.id, name: cal.event.title, date: cal.date, time: cal.event.startTime } : doc
   return (
     <section className="card hh-today" aria-label="Hoje na Saúde">
       <div style={{ '--c': '#6b4a9a' } as CSSProperties}>
@@ -218,7 +236,7 @@ function TodayRow({ data }: { data: HealthData }) {
         <small>Próxima consulta</small>
         <b>{appt ? `${appt.name}, ${relativeDay(appt.date!, today) ?? dateShort(appt.date!)}${appt.time ? ` ${formatHM(appt.time)}` : ''}` : 'Nenhuma marcada'}</b>
         {appt ? (
-          <Button size="sm" variant="secondary" onClick={() => openItem('consulta', appt.id)}>
+          <Button size="sm" variant="secondary" onClick={() => openItem(useCal ? 'compromisso' : 'consulta', appt.id)}>
             Abrir
           </Button>
         ) : (
