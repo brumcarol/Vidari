@@ -11,7 +11,7 @@ import { CalendarCheck, CalendarDays, CalendarRange, Check, ChefHat, ChevronLeft
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import { PickOrNew } from '../common/PickOrNew'
 import { type FoodMeal, type MealSlot, type ShopItem, type ShopList } from '@/domain/entities'
-import { addDays, avgUnitPrice, consolidate, foodEmoji, itemQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
+import { isLoose, stockText, addDays, avgUnitPrice, consolidate, foodEmoji, itemQty, daysBetween, fmtMoney, fmtQty, intoStock, MEAL_SLOT_LABELS, needsOf, needsOfMeals, PLAN_SLOTS, purchasesOf, restockQty, round, toBuy, weekStart, type Consolidated } from '@/domain/food'
 import { catsOf } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -812,7 +812,7 @@ export function BuyDialog({ food, s, onClose, extra, fresh, launchFirst }: { foo
               </optgroup>
             )}
           </select>
-          <small>{it ? `tem ${fmtQty(it.stock, it.unit)}; entra ${fmtQty(into(it, num(qty) ?? 0).qty, into(it, 0).unit ?? it.unit ?? 'un')}` : old ? 'entra uma embalagem nova nesse produto' : target ? 'vira um produto novo, já com esta compra' : 'não entra em nenhum estoque'}</small>
+          <small>{it ? `tem ${stockText(it)}; entra ${fmtQty(into(it, num(qty) ?? 0).qty, into(it, 0).unit ?? it.unit ?? 'un')}` : old ? 'entra uma embalagem nova nesse produto' : target ? 'vira um produto novo, já com esta compra' : 'não entra em nenhum estoque'}</small>
         </label>
         {old && (
           <label className="flex items-center gap-2">
@@ -960,7 +960,7 @@ function ListDialogBody({ food, list, onClose, onCreated, onDeleted }: Parameter
                       <span>
                         <b>{x.name}</b>
                         {pickFrom(x) && <small>{pickFrom(x)}</small>}
-                        {it && <small>{it.stock == null ? 'está no seu estoque' : `tem ${fmtQty(it.stock, it.unit)} em casa`}</small>}
+                        {it && <small>{it.stock == null ? 'está no seu estoque' : isLoose(it) ? (it.stock > 0 ? 'tem em casa' : 'acabou') : `tem ${fmtQty(it.stock, it.unit)} em casa`}</small>}
                       </span>
                       <input aria-label={`Quantidade de ${x.name}`} inputMode="decimal" defaultValue={numIn(x.qty)} onBlur={(e) => { const v = num(e.target.value); setItems((l) => l.map((y) => (pickKey(y) === k ? { ...y, qty: v && v > 0 ? v : 1 } : y))) }} />
                       <UnitSelect label={`Medida de ${x.name}`} value={x.unit ?? it?.unit} onChange={(unit) => setItems((l) => l.map((y) => (pickKey(y) === k ? { ...y, unit } : y)))} />
@@ -1129,7 +1129,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
       }
     return cons.map((c) => {
       const it = food.byId.get(c.itemId)!
-      return { c, it, buy: it && itemQty(1, c.unit, it) == null ? ((it.stock ?? 0) > 0 ? 0 : c.need) : toBuy(c.need, it?.stock, restock || mode === 'reposicao' ? it?.stockMin : 0) }
+      return { c, it, buy: it && (isLoose(it) || itemQty(1, c.unit, it) == null) ? ((it.stock ?? 0) > 0 ? 0 : c.need) : toBuy(c.need, it?.stock, restock || mode === 'reposicao' ? it?.stockMin : 0) }
     }).filter((l) => l.it)
   }, [food, mode, range, slots, recipes, restock, withHouse])
   const pickMode = (m: GenMode) => {

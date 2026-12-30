@@ -669,3 +669,4 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - ✔ (P) O app aprende quanto cada produto rende e a compra em embalagem fechada (30/12, D362).
 - ✔ (P) Montar o café e o lanche com a bebida, bandeja e “Onde aparece” (30/12, D363).
 - ✔ (P) Temperos na Biblioteca, no Montar prato e na receita (30/12, D364).
+- (P) Biblioteca, receitas e prato mais simples, com Feitos em casa (30/12, D365): pronto no ramo, esperando o OK dela para publicar.

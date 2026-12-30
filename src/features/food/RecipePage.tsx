@@ -3,7 +3,7 @@ import { ChevronLeft, ExternalLink, Heart, Pencil, Play, ShoppingBasket, Trash2,
 import { useNavigate } from '@tanstack/react-router'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import type { FoodItem, FoodUse } from '@/domain/entities'
-import { consolidate, convertQty, itemQty, fmtMoney, fmtQty, needsOf, recipeTypeOf, recipeVideo, RECIPE_COLOR, round, scaleQty, toBuy, type RecipeVideo } from '@/domain/food'
+import { consolidate, convertQty, isHomemade, isLoose, itemQty, fmtMoney, fmtQty, needsOf, recipeTypeOf, recipeVideo, RECIPE_COLOR, round, scaleQty, toBuy, unitWord, yieldLabel, type RecipeVideo } from '@/domain/food'
 import { dateWithWeekday, todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { toast } from '@/design-system/components/Toaster'
@@ -38,7 +38,8 @@ export function RecipePage({ food, it, onBack, onOpen, vez }: { food: Food; it: 
     ['Primeira vez', uses[0] ? shortDate(uses[0].day) : 'ainda não fiz'],
     ['Já fiz', uses.length === 1 ? '1 vez' : `${uses.length} vezes`],
     ...(it.minutes != null ? ([['Tempo', it.minutes >= 60 ? `${Math.floor(it.minutes / 60)} h${it.minutes % 60 ? ` ${it.minutes % 60}` : ''}` : `${it.minutes} min`]] as [string, string][]) : []),
-    ['Rende', it.yieldText || `${it.servings || 2} ${(it.servings || 2) === 1 ? 'porção' : 'porções'}`],
+    ['Rende', it.yieldText || (isHomemade(it) ? ((it.servings ?? 0) > 1 ? fmtQty(it.servings, it.unit) : 'falta pôr') : type?.drink || type?.group === 'bolo' ? yieldLabel(it) : `${it.servings || 2} ${(it.servings || 2) === 1 ? 'porção' : 'porções'}`)],
+    ...(isHomemade(it) ? ([['Pronto em casa', it.stock ? fmtQty(it.stock, it.unit) : 'nada ainda']] as [string, string][]) : []),
     ...(it.glasses != null ? ([['Copos', String(it.glasses)]] as [string, string][]) : []),
     ...(it.difficulty ? ([['Dificuldade', it.difficulty.toLowerCase()]] as [string, string][]) : []),
     ...(cost != null ? ([['Custo', fmtMoney(cost)]] as [string, string][]) : []),
@@ -229,12 +230,14 @@ function Video({ v, name }: { v: RecipeVideo; name: string }) {
 
 function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food: Food; it: FoodItem; servings: number; onServings: (n: number) => void; onOpen: (id: string) => void; onEdit: () => void }) {
   const base = it.servings || 2
+  // o feito em casa muda de receita em receita (20, 40 colheres)
+  const step = isHomemade(it) ? base : 1
   const source = { t: 'receita', id: it.id, label: it.name }
   const all = consolidate(needsOf(it, servings, food.byId, source))
   const missing = all
     .map((r) => {
       const ing = food.byId.get(r.itemId)
-      const have = ing?.stock == null ? 0 : (convertQty(ing.stock, ing.unit, r.unit) ?? (ing.stock > 0 ? r.need : 0))
+      const have = ing?.stock == null ? 0 : isLoose(ing) ? (ing.stock > 0 ? r.need : 0) : (convertQty(ing.stock, ing.unit, r.unit) ?? (ing.stock > 0 ? r.need : 0))
       return { ...r, lack: round(Math.max(0, r.need - Math.max(0, have)), 3), buy: toBuy(r.need, have, ing && itemQty(1, r.unit, ing) != null ? ing.stockMin : 0) }
     })
     .filter((r) => r.lack > 0)
@@ -256,13 +259,13 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
       <div className="rp-h">
         <h3>Ingredientes</h3>
         <span className="rp-serv" role="group" aria-label="Porções">
-          <button type="button" aria-label="Menos porções" disabled={servings <= 1} onClick={() => onServings(Math.max(1, servings - 1))}>
+          <button type="button" aria-label="Menos porções" disabled={servings <= step} onClick={() => onServings(Math.max(step, servings - step))}>
             −
           </button>
           <span>
-            {servings} {servings === 1 ? 'porção' : 'porções'}
+            {isHomemade(it) ? fmtQty(servings, it.unit) : `${servings} ${servings === 1 ? 'porção' : 'porções'}`}
           </span>
-          <button type="button" aria-label="Mais porções" onClick={() => onServings(servings + 1)}>
+          <button type="button" aria-label="Mais porções" onClick={() => onServings(servings + step)}>
             +
           </button>
         </span>
@@ -292,7 +295,9 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
                     <ShoppingBasket aria-hidden /> Pôr no mercado
                   </button>
                 )
-              ) : g.qty != null ? (
+              ) : isHomemade(ing) ? (
+                <small className={(ing.stock ?? 0) > 0 ? 'rp-ok' : 'rp-in'}>{(ing.stock ?? 0) > 0 ? 'pronto em casa' : 'fazer antes'}</small>
+              ) : g.qty != null && !(isLoose(ing) && ing.stock == null) ? (
                 <small className="rp-ok">tem em casa</small>
               ) : (
                 <span />
@@ -327,16 +332,18 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
       : consolidate(needsOf(it, servings ?? it.servings ?? 2, food.byId, { t: 'receita', id: it.id, label: it.name })).map((r) => {
           const ing = food.byId.get(r.itemId)
           return { ...outRow(food, { itemId: r.itemId, qty: r.need, unit: r.unit }), on: ing?.stock != null && ing.stock > 0 }
-        }),
+        }).filter((r) => !isLoose(food.byId.get(r.itemId) ?? {})),
   )
-  const [gave, setGave] = useState(numIn(servings ?? it.servings ?? 2))
+  const home = isHomemade(it)
+  const [gave, setGave] = useState(home && (it.servings ?? 0) <= 1 ? '' : numIn(servings ?? it.servings ?? 2))
   const n = use ? usesInOrder(it).findIndex((u) => u.id === use.id) + 1 : it.uses.length + 1
   const save = (withReview: boolean) => {
     const data = withReview ? { day, rating, phrase: phrase.trim() || null, comment: comment.trim() || null, change: change.trim() || null, photo: photo[0] ?? null } : { day, rating: null, phrase: null, comment: null, change: null, photo: null }
     const uses = use ? it.uses.map((u) => (u.id === use.id ? { ...u, ...data } : u)) : [...it.uses, { id: crypto.randomUUID().slice(0, 12), ...data }].slice(-300)
-    food.updateItem.mutate({ id: it.id, patch: { uses } })
+    if (home && !use) food.makeHomemade(it, num(gave) ?? 0, uses)
+    else food.updateItem.mutate({ id: it.id, patch: { uses } })
     const out = rows.filter((r) => r.on).map((r) => ({ itemId: r.itemId, qty: num(r.txt) ?? 0 }))
-    if (out.length) food.consume(out, `item:${it.id}`, it.name, num(gave))
+    if (out.length) food.consume(out, `item:${it.id}`, it.name, home ? null : num(gave))
     else if (!use) toast({ message: 'Guardado em Como ficou.' })
     onSaved?.()
     onClose()
@@ -344,6 +351,7 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
   return (
     <Dialog accent="#2f7a55" side open onOpenChange={(o) => !o && onClose()} title={use ? `Avaliação: ${it.name}` : `Fiz: ${it.name}`} description={`${n}ª vez. ${use ? '' : 'Conte como ficou; se quiser, dá para escrever depois.'}`.trim()}>
       <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), save(true))}>
+        {home && !use && <TextField label={`Quanto rendeu (${unitWord(2, it.unit === 'un' ? 'unidades' : (it.unit ?? 'colher'))})`} value={gave} onChange={(e) => setGave(e.target.value)} inputMode="decimal" hint="Entra no estoque, pronto para usar." />}
         <StarInput value={rating} onChange={setRating} label="Nota" />
         <TextField label="Como ficou, em uma frase" value={phrase} onChange={(e) => setPhrase(e.target.value.slice(0, 300))} />
         <TextArea label="O que achei" value={comment} onChange={(e) => setComment(e.target.value)} rows={3} />
@@ -374,7 +382,7 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
                 </label>
               )
             })}
-            {rows.some((r) => r.on) && <PortionsInput value={gave} onChange={setGave} />}
+            {!home && rows.some((r) => r.on) && <PortionsInput value={gave} onChange={setGave} />}
           </fieldset>
         )}
         <div className="flex justify-end gap-2">

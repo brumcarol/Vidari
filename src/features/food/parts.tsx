@@ -3,12 +3,15 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { foodEmoji, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { CAT_EXAMPLES, guessCats, guessMarket, looseByName } from '@/domain/kitchen'
 import { PLACES } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { CountChips } from '../common/Toolbar'
+import { pantryCats } from './PantryHelp'
+import { RecipeFormBody } from './RecipeForm'
 import { RecipeCover, symbolOf } from './Shapes'
 import { UnitField } from './UnitSelect'
 import type { Food } from './useFood'
@@ -154,9 +157,10 @@ export function FoodItemDialog({ food, open, onClose, item, preset, stock, onCre
 function FoodItemForm(props: { food: Food; onClose: () => void; item: FoodItem | null; preset: Partial<FoodItem>; stock?: boolean; onCreated?: (id: string, category: string | null) => void }) {
   const { item, onClose } = props
   const product = item ? isProduct(item) : ['ingrediente', 'produto'].includes(props.preset.kind ?? '')
+  const recipe = item ? isRecipe(item) : (props.preset.kind ?? 'preparo') === 'preparo' && !!props.preset.category?.startsWith('receitas')
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} accent="#2f7a55" title={item ? `Editar ${item.name}` : props.preset.category?.startsWith('receitas') ? 'Nova receita' : 'Novo na Biblioteca'} wide>
-      {product ? <ProductFormBody {...props} /> : <FoodItemFormBody {...props} />}
+      {product ? <ProductFormBody {...props} /> : recipe ? <RecipeFormBody {...props} /> : <FoodItemFormBody {...props} />}
     </Dialog>
   )
 }
@@ -171,18 +175,25 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   const home = base.kind === 'produto'
   const was = { unit: base.unit ?? null, yieldText: base.yieldText ?? null }
   const pack0 = packInfo(was)
-  const [f, setF] = useState({ name: base.name ?? '', category: base.category ?? '', marketCat: base.marketCat ?? '', unit: pack0?.name ?? base.unit ?? '', packSize: numIn(pack0?.size), packUnit: pack0 ? (base.unit ?? 'kg') : 'kg', priceEst: numIn(base.priceEst != null ? round(base.priceEst * (pack0?.size ?? 1), 2) : null), portions: yieldLearned(was) ? '' : numIn(portionsPer(was)), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
+  const [f, setF] = useState({ name: base.name ?? '', marketCat: (base.marketCat ?? null) as string | null, unit: pack0?.name ?? base.unit ?? '', packSize: numIn(pack0?.size), packUnit: pack0 ? (base.unit ?? 'kg') : 'kg', priceEst: numIn(base.priceEst != null ? round(base.priceEst * (pack0?.size ?? 1), 2) : null), portions: yieldLearned(was) ? '' : numIn(portionsPer(was)), stock: numIn(base.stock), stockMin: numIn(base.stockMin), stockIdeal: numIn(base.stockIdeal), brand: base.brand ?? '', location: base.location ?? '' })
   const [photo, setPhoto] = useState<string[]>(base.photo ? [base.photo] : [])
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
+  const set = (k: Exclude<keyof typeof f, 'marketCat'>) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   // comprado em embalagem fechada: o estoque, o preço e as porções contam pelo que vem dentro (saco de 5 kg = 5 kg)
   // onde aparece no Montar prato: segue o nome e a categoria até ela marcar
-  const [also, setAlso] = useState<string[]>(() => (item ? food.catIdsOf(item).filter((c) => c !== item.category) : []))
+  const [picked, setPicked] = useState<string[] | null>(() => (item ? food.catIdsOf(item) : base.category ? [base.category] : null))
+  // enquanto ela não toca, a categoria, o mercado e o jeito de contar seguem o nome
+  const cats = picked ?? guessCats(f.name).filter((c) => food.catOf(c))
+  const category = cats[0] ?? null
+  const also = cats.slice(1)
+  const [looseSet, setLooseSet] = useState<boolean | null>(item ? isLoose(item) : null)
+  const loose = !home && (looseSet ?? looseByName(f.name))
+  const [has, setHas] = useState(true)
+  const market = f.marketCat ?? (item || home ? '' : (food.marketCatOf(guessMarket(f.name, cats))?.id ?? ''))
   const [spots, setSpots] = useState<string[] | null>(null)
   const roles = (l: string[]) => l.map((c) => food.catOf(c)?.role).filter((r): r is string => !!r)
   const was0 = item ? food.catIdsOf(item) : []
-  const cats = [...new Set([f.category, ...also])].filter(Boolean)
   const moved = !!item && food.hasPlaces(item.id) && cats.join() !== was0.join()
-  const shown = spots ?? (moved ? [...new Set([...food.placesOf(item).filter((k) => !roles(was0).includes(k)), ...roles(cats)])] : item && food.hasPlaces(item.id) ? food.placesOf(item) : food.suggested({ name: f.name, kind: 'ingrediente', category: f.category || null, ingredients: [], parts: [], steps: [] }, also))
+  const shown = spots ?? (moved ? [...new Set([...food.placesOf(item).filter((k) => !roles(was0).includes(k)), ...roles(cats)])] : item && food.hasPlaces(item.id) ? food.placesOf(item) : food.suggested({ name: f.name, kind: 'ingrediente', category, ingredients: [], parts: [], steps: [] }, also))
   const canPack = PACK_UNITS.includes(f.unit)
   const size = canPack ? num(f.packSize) : null
   const pack = size && size > 0 ? { name: f.unit, size } : null
@@ -203,11 +214,11 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
     const data: Partial<FoodItem> = {
       kind: home ? 'produto' : 'ingrediente',
       name: f.name.trim().slice(0, 200),
-      category: f.category || null,
-      marketCat: f.marketCat || null,
+      category: home ? (base.category ?? null) : category,
+      marketCat: market || null,
       photo: photo[0] ?? null,
       unit: own,
-      yieldText: yieldOf(per, unit, !(typed && typed > 0), pack),
+      yieldText: yieldOf(loose ? null : per, unit, !(typed && typed > 0), pack, loose),
       priceEst: est != null ? round(est / (pack?.size ?? 1), 4) : null,
       stockMin: level('stockMin'),
       stockIdeal: level('stockIdeal'),
@@ -215,13 +226,14 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       location: f.location.trim().slice(0, 60) || null,
     }
     if (!item) {
-      const id = food.insertItem.mutate({ ...data, stock: num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)
+      const id = food.insertItem.mutate({ ...data, stock: loose ? (has ? 1 : 0) : num(f.stock), ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)
       if (spots) food.savePlaces(id, spots)
       if (also.length) food.saveAlso(id, also)
       return flow.after(id, onClose)
     }
     if (spots || moved) food.savePlaces(item.id, shown)
-    if (cats.join() !== was0.join()) food.saveAlso(item.id, also.filter((c) => c !== f.category))
+    if (cats.join() !== was0.join()) food.saveAlso(item.id, also)
+    if (loose && item.stock == null) data.stock = 1
     food.updateItem.mutate({ id: item.id, patch: factor !== 1 && item.stock != null ? { ...data, stock: round(item.stock * factor, 3) } : data })
     food.rescaleMoves(item.id, factor)
     onClose()
@@ -229,24 +241,20 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
   return (
     <form className="flex flex-col gap-3" onSubmit={(e) => (e.preventDefault(), f.name.trim() && save())}>
       <TextField label="Nome" value={f.name} onChange={set('name')} autoFocus />
-      <div className="grid gap-3 tablet:grid-cols-2">
-        {!home && <SelectField label="Categoria da Biblioteca" value={f.category} onChange={set('category')} options={[{ value: '', label: '—' }, ...food.foodCats.filter((c) => c.id !== 'receitas').map((c) => ({ value: c.id, label: c.label }))]} />}
-        {!home && (
-          <div className="grid content-start gap-2">
-            <SelectField label="Também é (se quiser)" value="" onChange={(e) => e.target.value && setAlso((l) => [...l, e.target.value])} options={[{ value: '', label: 'Escolher' }, ...food.foodCats.filter((c) => c.id !== 'receitas' && !cats.includes(c.id)).map((c) => ({ value: c.id, label: c.label }))]} />
-            {also.some((c) => c !== f.category) && (
-              <span className="flex flex-wrap gap-1.5" role="group" aria-label="Também é">
-                {also.filter((c) => c !== f.category).map((c) => (
-                  <button key={c} type="button" className="cap-n is-off fd-also" aria-label={`Tirar ${food.catOf(c)?.label}`} onClick={() => setAlso((l) => l.filter((x) => x !== c))}>
-                    {food.catOf(c)?.label} <X aria-hidden className="h-3.5 w-3.5" />
-                  </button>
-                ))}
-              </span>
-            )}
+      {!home && (
+        <fieldset className="pf-what">
+          <legend>
+            O que é? <small>pode marcar mais de um</small>
+          </legend>
+          <div className="mb-pills" role="group" aria-label="O que é?">
+            {pantryCats(food, cats).map((c) => (
+              <button key={c.id} type="button" title={CAT_EXAMPLES[c.id]} aria-pressed={cats.includes(c.id)} onClick={() => setPicked(cats.includes(c.id) ? cats.filter((x) => x !== c.id) : [...cats, c.id])}>
+                {c.label}
+              </button>
+            ))}
           </div>
-        )}
-        <SelectField label="Categoria no Mercado" value={f.marketCat} onChange={set('marketCat')} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
-      </div>
+        </fieldset>
+      )}
       <PhotoField label="Foto" value={photo} onChange={setPhoto} folder="alimentacao" max={1} />
       <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
         <UnitField label="Compro por" value={f.unit} onChange={(u) => setF((s) => ({ ...s, unit: u }))} />
@@ -256,10 +264,10 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
             <SelectField label="Medida" value={f.packUnit} onChange={set('packUnit')} options={['kg', 'g', 'L', 'ml', 'un'].map((u) => ({ value: u, label: u }))} />
           </>
         )}
-        {!home && <TextField label={`Porções por ${unit}`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder={learned ? `${numIn(learned / factor)} pelo uso` : 'ex.: 8'} />}
+        {!home && !loose && <TextField label={`Porções por ${unit}`} value={f.portions} onChange={set('portions')} inputMode="decimal" placeholder={learned ? `${numIn(learned / factor)} pelo uso` : 'ex.: 8'} />}
         {avg == null && <TextField label={`Quanto custa (1 ${pack?.name ?? unit})`} value={f.priceEst} onChange={set('priceEst')} inputMode="decimal" placeholder="R$ 0,00" />}
       </div>
-      {!home && (!typed || (avg == null && est == null)) && <p className="m-0 text-xs text-muted">Se não souber, deixe em branco: o preço vem das compras e as porções, do que você usar.</p>}
+      {!home && !loose && (!typed || (avg == null && est == null)) && <p className="m-0 text-xs text-muted">Se não souber, deixe em branco: o preço vem das compras e as porções, do que você usar.</p>}
       {/^(kg|g|L|ml)$/.test(f.unit) && <p className="m-0 text-xs text-muted">Compra fechado, como um saco de 5 kg? Escolha saco ou pacote em “Compro por”.</p>}
       {price != null && (
         <div className="pf-price">
@@ -273,7 +281,7 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
               <small>{`1 ${pack.name} de ${numIn(pack.size)} ${unit}`}</small>
             </span>
           )}
-          {!!per && per > 0 && (
+          {!loose && !!per && per > 0 && (
             <span>
               <b>{fmtMoney(price / per)}</b>
               <small>cada porção</small>
@@ -282,6 +290,21 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
           <p>{buys ? `Média de ${buys} ${buys === 1 ? 'compra' : 'compras'}.` : 'O preço que você pôs. Depois da primeira compra, vira a média das suas compras.'}</p>
         </div>
       )}
+      {!home && (
+        <fieldset className="pf-what">
+          <legend>Como controlar em casa</legend>
+          <div className="mb-pills" role="group" aria-label="Como controlar em casa">
+            <button type="button" aria-pressed={!loose} onClick={() => setLooseSet(false)}>
+              Contar a quantidade
+            </button>
+            <button type="button" aria-pressed={loose} onClick={() => setLooseSet(true)}>
+              Só tem ou acabou
+            </button>
+          </div>
+          {loose && <p className="m-0 mt-2 text-xs text-muted">Você não mede cada colher. Quando acabar, toca em “Acabou”, e ele vai para o mercado.</p>}
+        </fieldset>
+      )}
+      <SelectField label="Categoria no Mercado" className="pf-market" value={market} onChange={(e) => setF((s) => ({ ...s, marketCat: e.target.value }))} options={[{ value: '', label: '—' }, ...food.marketCats.map((c) => ({ value: c.id, label: `${c.emoji} ${c.label}` }))]} />
       {!home && (
         <details className="pf-more">
           <summary>
@@ -304,9 +327,10 @@ function ProductFormBody({ food, onClose, item, preset, stock }: Parameters<type
       <details className="pf-more" open={stock || home || undefined}>
         <summary>Estoque em casa</summary>
         <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
-          {!item && <TextField label={pack ? `Tenho agora (em ${unit})` : 'Tenho agora'} value={f.stock} onChange={set('stock')} inputMode="decimal" />}
-          <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />
-          <TextField label="Ideal" value={f.stockIdeal} onChange={set('stockIdeal')} inputMode="decimal" />
+          {!item && loose && <SelectField label="Tenho agora" value={has ? 'tem' : 'acabou'} onChange={(e) => setHas(e.target.value === 'tem')} options={[{ value: 'tem', label: 'Tem em casa' }, { value: 'acabou', label: 'Acabou' }]} />}
+          {!item && !loose && <TextField label={pack ? `Tenho agora (em ${unit})` : 'Tenho agora'} value={f.stock} onChange={set('stock')} inputMode="decimal" />}
+          {!loose && <TextField label="Mínimo" value={f.stockMin} onChange={set('stockMin')} inputMode="decimal" />}
+          {!loose && <TextField label="Ideal" value={f.stockIdeal} onChange={set('stockIdeal')} inputMode="decimal" />}
           <TextField label="Marca" value={f.brand} onChange={set('brand')} />
           <TextField label="Onde guardo" value={f.location} onChange={set('location')} />
         </div>
@@ -551,7 +575,7 @@ export const PortionsInput = ({ value, onChange }: { value: string; onChange: (v
   </label>
 )
 function ConsumeForm({ food, rows, onClose, title, refId, note, portions, onDone }: { food: Food; rows: { itemId: string; qty: number; unit: string | null }[]; onClose: () => void; title: string; refId: string; note: string; portions?: number | null; onDone?: () => void }) {
-  const [vals, setVals] = useState(() => rows.map((r) => ({ ...outRow(food, r), on: true })))
+  const [vals, setVals] = useState(() => rows.filter((r) => !isLoose(food.byId.get(r.itemId) ?? {})).map((r) => ({ ...outRow(food, r), on: true })))
   const [gave, setGave] = useState(numIn(portions))
   const learns = vals.some((v) => food.byId.get(v.itemId)?.kind !== 'produto')
   return (
@@ -566,13 +590,13 @@ function ConsumeForm({ food, rows, onClose, title, refId, note, portions, onDone
                 <span className="truncate font-semibold">{it?.name}</span>
                 <input aria-label={`Quanto usou de ${it?.name ?? ''}`} value={v.txt} inputMode="decimal" onChange={(e) => setVals((s) => s.map((x, j) => (j === i ? { ...x, txt: e.target.value } : x)))} />
                 <span className="text-sm text-muted">
-                  {[v.unit, `tem ${fmtQty(it?.stock, it?.unit)}`, v.hint].filter(Boolean).join(' · ')}
+                  {[v.unit, `tem ${it ? stockText(it) : '—'}`, v.hint].filter(Boolean).join(' · ')}
                 </span>
               </label>
             )
           })
         ) : (
-          <p className="m-0 text-sm text-muted">Esta preparação ainda não tem ingredientes com quantidade.</p>
+          <p className="m-0 text-sm text-muted">{rows.length ? 'Nada para medir: o que vai aqui é só “tem ou acabou”.' : 'Esta preparação ainda não tem ingredientes com quantidade.'}</p>
         )}
         {learns && <PortionsInput value={gave} onChange={setGave} />}
         <div className="flex justify-end gap-2">
@@ -598,6 +622,22 @@ function ConsumeForm({ food, rows, onClose, title, refId, note, portions, onDone
 /** − e + do estoque (ajuste, fica no histórico). */
 export function StockStepper({ food, it }: { food: Food; it: FoodItem }) {
   const step = it.unit && /^(g|ml)$/i.test(it.unit) ? 100 : 1
+  if (isLoose(it)) {
+    const has = (it.stock ?? 0) > 0
+    return (
+      <button
+        type="button"
+        className="fd-loose"
+        aria-label={has ? `${it.name} acabou` : `Tem ${it.name} em casa`}
+        onClick={() => {
+          food.moveStock(it, has ? -(it.stock ?? 0) : 1, 'ajuste')
+          if (has && !food.toBuy.some((s) => s.itemId === it.id)) food.addToMarket([{ itemId: it.id, unit: it.unit ?? null, need: 0, buy: 1, sources: [{ t: 'estoque', id: it.id, label: 'Estoque' }] }], food.nextList?.id ?? null)
+        }}
+      >
+        {has ? 'Acabou' : 'Tem em casa'}
+      </button>
+    )
+  }
   return (
     <span className="fd-step">
       <button type="button" aria-label={`Tirar ${step} de ${it.name}`} onClick={() => food.moveStock(it, -Math.min(step, Math.max(0, it.stock ?? 0)) || -0, 'ajuste')} disabled={(it.stock ?? 0) <= 0}>

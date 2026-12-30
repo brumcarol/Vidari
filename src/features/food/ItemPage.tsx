@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { foodEmoji, isProduct, itemQty, lacks, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { isLoose, stockText, foodEmoji, isProduct, itemQty, lacks, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
@@ -97,7 +97,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
         </section>
       )}
       <FoodItemDialog food={food} open={edit} onClose={() => setEdit(false)} item={it} />
-      <FoodItemDialog food={food} open={dish} onClose={() => setDish(false)} preset={{ kind: 'preparo', ingredients: [{ id: it.id }] as FoodItem['ingredients'] }} />
+      <FoodItemDialog food={food} open={dish} onClose={() => setDish(false)} preset={{ kind: 'preparo', category: 'receitas:principal', ingredients: [{ id: it.id }] as FoodItem['ingredients'] }} />
       {put && <PutInMeal food={food} it={it} onClose={() => setPut(false)} />}
     </article>
   )
@@ -118,16 +118,16 @@ function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?
         <div>
           <small>Em casa</small>
           <span className="fd-strip-q">
-            <b>{fmtQty(it.stock, it.unit)}</b>
+            <b>{stockText(it)}</b>
             <StockStepper food={food} it={it} />
           </span>
           <Cap text={STOCK_STATE_LABELS[st]} color={STOCK_STATE_COLORS[st]} />
         </div>
-        <div>
+        {!isLoose(it) && <div>
           <small>Quero ter</small>
           <b>{it.stockIdeal != null ? fmtQty(it.stockIdeal, it.unit) : '—'}</b>
           <span>{it.stockMin != null ? `no mínimo ${fmtQty(it.stockMin, it.unit)}` : 'sem mínimo anotado'}</span>
-        </div>
+        </div>}
         <div>
           <small>Última compra</small>
           <b>{last ? longDate(last.day).replace(/ de \d{4}$/, '') : '—'}</b>
@@ -138,16 +138,16 @@ function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?
         <Button onClick={() => setBuy(true)}>
           <Plus aria-hidden className="h-4 w-4" /> Registrar compra
         </Button>
-        <Button variant="secondary" disabled={!(it.stock != null && it.stock > 0)} onClick={() => setUse(true)}>
+        {!isLoose(it) && <Button variant="secondary" disabled={!(it.stock != null && it.stock > 0)} onClick={() => setUse(true)}>
           <Utensils aria-hidden className="h-4 w-4" /> Usei
-        </Button>
-        <Button
+        </Button>}
+        {!isLoose(it) && <Button
           variant="secondary"
           disabled={restock <= 0}
           onClick={() => food.addToMarket([{ itemId: it.id, unit: it.unit ?? null, need: 0, buy: restock, sources: [{ t: 'estoque', id: it.id, label: 'reposição do mínimo' }] }], null)}
         >
           <ShoppingBasket aria-hidden className="h-4 w-4" /> {restock > 0 ? `Repor ${fmtQty(restock, it.unit)} no Mercado` : 'Estoque em dia'}
-        </Button>
+        </Button>}
       </div>
       {children}
       <section className="fd-sec">

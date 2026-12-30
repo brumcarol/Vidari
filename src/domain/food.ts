@@ -83,7 +83,7 @@ export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d
 /** A quantidade para outro número de porções (a receita guardada não muda). */
 export const scaleQty = (qty: number | null | undefined, base: number, servings: number) => (qty == null ? null : round((qty * servings) / (base > 0 ? base : 1), 3))
 
-const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções', dente: 'dentes' }
+const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções', dente: 'dentes', xícara: 'xícaras', copo: 'copos' }
 /** 2 fatias, 1 fatia: só as medidas de porção mudam; kg, pacote e as outras ficam como ela escolheu. */
 export const unitWord = (n: number, unit: string) => (n > 1 ? (PLURALS[unit] ?? unit) : unit)
 export function fmtQty(n: number | null | undefined, unit?: string | null) {
@@ -111,11 +111,34 @@ export const RECIPE_TYPES: RecipeType[] = [
   { id: 'cafe-gelado', label: 'Café gelado', group: 'cafe', groupLabel: 'Cafés', sub: 'Gelados', color: '#75543f', slots: ['cafe', 'lanche'], drink: true },
   { id: 'lanche', label: 'Lanche', group: 'lanche', groupLabel: 'Lanches', color: '#4d3377', slots: ['lanche', 'cafe'] },
   { id: 'molho', label: 'Molho', group: 'molho', groupLabel: 'Molhos', color: '#93402f', slots: ['almoco', 'jantar'] },
+  { id: 'sanduiche', label: 'Sanduíche', group: 'sanduiche', groupLabel: 'Sanduíches', color: '#7a4f3a', slots: ['cafe', 'lanche'] },
+  { id: 'tapioca', label: 'Tapioca', group: 'tapioca', groupLabel: 'Tapiocas', color: '#5c5f7a', slots: ['cafe', 'lanche'] },
+  { id: 'bolo-um', label: 'Bolo ou cookie só para mim', group: 'bolo', groupLabel: 'Bolos e cookies', sub: 'Só para mim', color: '#8a4a5e', slots: ['lanche', 'cafe', 'sobremesa'] },
+  { id: 'bolo-varios', label: 'Bolo ou cookies para dividir', group: 'bolo', groupLabel: 'Bolos e cookies', sub: 'Para dividir', color: '#7c4452', slots: ['lanche', 'cafe', 'sobremesa'] },
+  { id: 'caseiro', label: 'Feito em casa', group: 'caseiro', groupLabel: 'Feitos em casa', color: '#4a5f7a', slots: ['cafe', 'lanche'] },
   { id: 'suco', label: 'Suco', group: 'suco', groupLabel: 'Sucos', color: '#a04d2c', slots: ['cafe', 'lanche'], drink: true },
   { id: 'legume', label: 'Legume ou vegetal', group: 'legume', groupLabel: 'Legumes e vegetais', color: '#2f6a5a', slots: ['almoco', 'jantar'] },
 ]
 /** os filtros da página, sem repetir (Sobremesas e Cafés têm quentes e gelados dentro) */
 export const RECIPE_GROUPS = [...new Map(RECIPE_TYPES.map((t) => [t.group, { id: t.group, label: t.groupLabel }])).values()]
+/**
+ * Feito em casa (30/12): o que ela prepara, guarda e usa depois em outra receita (a mistura de cappuccino, o gelo de café).
+ * `unit` e `servings` dizem quanto a receita rende (20 colheres); o que está pronto fica no `stock`, como um produto.
+ */
+export const isHomemade = (it: Pick<FoodItem, 'kind' | 'category'>) => it.kind === 'preparo' && it.category === 'receitas:caseiro'
+/** “Só tem ou acabou” (30/12): sal, açúcar, fermento. O estoque não desconta colher por colher. Fica escrito no começo do rendimento. */
+const LOOSE = 'só tem ou acabou'
+export const isLoose = (it: Pick<FoodItem, 'yieldText'>) => !!it.yieldText?.startsWith(LOOSE)
+/** O que tem em casa, para ler: “2,5 kg” ou, no que não se mede, “tem”. */
+export const stockText = (it: Pick<FoodItem, 'stock' | 'unit' | 'yieldText'>) => (isLoose(it) && it.stock != null ? (it.stock > 0 ? 'tem' : 'acabou') : fmtQty(it.stock, it.unit))
+/** Para quanto dá, na medida de cada tipo: pessoas, copos, unidades ou colheres. */
+export function yieldLabel(it: Pick<FoodItem, 'kind' | 'category' | 'servings' | 'unit'>) {
+  const n = it.servings || 2
+  const t = recipeTypeOf(it as FoodItem)
+  if (isHomemade(it)) return (it.servings ?? 0) > 1 ? `rende ${fmtQty(n, it.unit)}` : 'falta pôr quanto rende'
+  const [one, many] = t?.drink ? ['copo', 'copos'] : t?.group === 'bolo' ? ['unidade', 'unidades'] : ['pessoa', 'pessoas']
+  return `${fmtQty(n)} ${n === 1 ? one : many}`
+}
 export const isRecipe = (it: Pick<FoodItem, 'kind' | 'category'>) => it.kind === 'preparo' && !!it.category && (it.category === 'receitas' || it.category.startsWith('receitas:'))
 /** As categorias de receita do jeito dela (28/12): nome, cor, ordem e as novas. Fica na preferência `receitas-categorias`. */
 export type RecipeCat = { id: string; label: string; color?: string }
@@ -192,7 +215,7 @@ export const isProduct = (it: Pick<FoodItem, 'kind' | 'category' | 'ingredients'
 
 /** Quantas porções rende cada unidade comprada (1 kg de frango = 8 porções). Fica escrito no rendimento: “8 porções por kg”. */
 export function portionsPer(it: Pick<FoodItem, 'yieldText'>): number | null {
-  const n = Number(/^([\d.,]+) porç(?:ão|ões) por /.exec(it.yieldText ?? '')?.[1]?.replace(',', '.'))
+  const n = Number(/(?:^|· )([\d.,]+) porç(?:ão|ões) por /.exec(it.yieldText ?? '')?.[1]?.replace(',', '.'))
   return n > 0 ? n : null
 }
 export const portionsText = (n: number, unit: string | null | undefined) => `${String(round(n, 4)).replace('.', ',')} ${n === 1 ? 'porção' : 'porções'} por ${unit || 'un'}`
@@ -200,8 +223,8 @@ const BY_USE = ' (pelo uso)'
 /** O rendimento veio da conta do app (e não do que ela escreveu)? */
 export const yieldLearned = (it: Pick<FoodItem, 'yieldText'>) => !!it.yieldText?.includes(BY_USE)
 /** O texto do rendimento de um produto: as porções (escritas por ela ou aprendidas pelo uso) e a embalagem. */
-export function yieldOf(per: number | null, unit: string | null | undefined, learned: boolean, pack: PackInfo | null): string | null {
-  return [per ? portionsText(per, unit) + (learned ? BY_USE : '') : null, pack ? `${pack.name} de ${String(round(pack.size, 3)).replace('.', ',')} ${unit || 'un'}` : null].filter(Boolean).join(' · ') || null
+export function yieldOf(per: number | null, unit: string | null | undefined, learned: boolean, pack: PackInfo | null, loose = false): string | null {
+  return [loose ? LOOSE : null, per ? portionsText(per, unit) + (learned ? BY_USE : '') : null, pack ? `${pack.name} de ${String(round(pack.size, 3)).replace('.', ',')} ${unit || 'un'}` : null].filter(Boolean).join(' · ') || null
 }
 /** “compro por kg” ou “compro saco de 5 kg”. */
 export function buyText(it: Pick<FoodItem, 'yieldText' | 'unit'>): string | null {
@@ -241,7 +264,7 @@ export function recipeRole(it: Pick<FoodItem, 'category'>): string | null {
   if (['proteina', 'acompanhamento', 'legume', 'molho', 'massa'].includes(t.group)) return t.group
   if (t.group === 'salada') return 'legume'
   if (t.group === 'entrada') return 'extra'
-  return t.drink || ['sobremesa', 'lanche', 'vitamina', 'cafe', 'suco'].includes(t.group) ? null : 'inteiro'
+  return t.drink || ['sobremesa', 'lanche', 'vitamina', 'cafe', 'suco', 'sanduiche', 'tapioca', 'bolo', 'caseiro'].includes(t.group) ? null : 'inteiro'
 }
 
 const PREP_TYPES = ['proteina', 'acompanhamento', 'legume', 'molho', 'massa']
@@ -252,6 +275,12 @@ export const prepCategory = (role: string | null | undefined, marketCat?: string
 /** Uma necessidade: quanto de uma coisa e para quê. */
 export interface Need { itemId: string; qty: number; unit: string | null; source: { t: string; id: string | null; label: string } }
 
+/** Usar um feito em casa: sai do que está pronto; sem nenhum pronto, precisa do que vai nele, na proporção do que rende. */
+function homemadeNeeds(it: FoodItem, qty: number, unit: string | null | undefined, byId: Map<string, FoodItem>, source: Need['source'], depth: number): Need[] {
+  const own = !unit || unit === 'porção' || unit === 'porções' ? qty : convertQty(qty, unit, it.unit)
+  if ((it.stock ?? 0) > 0) return [{ itemId: it.id, qty: round(own ?? qty, 3), unit: own != null ? (it.unit ?? null) : (unit ?? null), source }]
+  return own == null ? [] : needsOf(it, own, byId, source, depth + 1)
+}
 /**
  * Os ingredientes de uma coisa para N porções. Receita/preparo: os ingredientes dela (e os de um preparo usado dentro, até 4 níveis);
  * montagem: os de cada componente; ingrediente/produto escolhido direto: ele mesmo (N unidades).
@@ -264,6 +293,7 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
     return item.parts.flatMap((p) => {
       const part = byId.get(p.id)
       if (!part) return []
+      if (isHomemade(part)) return homemadeNeeds(part, p.qty != null ? p.qty * factor : servings, p.qty != null ? p.unit : null, byId, source, depth)
       if (p.qty != null) {
         const qty = p.qty * factor
         if (!isProduct(part)) return needsOf(part, qty, byId, source, depth + 1)
@@ -278,6 +308,7 @@ export function needsOf(item: FoodItem, servings: number, byId: Map<string, Food
     const it = byId.get(ing.id)
     if (!it || ing.qty == null) return []
     const qty = scaleQty(ing.qty, item.servings || 2, servings) ?? 0
+    if (isHomemade(it)) return homemadeNeeds(it, qty, ing.unit, byId, source, depth)
     if ((it.kind === 'preparo' && !isProduct(it)) || it.kind === 'montagem') return needsOf(it, qty, byId, source, depth + 1)
     // na unidade do estoque (200 g de um produto guardado em kg = 0,2 kg), para comparar e dar baixa certo
     const own = it.unit ? itemQty(qty, ing.unit, it) : null
@@ -312,19 +343,20 @@ export function madeWith(id: string, items: FoodItem[]) {
 
 /** O prato montado como receita (28/12): cada parte vira um ingrediente, com as porções dela, e o preparo junta o de cada uma. */
 export function dishAsRecipe(it: Pick<FoodItem, 'parts' | 'steps'> & { servings?: number }, byId: Map<string, FoodItem>): Pick<FoodItem, 'kind' | 'category' | 'parts' | 'ingredients' | 'steps'> {
-  const parts = it.parts.map((p) => byId.get(p.id)).filter((p): p is FoodItem => !!p)
-  const said = new Map(it.parts.map((p) => [p.id, p]))
+  // a cebola pode ser legume e tempero no mesmo prato: cada parte é uma linha
+  const said = it.parts.filter((p) => byId.has(p.id))
+  const parts = said.map((p) => byId.get(p.id)!)
   return {
     kind: 'preparo',
     category: 'receitas:principal',
     parts: [],
-    ingredients: parts.map((p) => {
-      const s = said.get(p.id)
+    ingredients: parts.map((p, i) => {
+      const s = said[i]
       const as = s?.role === 'tempero' ? { spice: true } : {}
-      if (s?.qty != null && !(isProduct(p) && s.unit === 'porção')) return { ...as, id: p.id, qty: s.qty, unit: isProduct(p) ? (s.unit ?? null) : 'porções' }
+      if (s?.qty != null && !(isProduct(p) && s.unit === 'porção')) return { ...as, id: p.id, qty: s.qty, unit: isProduct(p) || isHomemade(p) ? (s.unit ?? null) : 'porções' }
       return isProduct(p) ? { ...as, id: p.id, qty: portionsToQty(p, s?.qty ?? (it.servings || 2)) || null, unit: p.unit ?? null } : { id: p.id, qty: p.servings || 2, unit: 'porções' }
     }),
-    steps: it.steps.length ? it.steps : parts.flatMap((p) => p.steps.map((s) => `${p.name}: ${s}`)),
+    steps: it.steps.length ? it.steps : [...new Set(parts)].filter((p) => !isHomemade(p)).flatMap((p) => p.steps.map((s) => `${p.name}: ${s}`)),
   }
 }
 
@@ -333,6 +365,7 @@ export function canMake(needs: Consolidated[], byId: Map<string, FoodItem>) {
   return needs.length > 0 && needs.every((n) => {
     const it = byId.get(n.itemId)
     if (it?.stock == null || it.stock <= 0) return false
+    if (isLoose(it)) return true
     const q = itemQty(n.need, n.unit, it)
     return q != null && q <= it.stock
   })
@@ -341,7 +374,7 @@ export function canMake(needs: Consolidated[], byId: Map<string, FoodItem>) {
 /** Falta no estoque? Medida que não vira a do estoque (2 fatias de um pacote) só falta quando acabou. Sem controle, não se sabe. */
 export function lacks(it: Pick<FoodItem, 'stock' | 'unit' | 'yieldText'> | undefined, need: number, unit: string | null | undefined): boolean {
   if (it?.stock == null) return false
-  const q = itemQty(need, unit, it)
+  const q = isLoose(it) ? null : itemQty(need, unit, it)
   return q == null ? it.stock <= 0 : it.stock < q
 }
 

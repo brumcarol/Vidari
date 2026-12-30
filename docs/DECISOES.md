@@ -1512,3 +1512,6 @@ Pedido: cadastrar alho, cebola e tomate como tempero e acompanhamento, e na rece
 - Categoria nova “Temperos” na Biblioteca (`withSpices` põe uma vez nas categorias que ela já editou; se já existe uma “Tempero(s)”, vale a dela). Também é uma parte opcional do Montar prato no almoço e no jantar.
 - Um produto pode ter mais de uma categoria: a principal continua em `category`; as outras ficam na preferência `alimentacao-tambem` (“Também é”). Filtros, contagens e cartões olham todas.
 - Na receita, “Temperos” aparece separado dos ingredientes. Vale o cadastro do produto; o botão “tempero” da linha muda só naquela receita (`spice` no ingrediente). Estoque e mercado não mudam.
+
+## D365. Biblioteca, receitas e prato (30/12)
+Biblioteca é o que ela compra; Receitas, o que ela prepara; Montar prato, o que vai comer. As categorias novas entram uma vez na lista dela (`cozinha: true` na preferência `alimentacao-categorias`), sem mover nem apagar nada; as antigas de coisa preparada só aparecem com item. “Só tem ou acabou” fica no começo de `yieldText`; “Feito em casa” é uma receita `receitas:caseiro` que usa `unit`, `servings` (quanto rende) e `stock`. Sem nenhum pronto, a conta pede os ingredientes dele. Sem SQL. Almoço e jantar continuam sem bebida, a pedido dela. Os cafés prontos entram só quando ela toca em Criar, sem quantidade inventada.

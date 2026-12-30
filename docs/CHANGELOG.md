@@ -1614,3 +1614,10 @@ Montar prato começa pelo horário; no café e no lanche tem Para comer (sanduí
 
 ## 30/12: Temperos (D364)
 Categoria Temperos na Biblioteca, “Também é” para o mesmo produto ficar em duas categorias, e Temperos separados dos ingredientes na receita. Sem SQL.
+
+## 30/12: Biblioteca, receitas e prato (D365)
+- Biblioteca: categorias prontas (Frutas; Leite, queijos e frios; Pães e tapioca; Café e chá; Farinha, açúcar e fermento; Chocolate, caldas e coberturas; Pronto para comer); só aparecem as que têm item, com “Ver todas as categorias”. “Onde coloco?” e “Cadastrar vários”.
+- Cadastro: “O que é?” com botões (um ou mais, já sugeridos pelo nome) e “Só tem ou acabou” para sal, açúcar, fermento.
+- Receitas: o tipo primeiro, “Feita com”, ingrediente escrito do jeito dela (“2 dentes de alho”) e o resto em Mais detalhes. Tipos novos: Sanduíche, Tapioca, Bolos e cookies, Feitos em casa.
+- Feitos em casa: “Fiz” desconta os ingredientes e põe o que rendeu no estoque; depois entra em outra receita e no café.
+- Montar prato: nada obrigatório, partes vazias em botões pequenos, a receita do produto escolhida ali (Frango xadrez, com peito de frango), a cebola como legume e tempero no mesmo prato, sobremesa com as receitas de doce.

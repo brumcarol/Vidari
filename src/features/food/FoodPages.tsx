@@ -4,14 +4,16 @@ import { fold } from '@/lib/search'
 import { useCollection } from '@/data/hooks'
 import { Fragment, useState, type CSSProperties } from 'react'
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
-import { ListChecks, ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
+import { CircleHelp, ListPlus, ListChecks, ArrowDown, ArrowUp, CalendarDays, Check, ChefHat, CookingPot, PackageOpen, Utensils, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
 import { Button, Checkbox, Dialog, SelectField, TextField } from '@/design-system/components'
 import { pageByKey } from '@/config/navigation'
 import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
 import { PagePending, PendingLink } from '../common/PageBlocks'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
-import { lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { isHomemade, isLoose, stockText, lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { OLD_CATS, withPantry } from '@/domain/kitchen'
+import { ManyDialog, WhereDialog } from './PantryHelp'
 import { todayISO } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { PageHeader } from '../common/PageHeader'
@@ -461,7 +463,7 @@ function FoodHome({ food, onOpen }: { food: Food; onOpen: (id: string) => void }
                 key={i.id}
                 media={<StockShape it={i} />}
                 title={i.name}
-                sub={(i.stock ?? 0) <= 0 ? 'acabou' : `${(i.stock ?? 0) === 1 ? 'resta' : 'restam'} ${fmtQty(i.stock, i.unit)}`}
+                sub={(i.stock ?? 0) <= 0 ? 'acabou' : isLoose(i) ? 'tem' : `${(i.stock ?? 0) === 1 ? 'resta' : 'restam'} ${fmtQty(i.stock, i.unit)}`}
                 onOpen={() => onOpen(i.id)}
                 end={
                   toGet.some((x) => x.itemId === i.id) ? (
@@ -707,13 +709,19 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const [q, setQ] = useState('')
   const [adding, setAdding] = useState<Partial<FoodItem> | null>(null)
   const [cats, setCats] = useState(false)
+  const [allCats, setAllCats] = useState(false)
+  const [help, setHelp] = useState(false)
+  const [many, setMany] = useState(false)
   const [build, setBuild] = useState(false)
   const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : food.catIdsOf(it).includes(cat))
   // as receitas completas têm a página delas (23/12)
   // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
   const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria')
-  const libCats = food.foodCats.filter((c) => c.id !== 'receitas')
+  const countOf = (id: string) => lib.filter((i) => food.catIdsOf(i).includes(id)).length
+  // só as que têm alguma coisa; “Ver todas” mostra as que estão esperando. As antigas, de coisas preparadas, só com alguma dentro
+  const libCats = food.foodCats.filter((c) => c.id !== 'receitas' && (countOf(c.id) > 0 || (!OLD_CATS.includes(c.id) && (allCats || c.id === cat || !lib.length))))
+  const waiting = food.foodCats.some((c) => c.id !== 'receitas' && !OLD_CATS.includes(c.id) && !countOf(c.id))
   const shown = lib.filter((it) => inCat(it) && (!q || fold(`${it.name} ${it.description ?? ''}`).includes(fold(q))))
   const cur = food.foodCats.find((c) => c.id === cat)
   const seed = () => {
@@ -731,7 +739,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
     textCol('unit', 'Compro por', (it) => (isProduct(it) ? it.unit : null)),
     textCol('rende', 'Rende', (it) => (isProduct(it) ? (yieldShown(it) ? portionsText(yieldShown(it)!.n, yieldShown(it)!.unit) : null) : `${it.servings} porções`)),
     textCol('price', 'Preço', (it) => priceLine(food, it)),
-    textCol('stock', 'Estoque', (it) => (it.stock != null ? fmtQty(it.stock, it.unit) : null)),
+    textCol('stock', 'Estoque', (it) => (it.stock != null ? stockText(it) : null)),
   ]
   return (
     <>
@@ -743,6 +751,12 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           <Button variant="secondary" onClick={() => setBuild(true)}>
             <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
           </Button>
+          <Button variant="secondary" onClick={() => setHelp(true)}>
+            <CircleHelp aria-hidden className="h-4 w-4" /> Onde coloco?
+          </Button>
+          <Button variant="secondary" onClick={() => setMany(true)}>
+            <ListPlus aria-hidden className="h-4 w-4" /> Cadastrar vários
+          </Button>
           <Button onClick={() => setAdding({ kind: 'ingrediente', category: cur?.id ?? null })}>
             <Plus aria-hidden className="h-4 w-4" /> Novo{cur ? ` em ${cur.label}` : ''}
           </Button>
@@ -753,8 +767,13 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           label="Categorias"
           value={cat}
           onChange={setCat}
-          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: lib.filter((i) => food.catIdsOf(i).includes(c.id)).length })), { value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }]}
+          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: countOf(c.id) })), ...(lib.some((i) => i.kind === 'montagem') || cat === 'montagens' ? [{ value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }] : [])]}
         />
+        {waiting && lib.length > 0 && (
+          <button type="button" className="filter-pill" aria-expanded={allCats} onClick={() => setAllCats(!allCats)}>
+            {allCats ? 'Ver só as que uso' : 'Ver todas as categorias'}
+          </button>
+        )}
         <CatsButton onClick={() => setCats(true)} />
       </div>
       {!food.items.length && !food.loading && (
@@ -798,6 +817,8 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
         <NotionTable label="Biblioteca da Alimentação" rows={shown} columns={columns} rowKey={(it) => it.id} searchText={(it) => it.name} countLabel={(n) => `${n} na Biblioteca`} onNew={(name) => food.insertItem.mutate({ kind: 'ingrediente', name, category: cur?.id ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)} newLabel="Novo" />
       )}
       <FoodItemDialog food={food} open={!!adding} onClose={() => setAdding(null)} preset={adding ?? {}} />
+      {help && <WhereDialog food={food} onClose={() => setHelp(false)} />}
+      {many && <ManyDialog food={food} onClose={() => setMany(false)} />}
       {cats && <FoodCatsDialog food={food} onClose={() => setCats(false)} />}
       {build && <Builder food={food} onClose={() => setBuild(false)} onOpen={onOpen} />}
     </>
@@ -877,7 +898,7 @@ function FoodCatsDialog({ food, onClose }: { food: Food; onClose: () => void }) 
           <Button variant="secondary" size="sm" onClick={add}>
             <Plus aria-hidden /> Categoria
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setList(DEFAULT_FOOD_CATS)}>
+          <Button variant="ghost" size="sm" onClick={() => setList(withPantry(DEFAULT_FOOD_CATS))}>
             Voltar às de antes
           </Button>
         </div>
@@ -949,7 +970,8 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
   const [q, setQ] = useState('')
   const [where, setWhere] = useState('')
   const rows = food.items.filter((it) => {
-    if (it.kind !== 'ingrediente' && it.kind !== 'produto') return false
+    // o feito em casa entra quando ela já fez alguma vez: tem estoque como um produto
+    if (it.kind !== 'ingrediente' && it.kind !== 'produto' && !(isHomemade(it) && it.stock != null)) return false
     const g = food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')
     return (g === 'bruxaria') === witch && fold(`${it.name} ${it.brand ?? ''}`).includes(fold(q))
   })
@@ -968,7 +990,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
   const shown = shelves.map(([l, x]) => [l, where === '!' ? x.filter((i) => low.includes(i)) : x] as const).filter(([l, x]) => x.length && (!where || where === '!' || l === where))
   const lookOf = (it: FoodItem) => {
     const st = stockState(it)
-    return { name: it.name, photo: it.photo, ...(witch ? witchLook(it) : stockLook(it)), sub: it.stock == null ? 'sem controle' : st === 'acabou' ? 'acabou' : fmtQty(it.stock, it.unit), low: st === 'acabando' || st === 'acabou', onOpen: () => onOpen(it.id) }
+    return { name: it.name, photo: it.photo, ...(witch ? witchLook(it) : stockLook(it)), sub: it.stock == null ? 'sem controle' : st === 'acabou' ? 'acabou' : isLoose(it) ? 'tem em casa' : fmtQty(it.stock, it.unit), low: st === 'acabando' || st === 'acabou', onOpen: () => onOpen(it.id) }
   }
   const columns: NCol<FoodItem>[] = [
     { key: 'name', label: 'Produto', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
@@ -984,7 +1006,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
         const pct = ideal ? Math.min(100, Math.max(0, ((it.stock ?? 0) / ideal) * 100)) : null
         return (
           <span className="fd-tem">
-            <span className="tabular-nums">{fmtQty(it.stock, it.unit)}</span>
+            <span className="tabular-nums">{stockText(it)}</span>
             {pct != null && (
               <span className="fd-qbar" aria-hidden>
                 <b style={{ width: `${pct}%`, background: STOCK_STATE_COLORS[stockState(it)] }} />

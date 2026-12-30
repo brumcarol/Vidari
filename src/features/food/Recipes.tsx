@@ -1,9 +1,9 @@
 import { GroupList } from '../catalog/GroupList'
 import { useMemo, useState } from 'react'
-import { ChefHat, Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
+import { ChefHat, CircleHelp, Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { addDays, canMake, consolidate, lacks, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart } from '@/domain/food'
+import { addDays, canMake, consolidate, lacks, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart, yieldLabel } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { matchesQuery, deepText } from '@/lib/search'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -13,6 +13,7 @@ import { FavFilter } from '../common/FavFilter'
 import { useThingViews } from '../common/useThingViews'
 import { SearchBox } from '../common/SearchBox'
 import { Stars } from '../watch/parts'
+import { CoffeeStart, WhereDialog } from './PantryHelp'
 import { FoodItemDialog } from './parts'
 import { madeLabel, recipeRating } from './recipeUses'
 import { RecipeCover } from './Shapes'
@@ -46,7 +47,7 @@ export function RecipeCard({ food, it, onClick, on, note }: { food: Food; it: Fo
             </span>
           )}
           <span>
-            <Users aria-hidden /> {it.servings || 2} {(it.servings || 2) === 1 ? 'pessoa' : 'pessoas'}
+            <Users aria-hidden /> {yieldLabel(it)}
           </span>
         </span>
         <span className="rc-card-f">
@@ -95,6 +96,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
   const [adding, setAdding] = useState(false)
   const [catsOpen, setCatsOpen] = useState(false)
   const [build, setBuild] = useState(false)
+  const [help, setHelp] = useState(false)
   const v = useThingViews('comida-receitas', 'Receitas', 'cada receita num cartão, com a foto e a nota')
   const all = food.items.filter(isRecipe)
   const cats = recipeCats()
@@ -106,12 +108,15 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
     .filter((r) => made === 'todas' || (made === 'fiz' ? r.uses.length > 0 : !r.uses.length))
     .filter((r) => !fav || r.favorite)
     .filter((r) => matchesQuery(`${deepText(r)} ${r.ingredients.map((g) => food.byId.get(g.id)?.name ?? '').join(' ')}`, q))
-  const type = types.find((t) => t.id === sub) ?? types.find((t) => t.group === group) ?? types.find((t) => t.id === 'principal')!
+  const type = types.find((t) => t.id === sub) ?? types.find((t) => t.group === group)
   return (
     <>
       <ToolbarTop tabs={v.tabs}>
         <SearchBox className="tb-search" label="Buscar nas receitas" value={q} onChange={setQ} />
         {v.menu}
+        <Button size="sm" variant="secondary" onClick={() => setHelp(true)}>
+          <CircleHelp aria-hidden className="h-4 w-4" /> Onde coloco?
+        </Button>
         <Button size="sm" variant="secondary" onClick={() => setBuild(true)}>
           <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
         </Button>
@@ -120,7 +125,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
         </Button>
       </ToolbarTop>
       <div className="wsh-bar">
-        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id) || !all.length).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length }))]} />
+        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || ['cafe', 'caseiro'].includes(c.id) || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id) || !all.length).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length }))]} />
         <div className="wsh-filters">
           <PillSelect label="Mostrar" value={made} neutral="todas" onChange={setMade} options={[{ value: 'todas', label: 'todas' }, { value: 'fiz', label: 'já fiz' }, { value: 'quero', label: 'quero fazer' }]} />
           <FavFilter on={fav} onChange={setFav} />
@@ -129,7 +134,8 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
           </button>
         </div>
       </div>
-      {subs.length > 0 && <CountChips label="Quente ou gelado" value={sub} onChange={setSub} options={[{ value: '', label: group === 'cafe' ? 'Todos os cafés' : 'Todas as sobremesas' }, ...subs.map((t) => ({ value: t.id, label: t.sub ?? t.label }))]} />}
+      {subs.length > 0 && <CountChips label={group === 'bolo' ? 'Tamanho' : 'Quente ou gelado'} value={sub} onChange={setSub} options={[{ value: '', label: { cafe: 'Todos os cafés', bolo: 'Todos os bolos e cookies' }[group] ?? 'Todas as sobremesas' }, ...subs.map((t) => ({ value: t.id, label: t.sub ?? t.label }))]} />}
+      {['cafe', 'caseiro'].includes(group) && <CoffeeStart food={food} />}
       {shown.length && v.view !== 'cards' && v.view !== 'list' ? (
         v.body(
           shown.map((r) => {
@@ -177,8 +183,9 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
           onClose={() => setCatsOpen(false)}
         />
       )}
+      {help && <WhereDialog food={food} onClose={() => setHelp(false)} />}
       {build && <Builder food={food} onClose={() => setBuild(false)} onOpen={onOpen} />}
-      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: 'preparo', category: `receitas:${type.id}` }} />
+      <FoodItemDialog food={food} open={adding} onClose={() => setAdding(false)} preset={{ kind: 'preparo', category: type ? `receitas:${type.id}` : 'receitas' }} />
     </>
   )
 }

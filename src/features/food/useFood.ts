@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
-import { withSpices, isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { consolidate, lacks, needsOf, withSpices, isHomemade, isLoose, isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
+import { CAT_PLACES, guessMarket, looseByName, withPantry } from '@/domain/kitchen'
 import { suggestPlaces } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
@@ -18,7 +19,7 @@ export function useFood() {
   const movesQ = useCollection('stock_moves')
   const listsQ = useCollection('shop_lists')
   const shopQ = useCollection('shop_items')
-  const cats = usePreference<{ list: FoodCat[]; temperos?: boolean }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
+  const cats = usePreference<{ list: FoodCat[]; temperos?: boolean; cozinha?: boolean }>('alimentacao-categorias', { list: DEFAULT_FOOD_CATS })
   const mcats = usePreference<{ list: MarketCat[] }>('mercado-categorias', { list: DEFAULT_MARKET_CATS })
   const scats = usePreference<{ list: string[]; emoji?: Record<string, string> }>('compras-categorias', { list: DEFAULT_SHOP_CATS })
   const rcats = usePreference<{ list: RecipeCat[] }>('receitas-categorias', { list: [] })
@@ -59,7 +60,7 @@ export function useFood() {
   const toBuy = shop.filter((s) => s.status !== 'comprado' && s.status !== 'cancelado' && (!s.listId || openLists.has(s.listId)))
   // refeição planejada tem pelo menos uma coisa que ainda existe na Biblioteca
   const planned = meals.filter((m) => m.items.some((x) => byId.has(x.id)))
-  const foodCats = !cats.value.list?.length ? DEFAULT_FOOD_CATS : cats.value.temperos ? cats.value.list : withSpices(cats.value.list)
+  const foodCats = !cats.value.list?.length ? withPantry(DEFAULT_FOOD_CATS) : cats.value.cozinha ? cats.value.list : withPantry(cats.value.temperos ? cats.value.list : withSpices(cats.value.list))
   const marketCats = withWitchCats(mcats.value.list?.length ? mcats.value.list : DEFAULT_MARKET_CATS)
   const ownShopCats = scats.value.list?.length ? scats.value.list : DEFAULT_SHOP_CATS
   const shopCats = [...new Set([...ownShopCats, ...marketCats.filter((c) => c.gerais).map((c) => c.label)])]
@@ -76,7 +77,11 @@ export function useFood() {
   /** as categorias de uma coisa: a principal e as outras que ela marcou em “Também é” (o alho é tempero e acompanhamento) */
   const catIdsOf = (it: Pick<FoodItem, 'id' | 'category'>) => [...new Set([it.category, ...(also.value.map[it.id] ?? [])])].filter((c): c is string => !!c && !!catOf(c))
   const saveAlso = (id: string, list: string[]) => also.save({ map: { ...also.value.map, [id]: list } })
-  const suggested = (it: Parameters<typeof suggestPlaces>[0], more: string[] = []) => suggestPlaces(it, [roleOf(it), ...more.map((c) => catOf(c)?.role)].map((r) => r ?? undefined), { drink: catOf(it.category)?.drink, slots: slotsFor(it as FoodItem, catOf(it.category)) })
+  /** onde aparece sem ela marcar: o que o nome e a parte do prato dizem e, se for o caso, a categoria (uma fruta de nome diferente) */
+  const suggested = (it: Parameters<typeof suggestPlaces>[0], more: string[] = []) => {
+    const byName = suggestPlaces(it, [roleOf(it), ...more.map((c) => catOf(c)?.role)].map((r) => r ?? undefined), { drink: catOf(it.category)?.drink, slots: slotsFor(it as FoodItem, catOf(it.category)) })
+    return byName.some((k) => /^[bc]-/.test(k)) ? byName : [...byName, ...[it.category ?? '', ...more].flatMap((c) => CAT_PLACES[c] ?? [])]
+  }
   const placesOf = (it: FoodItem) => places.value.map[it.id] ?? suggested(it, also.value.map[it.id])
   const savePlaces = (id: string, keys: string[]) => places.save({ map: { ...places.value.map, [id]: keys } })
   /** pôs uma coisa numa parte do Montar prato: passa a aparecer nela */
@@ -128,7 +133,8 @@ export function useFood() {
     for (const r of rows) {
       const it = byId.get(r.itemId)
       if (it && r.qty > 0) {
-        const said = it.kind !== 'produto' && portions && portions > 0 ? withPortions(ref, portions) : ref
+        const counts = it.kind !== 'produto' && !isHomemade(it) && !isLoose(it)
+        const said = counts && portions && portions > 0 ? withPortions(ref, portions) : ref
         const per = said !== ref && (!portionsPer(it) || yieldLearned(it)) ? learnedPer([...moves, { itemId: it.id, reason: 'uso', delta: -r.qty, ref: said }], it.id) : null
         moveStock(it, -r.qty, 'uso', { ref: said, note }, per ? { yieldText: yieldOf(per, it.unit, true, packInfo(it)) } : {})
         if (per) learned.push(it.name)
@@ -144,13 +150,16 @@ export function useFood() {
    */
   const addToMarket = (rows: (Consolidated & { buy: number })[], listId: string | null) => {
     let n = 0
-    for (const r of rows) {
+    // o que é feito em casa não se compra: vai para o mercado o que falta para fazer
+    const made = rows.flatMap((r) => { const it = byId.get(r.itemId); return it && isHomemade(it) && r.buy > 0 ? consolidate(needsOf(it, it.servings || 1, byId, r.sources[0] ?? { t: 'receita', id: it.id, label: it.name })) : [] })
+    const real = [...rows.filter((r) => { const it = byId.get(r.itemId); return !it || !isHomemade(it) }), ...made.filter((c) => lacks(byId.get(c.itemId), c.need, c.unit) || byId.get(c.itemId)?.stock == null).map((c) => ({ ...c, buy: c.need }))]
+    for (const r of real) {
       if (r.buy <= 0) continue
       const it = byId.get(r.itemId)
       if (!it) continue
       const sources: ShopSource[] = r.sources.map((s) => ({ t: s.t, id: s.id, label: s.label }))
       // medida que não vira a do estoque (2 fatias de pão): compra 1 do jeito que ele é vendido
-      const as = itemQty(r.buy, r.unit, it) == null ? buyAs(it, 1, it.unit ?? null) : buyAs(it, r.buy, r.unit)
+      const as = isLoose(it) || itemQty(r.buy, r.unit, it) == null ? buyAs(it, 1, it.unit ?? null) : buyAs(it, r.buy, r.unit)
       const open = shop.filter((s) => s.itemId === r.itemId && (s.listId ?? null) === listId && s.status !== 'comprado' && s.status !== 'cancelado')
       const same = open.find((s) => (s.unit ?? '') === (as.unit ?? '')) ?? open.find((s) => (s.unit ?? '') === (r.unit ?? ''))
       if (same) {
@@ -182,6 +191,25 @@ export function useFood() {
     else updateShop.mutate({ id: target.item.id, patch: { expenseId: id } })
     toast({ message: 'Lançado em Finanças (Despesas variáveis).' })
     return id
+  }
+
+  /** Produtos novos só com o nome e as categorias (vários de uma vez, ou escritos numa receita). */
+  const addProducts = (rows: { name: string; cats: string[] }[]) => {
+    const more: Record<string, string[]> = {}
+    const ids = rows.map((r, i) => {
+      const cats = r.cats.filter((c) => catOf(c))
+      const id = insertItem.mutate({ kind: 'ingrediente', name: r.name, category: cats[0] ?? null, marketCat: marketCatOf(guessMarket(r.name, cats))?.id ?? null, yieldText: looseByName(r.name) ? yieldOf(null, null, false, null, true) : null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() + i } as never)
+      if (cats.length > 1) more[id] = cats.slice(1)
+      return id
+    })
+    if (Object.keys(more).length) also.save({ map: { ...also.value.map, ...more } })
+    return ids
+  }
+
+  /** Fez um “feito em casa”: o que rendeu entra no estoque dele, e a vez fica anotada. */
+  const makeHomemade = (it: FoodItem, qty: number, uses: FoodItem['uses']) => {
+    if (qty > 0) moveStock(it, qty, 'ajuste', { note: 'Fiz em casa' }, { uses })
+    else updateItem.mutate({ id: it.id, patch: { uses } })
   }
 
   /** Põe uma coisa da Biblioteca num horário de um dia (soma ao que já tem, sem repetir). */
@@ -241,7 +269,7 @@ export function useFood() {
     loading: itemsQ.isLoading || shopQ.isLoading,
     items, byId, meals, planned, moves, lists, shop, toBuy,
     foodCats, marketCats, shopCats, catOf, marketCatOf, isFood,
-    saveFoodCats: (list: FoodCat[]) => cats.save({ list, temperos: true }),
+    saveFoodCats: (list: FoodCat[]) => cats.save({ list, temperos: true, cozinha: true }),
     saveMarketCats: (list: MarketCat[]) => mcats.save({ list }),
     ownShopCats, shopCatEmoji,
     /** quais categorias são do Mercado e quais das Compras gerais; o que já está para comprar muda junto */
@@ -261,7 +289,7 @@ export function useFood() {
       scats.save({ list: general, emoji })
     },
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
-    roleOf,
+    roleOf, makeHomemade, addProducts,
     /** entra na receita como tempero? Vale o que ela marcou nesta receita; sem marcar, o cadastro do produto */
     isSpice: (g: { id: string; spice?: boolean | null }) => g.spice ?? (byId.has(g.id) && placesOf(byId.get(g.id)!).includes('tempero')),
     catIdsOf, saveAlso, hasPlaces: (id: string) => !!places.value.map[id], suggested, placesOf, savePlaces, addPlace, moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,

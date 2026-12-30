@@ -20,18 +20,18 @@ export function MadeWith({ food, it, onOpen }: { food: Food; it: FoodItem; onOpe
         <span className="flex flex-wrap gap-2">
           {isProduct(it) && (
             <Button size="sm" onClick={() => setAdd('preparo')}>
-              <Plus aria-hidden /> Jeito de preparar
+              <Plus aria-hidden /> Receita com ele
             </Button>
           )}
           <Button size="sm" variant="secondary" onClick={() => setAdd('receita')}>
-            <Plus aria-hidden /> Nova receita
+            <Plus aria-hidden /> Prato completo
           </Button>
         </span>
       </div>
       {prep.length > 0 && (
         <>
-          <h4>Jeitos de preparar</h4>
-          <ul className="mw-prep" aria-label="Jeitos de preparar">
+          <h4>Receitas dele</h4>
+          <ul className="mw-prep" aria-label="Receitas dele">
             {prep.map(({ it: p, into }) => (
               <li key={p.id}>
                 <button type="button" className="mw-open" onClick={() => onOpen(p.id)}>
@@ -65,7 +65,7 @@ export function MadeWith({ food, it, onOpen }: { food: Food; it: FoodItem; onOpe
           </div>
         </>
       )}
-      {!prep.length && !full.length && <p className="m-0 text-sm text-muted">{isProduct(it) ? 'Cadastre os jeitos de preparar (em cubos, desfiado, grelhado…). Eles aparecem aqui e no Montar prato.' : 'Nenhuma receita usa este item ainda.'}</p>}
+      {!prep.length && !full.length && <p className="m-0 text-sm text-muted">{isProduct(it) ? 'Cadastre as receitas dele (desfiado, xadrez, grelhado…). Elas aparecem aqui e no Montar prato.' : 'Nenhuma receita usa este item ainda.'}</p>}
       <FoodItemDialog food={food} open={!!add} onClose={() => setAdd(null)} preset={{ kind: 'preparo', category: add === 'preparo' ? prepCategory(food.catOf(it.category)?.role, it.marketCat) : 'receitas:principal', ingredients: [isProduct(it) ? { id: it.id, unit: it.unit } : { id: it.id, qty: it.servings || 2, unit: 'porções' }] as FoodItem['ingredients'] }} />
     </section>
   )

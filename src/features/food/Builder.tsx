@@ -2,8 +2,8 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { Plus } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { consolidate, dishAsRecipe, fmtQty, isProduct, isRecipe, lacks, madeWith, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, prepCategory, recipeRole, round } from '@/domain/food'
-import { autoName, BUILDS, defaultMeasure, DRINK_CATS, DRINK_COLORS, FILLINGS, measureStart, MEASURES, measureStep, partsFor, sidesOf, type BuildSide, type Measure } from '@/domain/meal-build'
+import { consolidate, dishAsRecipe, fmtQty, isHomemade, isProduct, isRecipe, lacks, madeWith, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, prepCategory, recipeRole, round, slotsFor } from '@/domain/food'
+import { autoName, BUILDS, defaultMeasure, DRINK_CATS, DRINK_COLORS, FILLINGS, measureStart, MEASURES, measureStep, partsFor, sidesOf, typesOf, type BuildSide, type Measure } from '@/domain/meal-build'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
@@ -21,6 +21,7 @@ const wd = (iso: string) => WD[new Date(`${iso}T12:00:00`).getDay()]!
 
 /** O que diz embaixo do nome: se tem em casa (o próprio item ou os ingredientes dele). */
 function stockWord(food: Food, it: FoodItem): { text: string; bad: boolean } | null {
+  if (isHomemade(it) && (it.stock ?? 0) > 0) return { text: 'pronto em casa', bad: false }
   const rows = isProduct(it) ? [{ itemId: it.id, need: 0, unit: it.unit ?? null }] : consolidate(needsOf(it, it.servings || 1, food.byId, { t: 'receita', id: it.id, label: it.name }))
   const tracked = rows.map((r) => ({ r, ing: food.byId.get(r.itemId) })).filter((x) => x.ing?.stock != null)
   if (!tracked.length) return null
@@ -33,7 +34,7 @@ const Pic = ({ food, it, className }: { food: Food; it: FoodItem; className?: st
   </span>
 )
 const SIDE_LABEL: Record<BuildSide, string> = { prato: 'No prato', comer: 'Para comer', beber: 'Para beber' }
-const YOURS: Partial<Record<MealSlot, string>> = { cafe: 'Seu café', lanche: 'Seu lanche' }
+const YOURS: Partial<Record<MealSlot, string>> = { cafe: 'Seu café', lanche: 'Seu lanche', sobremesa: 'Sua sobremesa' }
 const PREP_CAT: Record<string, string> = { 'c-recheio': 'proteina', 'c-trecheio': 'proteina', 'c-molho': 'molho' }
 
 /**
@@ -55,24 +56,26 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
   const [newWay, setNewWay] = useState<{ it: FoodItem; role: string; group: string[] } | null>(null)
   const [asRecipe, setAsRecipe] = useState(false)
   const sides = sidesOf(slot)
-  const servings = people ?? (sides.length > 1 ? 1 : 2)
-  const side: BuildSide = sides.length > 1 ? tab : 'prato'
-  const steps = BUILDS[side][types[side]]!
+  const servings = people ?? (sides[0] === 'prato' ? 2 : 1)
+  const side: BuildSide = sides.length > 1 ? tab : sides[0]!
+  const typeOf = (s: BuildSide) => (typesOf(slot, s).includes(types[s]) ? types[s] : typesOf(slot, s)[0]!)
+  const steps = BUILDS[side][typeOf(side)]!
   const picks = sel[side]
   const setPicks = (fn: (x: Record<string, string[]>) => Record<string, string[]>) => setSel((s) => ({ ...s, [side]: fn(s[side]) }))
   const spots = useMemo(() => new Map(food.items.map((it) => [it.id, food.placesOf(it)])), [food])
   /** entra nesta parte? O recheio aceita também o jeito de preparar de uma proteína (frango desfiado) */
-  const fits = (it: FoodItem, role: string) => !!spots.get(it.id)?.includes(role) || (FILLINGS.includes(role) && isRecipe(it) && food.roleOf(it) === 'proteina')
-  const measure = (id: string): Measure => {
+  const fits = (it: FoodItem, role: string) => (slot === 'sobremesa' && role === 'c-pronto' && isRecipe(it) ? slotsFor(it).includes('sobremesa') : !!spots.get(it.id)?.includes(role) || (FILLINGS.includes(role) && isRecipe(it) && food.roleOf(it) === 'proteina'))
+  // a cebola pode ser legume e tempero no mesmo prato, cada um com a sua quantidade
+  const measure = (id: string, role: string): Measure => {
     const it = food.byId.get(id)
-    return qtys[id] ?? (it ? defaultMeasure(it) : { n: 1, u: 'porção' })
+    return qtys[`${role}|${id}`] ?? (it ? defaultMeasure(it) : { n: 1, u: 'porção' })
   }
-  const setN = (id: string, m: Measure, s: BuildSide) => (m.n > 0 ? setQtys((x) => ({ ...x, [id]: m })) : setSel((x) => ({ ...x, [s]: Object.fromEntries(Object.entries(x[s]).map(([k, l]) => [k, l.filter((y) => y !== id)])) })))
+  const setN = (id: string, role: string, m: Measure, s: BuildSide) => (m.n > 0 ? setQtys((x) => ({ ...x, [`${role}|${id}`]: m })) : setSel((x) => ({ ...x, [s]: { ...x[s], [role]: (x[s][role] ?? []).filter((y) => y !== id) } })))
   /** Um produto (peito de frango) com os jeitos de preparar que servem nesta parte e as receitas completas que saem dele. */
   const ways = (it: FoodItem, role: string) => {
     if (!isProduct(it)) return { prep: [], full: [] }
     const m = madeWith(it.id, food.items)
-    return { prep: m.prep.map((p) => p.it).filter((r) => fits(r, role)), full: side === 'prato' ? [...m.full, ...m.prep].map((x) => x.it).filter((r) => r.kind === 'preparo' && food.roleOf(r) === 'inteiro') : [] }
+    return { prep: m.prep.map((p) => p.it).filter((r) => !isHomemade(r) && fits(r, role)), full: side === 'prato' ? [...m.full, ...m.prep].map((x) => x.it).filter((r) => r.kind === 'preparo' && food.roleOf(r) === 'inteiro') : [] }
   }
   /** Troca o produto pelo jeito escolhido (ou volta para ele mesmo). */
   const setWay = (role: string, group: string[], id: string) => setPicks((x) => ({ ...x, [role]: [...new Set((x[role] ?? []).map((y) => (group.includes(y) ? id : y)))] }))
@@ -82,37 +85,43 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
     setPicks((x) => ({ ...Object.fromEntries(BUILDS.prato['Prato inteiro']!.map((s) => [s.role, s.role === main ? [] : (x[s.role] ?? [])])), inteiro: [id] }))
     setTypes((t) => ({ ...t, prato: 'Prato inteiro' }))
   }
-  /** O que está escolhido de cada lado, na ordem das partes e sem repetir. */
-  const chosenOf = (s: BuildSide) => {
-    const seen = new Set<string>()
-    return BUILDS[s][types[s]]!.flatMap((st) => (sel[s][st.role] ?? []).filter((id) => food.byId.has(id) && !seen.has(id) && !!seen.add(id)).map((id) => ({ id, role: st.role, name: food.byId.get(id)!.name })))
-  }
+  /** O que está escolhido de cada lado, na ordem das partes. */
+  const chosenOf = (s: BuildSide) => BUILDS[s][typeOf(s)]!.flatMap((st) => (sel[s][st.role] ?? []).filter((id) => food.byId.has(id)).map((id) => ({ id, role: st.role, name: food.byId.get(id)!.name })))
   const built = sides.map((s) => {
     const chosen = chosenOf(s)
     // uma coisa já pronta sozinha não vira montagem: vai ela mesma para a refeição
-    const alone = s !== 'prato' && types[s] === 'Já pronto' && chosen.length === 1
-    return { s, type: types[s], chosen, alone, ok: BUILDS[s][types[s]]!.every((st) => (sel[s][st.role]?.length ?? 0) >= st.min), auto: autoName(s, types[s], chosen) }
+    const alone = s !== 'prato' && typeOf(s) === 'Já pronto' && chosen.length === 1
+    return { s, type: typeOf(s), chosen, alone, auto: autoName(s, typeOf(s), chosen) }
   })
   const full = built.filter((b) => b.chosen.length)
-  const ok = full.length > 0 && full.every((b) => b.ok)
+  const ok = full.length > 0
   const partsOf = (b: (typeof built)[number]) => partsFor(b.chosen.map(({ id, role }) => ({ id, role })), measure, servings)
   const missing = consolidate(full.flatMap((b) => needsOf({ kind: 'montagem', parts: partsOf(b), servings, ingredients: [], steps: [] } as unknown as FoodItem, servings, food.byId, { t: 'refeicao', id: null, label: '' }))).filter((n) => lacks(food.byId.get(n.itemId), n.need, n.unit))
   const save = (b: (typeof built)[number]): string => {
     const m = { kind: 'montagem' as const, parts: partsOf(b), servings, ingredients: [], steps: [], links: [], uses: [], favorite: false, position: Date.now() }
     const drink = b.s === 'beber' ? DRINK_CATS[b.type] : undefined
+    const cold = b.type === 'Café' && b.chosen.some((c) => /\bgel(o|ad)/i.test(c.name))
+    const recipe = cold ? 'receitas:cafe-gelado' : (drink?.recipe ?? (slot === 'sobremesa' ? 'receitas:sobremesa-gelada' : b.type === 'Sanduíche' ? 'receitas:sanduiche' : b.type === 'Tapioca' ? 'receitas:tapioca' : 'receitas:lanche'))
     const name = (names[b.s].trim() || b.auto || 'Meu prato').slice(0, 200)
-    if (asRecipe) return food.insertItem.mutate({ ...m, ...dishAsRecipe(m, food.byId), ...(b.s === 'prato' ? {} : { category: drink?.recipe ?? 'receitas:lanche' }), name } as never)
+    if (asRecipe) return food.insertItem.mutate({ ...m, ...dishAsRecipe(m, food.byId), ...(b.s === 'prato' ? {} : { category: recipe }), name } as never)
     return food.insertItem.mutate({ ...m, name, category: drink && food.foodCats.some((c) => c.id === drink.cat) ? drink.cat : null } as never)
   }
   const plan = () => {
-    const add = full.map((b) => (b.alone ? { id: b.chosen[0]!.id, servings: measure(b.chosen[0]!.id).u === 'porção' ? measure(b.chosen[0]!.id).n * servings : servings, role: b.s as 'comer' | 'beber' } : { id: save(b), servings, role: b.s === 'prato' ? null : b.s }))
+    const add = full.map((b) => {
+      const role = sides.length > 1 && b.s !== 'prato' ? b.s : null
+      const m = measure(b.chosen[0]!.id, b.chosen[0]!.role)
+      return b.alone ? { id: b.chosen[0]!.id, servings: m.u === 'porção' ? m.n * servings : servings, role } : { id: save(b), servings, role }
+    })
     const m = food.meals.find((x) => x.day === day && x.slot === slot)
     if (m) food.updateMeal.mutate({ id: m.id, patch: { items: [...m.items, ...add] } })
     else food.insertMeal.mutate({ day, slot, items: add, done: false, stockDone: false, position: Date.now() })
     onClose()
   }
+  /** O que aparece numa parte. A que não tem nada vira um botão pequeno no fim, sem ocupar a tela. */
+  const stepPool = (role: string) => food.items.filter((it) => it.kind !== 'montagem' && it.kind !== 'produto' && (fits(it, role) || !!picks[role]?.includes(it.id)) && (from === 'tudo' || isRecipe(it) === (from === 'receitas')) && matchesQuery(it.name, q))
+  const empty = steps.filter((s) => !stepPool(s.role).length)
   const thing = asRecipe ? 'receita' : 'montagem'
-  const plate = full.filter((b) => b.s !== 'beber').flatMap((b) => b.chosen)
+  const plate = [...new Map(full.filter((b) => b.s !== 'beber').flatMap((b) => b.chosen).map((c) => [c.id, c])).values()]
   const glass = built.find((b) => b.s === 'beber')
   const inGlass = (glass?.chosen ?? []).filter((c) => !['b-base', 'b-leite'].includes(c.role)).slice(0, 3)
   return (
@@ -137,8 +146,8 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
               </div>
             )}
             <div className="mb-pills" role="group" aria-label="Tipo de prato">
-              {Object.keys(BUILDS[side]).map((t) => (
-                <button key={t} type="button" aria-pressed={types[side] === t} onClick={() => types[side] !== t && (setTypes((x) => ({ ...x, [side]: t })), setPicks(() => ({})))}>
+              {typesOf(slot, side).map((t) => (
+                <button key={t} type="button" aria-pressed={typeOf(side) === t} onClick={() => typeOf(side) !== t && (setTypes((x) => ({ ...x, [side]: t })), setPicks(() => ({})))}>
                   {t}
                 </button>
               ))}
@@ -148,19 +157,17 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
               <SearchBox className="tb-search" label="Buscar para o prato" value={q} onChange={setQ} />
             </div>
             {steps.map((s) => {
+              if (!stepPool(s.role).length) return null
               const picked = picks[s.role] ?? []
-              const all = food.items.filter((it) => it.kind !== 'montagem' && it.kind !== 'produto' && (fits(it, s.role) || picked.includes(it.id)) && (from === 'tudo' || isRecipe(it) === (from === 'receitas')) && matchesQuery(it.name, q))
+              const all = stepPool(s.role)
               const w = new Map(all.filter(isProduct).map((it) => [it.id, ways(it, s.role)]))
               // o jeito de preparar aparece dentro do produto; na busca e em Receitas, solto
               const inside = new Set(q || from !== 'tudo' ? [] : [...w.values()].flatMap((x) => x.prep.map((p) => p.id)))
               const pool = all.filter((it) => !inside.has(it.id))
-              const open = pool.filter((it) => w.has(it.id) && [it.id, ...w.get(it.id)!.prep.map((p) => p.id)].some((id) => picked.includes(id)) && (side === 'prato' || w.get(it.id)!.prep.length > 0))
+              const picking = pool.filter((it) => w.has(it.id) && [it.id, ...w.get(it.id)!.prep.map((p) => p.id)].some((id) => picked.includes(id)) && (side === 'prato' || w.get(it.id)!.prep.length > 0))
               return (
                 <section key={s.role} className="mb-step" aria-label={s.label}>
-                  <h3>
-                    {s.label} <i>{s.hint}</i>
-                  </h3>
-                  {pool.length ? (
+                  <h3>{s.label}</h3>
                     <div className="mb-pick">
                       {pool.map((it) => {
                         const prep = w.get(it.id)?.prep ?? []
@@ -168,25 +175,22 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
                         const cur = group.find((id) => picked.includes(id))
                         const way = prep.find((p) => p.id === cur)
                         const stock = stockWord(food, it)
-                        const m = cur ? measure(cur) : null
+                        const m = cur ? measure(cur, s.role) : null
                         return (
                           <button key={it.id} type="button" className="mb-pc" aria-pressed={!!cur} onClick={() => setPicks((x) => ({ ...x, [s.role]: cur ? (x[s.role] ?? []).filter((y) => !group.includes(y)) : [...(x[s.role] ?? []), it.id] }))}>
                             <Pic food={food} it={way ?? it} />
-                            <b>{it.name}</b>
-                            <small className={cn(!m && stock?.bad && 'is-bad')}>{m ? [way?.name, fmtQty(m.n, m.u)].filter(Boolean).join(', ') : prep.length ? `${prep.length} ${prep.length === 1 ? 'jeito' : 'jeitos'} de preparar` : (stock?.text ?? (isRecipe(it) ? 'receita' : 'biblioteca'))}</small>
+                            <b>{way?.name ?? it.name}</b>
+                            <small className={cn(!m && stock?.bad && 'is-bad')}>{m ? (way ? `com ${it.name.charAt(0).toLowerCase()}${it.name.slice(1)}` : fmtQty(m.n, m.u)) : prep.length ? `${prep.length} ${prep.length === 1 ? 'receita' : 'receitas'}` : (stock?.text ?? (isRecipe(it) ? 'receita' : 'biblioteca'))}</small>
                           </button>
                         )
                       })}
                     </div>
-                  ) : (
-                    <p className="m-0 text-sm text-muted">{q ? 'Nada com esse nome aqui.' : 'Nada aqui ainda. Escolha da Biblioteca, e fica aparecendo.'}</p>
-                  )}
-                  {open.map((it) => {
+                  {picking.filter((it) => w.get(it.id)!.prep.length + w.get(it.id)!.full.length > 0).map((it) => {
                     const { prep, full: whole0 } = w.get(it.id)!
                     const group = [it.id, ...prep.map((p) => p.id)]
                     return (
                       <div key={it.id} className="fd-ways" role="group" aria-label={`Como preparar ${it.name}`}>
-                        <h4>{it.name}: como vai preparar?</h4>
+                        <h4>{it.name}: qual receita?</h4>
                         <div>
                           {[it, ...prep].map((p) => (
                             <button key={p.id} type="button" aria-pressed={picked.includes(p.id)} onClick={() => setWay(s.role, group, p.id)}>
@@ -199,7 +203,7 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
                           ))}
                         </div>
                         <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setNewWay({ it, role: s.role, group })}>
-                          <Plus aria-hidden /> Jeito de preparar
+                          <Plus aria-hidden /> Nova receita
                         </Button>
                         {whole0.length > 0 && (
                           <>
@@ -223,9 +227,25 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
                   <button type="button" className="fd-more" aria-label={`Escolher outro em ${s.label}`} onClick={() => setMore(s.role)}>
                     <Plus aria-hidden /> Outro
                   </button>
+                  {/* sem nenhuma receita ainda, só um convite pequeno */}
+                  {picking.filter((it) => w.get(it.id)!.prep.length + w.get(it.id)!.full.length === 0).map((it) => (
+                    <button key={it.id} type="button" className="fd-more ml-2" onClick={() => setNewWay({ it, role: s.role, group: [it.id] })}>
+                      <Plus aria-hidden /> Receita de {it.name.charAt(0).toLowerCase() + it.name.slice(1)}
+                    </button>
+                  ))}
                 </section>
               )
             })}
+            {empty.length > 0 && (
+              <div className="mb-empty">
+                {q && empty.length === steps.length && <p>Nada com esse nome aqui.</p>}
+                {empty.map((s) => (
+                  <button key={s.role} type="button" className="fd-more" aria-label={`Escolher outro em ${s.label}`} onClick={() => setMore(s.role)}>
+                    <Plus aria-hidden /> {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <aside className="mb-side" aria-label="Seu prato">
             <h3>{YOURS[slot] ?? 'Seu prato'}</h3>
@@ -262,20 +282,23 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
                 {b.chosen.length ? (
                   <ul className="mb-list">
                     {b.chosen.map((c) => {
-                      const m = measure(c.id)
-                      const product = isProduct(food.byId.get(c.id)!)
+                      const m = measure(c.id, c.role)
+                      const it = food.byId.get(c.id)!
+                      const product = isProduct(it) || isHomemade(it)
+                      const twice = b.chosen.some((x) => x.id === c.id && x.role !== c.role)
                       return (
-                        <li key={c.id}>
+                        <li key={`${c.role}|${c.id}`}>
                           <button type="button" className="mb-name" onClick={() => onOpen(c.id)}>
                             {c.name}
+                            {twice && <small> em {BUILDS[b.s][b.type]!.find((x) => x.role === c.role)?.label.toLowerCase()}</small>}
                           </button>
                           <span className="mb-q">
-                            <button type="button" aria-label={`Menos ${c.name}`} onClick={() => setN(c.id, { ...m, n: round(m.n - measureStep(m.u), 2) }, b.s)}>
+                            <button type="button" aria-label={`Menos ${c.name}`} onClick={() => setN(c.id, c.role, { ...m, n: round(m.n - measureStep(m.u), 2) }, b.s)}>
                               −
                             </button>
                             {product ? (
-                              <select aria-label={`Quanto de ${c.name}`} value={m.u} onChange={(e) => setN(c.id, { n: measureStart(e.target.value), u: e.target.value }, b.s)}>
-                                {[...new Set([m.u, ...MEASURES])].map((u) => (
+                              <select aria-label={`Quanto de ${c.name}`} value={m.u} onChange={(e) => setN(c.id, c.role, { n: measureStart(e.target.value), u: e.target.value }, b.s)}>
+                                {[...new Set([m.u, ...(it.unit && isHomemade(it) ? [it.unit] : []), ...MEASURES])].map((u) => (
                                   <option key={u} value={u}>
                                     {fmtQty(u === m.u ? m.n : measureStart(u), u)}
                                   </option>
@@ -284,7 +307,7 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
                             ) : (
                               <span>{fmtQty(m.n, m.u)}</span>
                             )}
-                            <button type="button" aria-label={`Mais ${c.name}`} onClick={() => setN(c.id, { ...m, n: round(m.n + measureStep(m.u), 2) }, b.s)}>
+                            <button type="button" aria-label={`Mais ${c.name}`} onClick={() => setN(c.id, c.role, { ...m, n: round(m.n + measureStep(m.u), 2) }, b.s)}>
                               +
                             </button>
                           </span>
@@ -314,7 +337,7 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
             <Button variant="secondary" className="w-full" disabled={!ok || full.every((b) => b.alone)} onClick={() => (full.filter((b) => !b.alone).forEach(save), onClose())}>
               Salvar {thing}
             </Button>
-            {!ok && <p className="m-0 text-center text-xs text-muted">{full.length ? `Falta escolher: ${full.flatMap((b) => BUILDS[b.s][b.type]!.filter((st) => (sel[b.s][st.role]?.length ?? 0) < st.min).map((st) => st.label)).join(', ')}.` : 'Escolha alguma coisa para salvar.'}</p>}
+            {!ok && <p className="m-0 text-center text-xs text-muted">Escolha o que quiser. Nada é obrigatório.</p>}
           </aside>
         </div>
       </div>

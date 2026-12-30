@@ -1,86 +1,89 @@
 import type { FoodItem, FoodPart, MealSlot } from './entities'
-import { isProduct, portionsPer, round } from './food'
+import { isHomemade, isProduct, portionsPer, round } from './food'
 
 /**
  * Montar prato (30/12, prévia aprovada): as partes de cada horário. O almoço e o jantar têm um prato só; o café e o lanche têm
  * o de comer e o de beber. `role` é a parte: diz o que aparece nela (o que ela marcou em “Onde aparece” ou, sem marcar, o nome e a categoria).
  */
 export type BuildSide = 'prato' | 'comer' | 'beber'
-export interface BuildStep { role: string; label: string; min: number; hint: string }
+export interface BuildStep { role: string; label: string }
 export const BUILDS: Record<BuildSide, Record<string, BuildStep[]>> = {
   prato: {
     Tradicional: [
-      { role: 'proteina', label: 'Proteína', min: 1, hint: 'pelo menos uma' },
-      { role: 'acompanhamento', label: 'Acompanhamento', min: 1, hint: 'pelo menos um' },
-      { role: 'legume', label: 'Legumes e vegetais', min: 1, hint: 'pelo menos um' },
-      { role: 'molho', label: 'Molhos', min: 0, hint: 'se quiser' },
-      { role: 'tempero', label: 'Temperos', min: 0, hint: 'se quiser' },
-      { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
+      { role: 'proteina', label: 'Proteína' },
+      { role: 'acompanhamento', label: 'Acompanhamento' },
+      { role: 'legume', label: 'Legumes e vegetais' },
+      { role: 'molho', label: 'Molhos' },
+      { role: 'tempero', label: 'Temperos' },
+      { role: 'extra', label: 'Extras' },
     ],
     Massa: [
-      { role: 'massa', label: 'Massa', min: 1, hint: 'pelo menos uma' },
-      { role: 'molho', label: 'Molhos', min: 1, hint: 'um ou mais' },
-      { role: 'tempero', label: 'Temperos', min: 0, hint: 'se quiser' },
-      { role: 'proteina', label: 'Proteína', min: 1, hint: 'pelo menos uma' },
-      { role: 'legume', label: 'Legumes', min: 0, hint: 'se quiser' },
-      { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
+      { role: 'massa', label: 'Massa' },
+      { role: 'molho', label: 'Molhos' },
+      { role: 'tempero', label: 'Temperos' },
+      { role: 'proteina', label: 'Proteína' },
+      { role: 'legume', label: 'Legumes' },
+      { role: 'extra', label: 'Extras' },
     ],
     'Prato inteiro': [
-      { role: 'inteiro', label: 'Receita do prato', min: 1, hint: 'o prato inteiro já pronto' },
-      { role: 'acompanhamento', label: 'Acompanhamento', min: 0, hint: 'se quiser' },
-      { role: 'legume', label: 'Legumes e vegetais', min: 0, hint: 'se quiser' },
-      { role: 'molho', label: 'Molhos', min: 0, hint: 'se quiser' },
-      { role: 'tempero', label: 'Temperos', min: 0, hint: 'se quiser' },
-      { role: 'extra', label: 'Extras', min: 0, hint: 'se quiser' },
+      { role: 'inteiro', label: 'Receita do prato' },
+      { role: 'acompanhamento', label: 'Acompanhamento' },
+      { role: 'legume', label: 'Legumes e vegetais' },
+      { role: 'molho', label: 'Molhos' },
+      { role: 'tempero', label: 'Temperos' },
+      { role: 'extra', label: 'Extras' },
     ],
   },
   comer: {
     Sanduíche: [
-      { role: 'c-pao', label: 'Pão', min: 1, hint: 'escolha um' },
-      { role: 'c-recheio', label: 'Recheio', min: 0, hint: 'quantos quiser' },
-      { role: 'c-creme', label: 'Queijos e cremes', min: 0, hint: 'se quiser' },
-      { role: 'c-verdura', label: 'Verduras', min: 0, hint: 'se quiser' },
-      { role: 'c-molho', label: 'Molhos', min: 0, hint: 'se quiser' },
+      { role: 'c-pao', label: 'Pão' },
+      { role: 'c-recheio', label: 'Recheio' },
+      { role: 'c-creme', label: 'Queijos e cremes' },
+      { role: 'c-verdura', label: 'Verduras' },
+      { role: 'c-molho', label: 'Molhos' },
     ],
     Tapioca: [
-      { role: 'c-goma', label: 'Massa', min: 1, hint: 'escolha uma' },
-      { role: 'c-trecheio', label: 'Recheio', min: 0, hint: 'quantos quiser' },
+      { role: 'c-goma', label: 'Massa' },
+      { role: 'c-trecheio', label: 'Recheio' },
     ],
     'Frutas e avulsos': [
-      { role: 'c-fruta', label: 'Frutas', min: 0, hint: 'quantas quiser' },
-      { role: 'c-acomp', label: 'Para acompanhar', min: 0, hint: 'se quiser' },
+      { role: 'c-fruta', label: 'Frutas' },
+      { role: 'c-acomp', label: 'Para acompanhar' },
     ],
-    'Já pronto': [{ role: 'c-pronto', label: 'Das suas receitas', min: 1, hint: 'escolha' }],
+    'Já pronto': [{ role: 'c-pronto', label: 'Das suas receitas' }],
   },
   beber: {
     Vitamina: [
-      { role: 'b-base', label: 'Base', min: 1, hint: 'escolha uma' },
-      { role: 'b-fruta', label: 'Frutas', min: 0, hint: 'quantas quiser' },
-      { role: 'b-reforco', label: 'Para reforçar', min: 0, hint: 'se quiser' },
-      { role: 'b-adocar', label: 'Adoçar', min: 0, hint: 'se quiser' },
+      { role: 'b-base', label: 'Base' },
+      { role: 'b-fruta', label: 'Frutas' },
+      { role: 'b-reforco', label: 'Para reforçar' },
+      { role: 'b-adocar', label: 'Adoçar' },
     ],
     Café: [
-      { role: 'b-cafe', label: 'Café', min: 1, hint: 'escolha um' },
-      { role: 'b-leite', label: 'Leite', min: 0, hint: 'se quiser' },
-      { role: 'b-topo', label: 'Por cima', min: 0, hint: 'se quiser' },
-      { role: 'b-adocar', label: 'Adoçar', min: 0, hint: 'se quiser' },
+      { role: 'b-cafe', label: 'Café' },
+      { role: 'b-leite', label: 'Leite' },
+      { role: 'b-reforco', label: 'Para misturar' },
+      { role: 'b-topo', label: 'Por cima' },
+      { role: 'b-adocar', label: 'Adoçar' },
     ],
     Suco: [
-      { role: 'b-fruta', label: 'Frutas', min: 1, hint: 'uma ou mais' },
-      { role: 'b-base', label: 'Base', min: 0, hint: 'se quiser' },
-      { role: 'b-adocar', label: 'Adoçar', min: 0, hint: 'se quiser' },
+      { role: 'b-fruta', label: 'Frutas' },
+      { role: 'b-base', label: 'Base' },
+      { role: 'b-adocar', label: 'Adoçar' },
     ],
-    'Já pronto': [{ role: 'b-pronto', label: 'Das suas bebidas', min: 1, hint: 'escolha' }],
+    'Já pronto': [{ role: 'b-pronto', label: 'Das suas bebidas' }],
   },
 }
-export const sidesOf = (slot: MealSlot): BuildSide[] => (slot === 'cafe' || slot === 'lanche' ? ['comer', 'beber'] : ['prato'])
+export const sidesOf = (slot: MealSlot): BuildSide[] => (slot === 'cafe' || slot === 'lanche' ? ['comer', 'beber'] : slot === 'sobremesa' ? ['comer'] : ['prato'])
+/** Os tipos de cada horário: a sobremesa é o que já está pronto (as receitas dela) ou fruta. */
+export const typesOf = (slot: MealSlot, side: BuildSide) => (slot === 'sobremesa' ? ['Já pronto', 'Frutas e avulsos'] : Object.keys(BUILDS[side]))
 /** O recheio aceita os jeitos de preparar de uma proteína (frango desfiado). */
 export const FILLINGS = ['c-recheio', 'c-trecheio']
 
 /** “Onde aparece” no cadastro: as partes que dá para marcar. */
 export const PLACES: { group: string; list: { key: string; label: string }[] }[] = [
   { group: 'Café e lanche, para comer', list: [{ key: 'c-pao', label: 'Pão' }, { key: 'c-recheio', label: 'Recheio do sanduíche' }, { key: 'c-creme', label: 'Queijos e cremes' }, { key: 'c-verdura', label: 'Verduras do sanduíche' }, { key: 'c-molho', label: 'Molhos do sanduíche' }, { key: 'c-goma', label: 'Massa da tapioca' }, { key: 'c-trecheio', label: 'Recheio da tapioca' }, { key: 'c-fruta', label: 'Frutas' }, { key: 'c-acomp', label: 'Para acompanhar' }, { key: 'c-pronto', label: 'Já pronto' }] },
-  { group: 'Café e lanche, para beber', list: [{ key: 'b-base', label: 'Base da vitamina' }, { key: 'b-fruta', label: 'Fruta de vitamina e suco' }, { key: 'b-reforco', label: 'Para reforçar' }, { key: 'b-cafe', label: 'Café' }, { key: 'b-leite', label: 'Leite do café' }, { key: 'b-topo', label: 'Por cima do café' }, { key: 'b-adocar', label: 'Adoçar' }, { key: 'b-pronto', label: 'Bebida pronta' }] },
+  { group: 'Café e lanche, para beber', list: [{ key: 'b-base', label: 'Base da vitamina' }, { key: 'b-fruta', label: 'Fruta de vitamina e suco' }, { key: 'b-reforco', label: 'Para reforçar ou misturar' }, { key: 'b-cafe', label: 'Café' }, { key: 'b-leite', label: 'Leite do café' }, { key: 'b-topo', label: 'Por cima do café' }, { key: 'b-adocar', label: 'Adoçar' }, { key: 'b-pronto', label: 'Bebida pronta' }] },
   { group: 'Almoço e jantar', list: [{ key: 'proteina', label: 'Proteína' }, { key: 'acompanhamento', label: 'Acompanhamento' }, { key: 'legume', label: 'Legumes e vegetais' }, { key: 'molho', label: 'Molhos' }, { key: 'tempero', label: 'Temperos' }, { key: 'massa', label: 'Massa' }, { key: 'extra', label: 'Extras' }] },
 ]
 
@@ -103,9 +106,9 @@ const BY_NAME: [string, RegExp][] = [
   ['b-base', /^(leite(?! (condensado|em po|de coco))|iogurte|agua|kefir|bebida (vegetal|de))/],
   ['b-fruta', start(FRUIT)],
   ['b-reforco', start('aveia|pasta de amendoim|amendoim|chocolate em po|cacau|achocolatado|whey|chia|linhaca|granola|leite em po|colageno')],
-  ['b-cafe', /^(cafe|capsula)/],
+  ['b-cafe', /^(cafe|po de cafe|capsula|cappuccino|capuccino|mistura (de|para) (cappuccino|capuccino|cafe)|(gelos?|pedras?|cubos?) de cafe)/],
   ['b-leite', /^(leite(?! de coco)|creme de leite|chantilly|bebida (vegetal|de))/],
-  ['b-topo', start('canela|chocolate|cacau|chantilly|doce de leite')],
+  ['b-topo', /^(canela|chocolate(?! em po)|granulado|chantill?y|doce de leite|calda|cobertura|caramelo)/],
   ['b-adocar', start('mel|acucar|adocante|xilitol|stevia|leite condensado|melado')],
   ['b-pronto', start('suco|cha|refrigerante|cappuccino|achocolatado|vitamina|agua de coco|energetico')],
 ]
@@ -114,12 +117,12 @@ const BY_NAME: [string, RegExp][] = [
 export function suggestPlaces(it: Pick<FoodItem, 'name' | 'kind' | 'category' | 'ingredients' | 'parts' | 'steps'>, role: string | (string | undefined)[] | null | undefined, o: { drink?: boolean; slots?: MealSlot[] } = {}): string[] {
   const roles = (Array.isArray(role) ? role : [role]).filter((r): r is string => !!r)
   const out = new Set<string>(roles)
-  const small = !!o.slots?.some((s) => s === 'cafe' || s === 'lanche')
+  const small = !!o.slots?.some((s) => s === 'cafe' || s === 'lanche' || s === 'sobremesa')
   if (o.drink) return [...out, 'b-pronto']
   // uma receita só entra como parte do lanche quando é parte de alguma coisa (o frango desfiado, o molho), nunca o prato inteiro
-  if (!isProduct(it) && (roles.includes('inteiro') || small)) return small ? [...out, 'c-pronto'] : [...out]
+  if (!isProduct(it) && !isHomemade(it) && (roles.includes('inteiro') || small)) return small ? [...out, 'c-pronto'] : [...out]
   const n = plain(it.name)
-  for (const [key, re] of BY_NAME) if (re.test(n) && (isProduct(it) || key.startsWith('c-'))) out.add(key)
+  for (const [key, re] of BY_NAME) if (re.test(n) && (isProduct(it) || isHomemade(it) || key.startsWith('c-'))) out.add(key)
   return [...out]
 }
 
@@ -130,17 +133,18 @@ const BY_MEASURE: [RegExp, Measure][] = [
   [/^pao (de forma|integral|de leite)|^torrada/, { n: 2, u: 'fatia' }],
   [/^(presunto|mortadela|salame|peito de peru|blanquet|tomate|pepino|cebola)/, { n: 2, u: 'fatia' }],
   [/^(queijo(?! ralado)|mussarela|mucarela|muzarela|bacon|bolo|torta|mamao|abacaxi|melao|melancia)/, { n: 1, u: 'fatia' }],
-  [/^(requeijao|cream cheese|manteiga|margarina|geleia|maionese|ketchup|catchup|mostarda|azeite|mel(?![a-z])|acucar|aveia|granola|chia|linhaca|cacau|chocolate em po|achocolatado|pasta de amendoim|leite em po|leite condensado|doce de leite|creme de|chantilly|cafe soluvel|ricota|cottage|queijo ralado|whey|pate)/, { n: 1, u: 'colher' }],
+  [/^(requeijao|cream cheese|manteiga|margarina|geleia|maionese|ketchup|catchup|mostarda|azeite|mel(?![a-z])|acucar|aveia|granola|chia|linhaca|cacau|chocolate em po|achocolatado|pasta de amendoim|leite em po|leite condensado|doce de leite|calda|cobertura|caramelo|creme de|chantilly|cafe soluvel|ricota|cottage|queijo ralado|whey|pate)/, { n: 1, u: 'colher' }],
   [/^(alface|rucula|agriao|repolho)/, { n: 2, u: 'folha' }],
   [/^canela/, { n: 1, u: 'pitada' }],
   [/^(leite|agua|bebida|kefir|suco|cha|refrigerante|cappuccino)/, { n: 200, u: 'ml' }],
   [/^iogurte/, { n: 150, u: 'ml' }],
   [/^cafe/, { n: 150, u: 'ml' }],
 ]
-export const MEASURES = ['un', 'porção', 'fatia', 'colher', 'folha', 'dente', 'pitada', 'g', 'ml']
+export const MEASURES = ['un', 'porção', 'fatia', 'colher', 'folha', 'dente', 'pitada', 'xícara', 'g', 'ml']
 export const measureStep = (u: string) => (u === 'g' || u === 'ml' ? 50 : 1)
 export const measureStart = (u: string) => (u === 'g' ? 100 : u === 'ml' ? 200 : 1)
 export function defaultMeasure(it: Pick<FoodItem, 'name' | 'unit' | 'yieldText' | 'kind' | 'category' | 'ingredients' | 'parts' | 'steps'>): Measure {
+  if (isHomemade(it)) return { n: 1, u: it.unit || 'colher' }
   if (!isProduct(it) || portionsPer(it)) return { n: 1, u: 'porção' }
   if (/^alho(?! poro)/.test(plain(it.name))) return { n: 1, u: 'dente' }
   const own = (it.unit ?? '').toLowerCase()
@@ -152,14 +156,14 @@ export function defaultMeasure(it: Pick<FoodItem, 'name' | 'unit' | 'yieldText' 
 }
 
 /** As partes escolhidas com a quantidade para todas as pessoas (é assim que o prato guarda). */
-export const partsFor = (chosen: { id: string; role: string }[], measure: (id: string) => Measure, people: number): FoodPart[] => chosen.map((c) => ({ ...c, qty: round(measure(c.id).n * people, 3), unit: measure(c.id).u }))
+export const partsFor = (chosen: { id: string; role: string }[], measure: (id: string, role: string) => Measure, people: number): FoodPart[] => chosen.map((c) => ({ ...c, qty: round(measure(c.id, c.role).n * people, 3), unit: measure(c.id, c.role).u }))
 
 const low = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
 const joinE = (l: string[]) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l.at(-1)}` : (l[0] ?? ''))
 /** O nome que o prato ganha sozinho: “Sanduíche de linguiça e queijo”, “Café com leite”. */
 export function autoName(side: BuildSide, type: string, chosen: { name: string; role: string }[]): string {
   if (!chosen.length) return ''
-  if (side === 'prato') return chosen.slice(0, 4).map((c) => c.name).join(', ')
+  if (side === 'prato') return [...new Set(chosen.map((c) => c.name))].slice(0, 4).join(', ')
   if (type === 'Já pronto' || type === 'Frutas e avulsos') return joinE(chosen.slice(0, 4).map((c, i) => (i ? low(c.name) : c.name)))
   const first = BUILDS[side][type]![0]!.role
   const rest = chosen.filter((c) => (type === 'Suco' ? c.role === 'b-fruta' : c.role !== first && c.role !== 'b-adocar')).slice(0, 3)
