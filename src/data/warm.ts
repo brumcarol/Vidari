@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { getAdapter } from './index'
+import { loadRows } from './sync'
 import { COLLECTION_TABLES, type CollectionName } from './collections'
 import { collectionKey } from './hooks'
 
@@ -18,7 +18,7 @@ export function warmCollections(qc: QueryClient, opts: { parallel?: number } = {
     if (!c) return
     if (qc.getQueryData(collectionKey(c)) !== undefined) return next()
     void qc
-      .prefetchQuery({ queryKey: collectionKey(c), queryFn: () => getAdapter().list(c) })
+      .prefetchQuery({ queryKey: collectionKey(c), queryFn: () => loadRows(c, qc) })
       .catch(() => undefined)
       .finally(() => idle(next))
   }

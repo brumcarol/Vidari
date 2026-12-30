@@ -1525,3 +1525,15 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 - `calendarAppointments` (domain/health) só lê os compromissos do tipo Consulta: não copia para `health_items`, então não há duas fichas da mesma consulta.
 - No Estoque, comida é `kind: ingrediente` e o resto é `produto`; `homeCatOf` decide pelo nome até ela escolher. O que já estava salvo sem categoria e com nome de limpeza some só da lista da Biblioteca (continua no Estoque).
 - O amarelo da Saúde continua (confirmado por ela em 23/12).
+
+## D368. Consertos do diagnóstico (31/12)
+- Pedido dela sobre o diagnóstico: os vários diários ficam (cada um é sobre uma coisa); Fechar o dia, Espiritualidade e Planejamento podem ser longos; Identidade Visual continua separada do Guarda-roupa; sonho não é cobrado todo dia.
+- **Dados:** cada coleção vem inteira uma vez e fica copiada no aparelho (IndexedDB, `data/local-copy.ts`); depois só vêm as linhas mexidas (`data/sync.ts`), com conferência inteira a cada três dias ou versão nova. Sem internet o app abre com a cópia. A mesma coisa mudada em dois aparelhos se junta (`data/merge.ts`); a mesma marcação do dia não dá erro. Sair da conta apaga a cópia.
+- **Diário ↔ Diário terapêutico:** seis perguntas iguais com outras palavras (`domain/diary-mirror.ts`). Respondeu em um, o outro vem preenchido; o que ela escreveu diferente lá nunca é trocado. A emoção já era o mesmo registro. “Fazer agora” na revisão diária abre a de hoje, sem criar outra.
+- **Contas:** os próximos vencimentos nascem em qualquer página (`FinSync`). Avisos na véspera, no dia, no dia seguinte e quatro dias depois, só enquanto não paga. Rotina e treinos com horário: opção nova em Avisos, desligada. Gasto com data futura só entra no mês quando a data chega.
+- **Hábito automático:** vale para hoje e os últimos sete dias (registrar hoje a leitura de ontem marca ontem), nunca antes de o hábito existir.
+- **Saúde:** com “Repetir a cada” ou “Retorno em”, marcar como realizado já cria o próximo em “Preciso agendar”, com Desfazer; se já existe um esperando, não cria outro.
+- **Refeições:** marcar pelo Início, Calendário ou Fechar o dia pergunta da baixa no estoque como na página (`MealDone`). Cada horário do dia tem id fixo por conta, para dois aparelhos não criarem dois almoços.
+- **Estudos:** revisão com data: uma semana, um mês e três meses (`domain/study-review.ts`, guardada em `info`). O que já estava revisado não volta.
+- **Nomes:** mudar o nome de autor ou artista muda também nos livros, sagas, músicas e álbuns dele.
+- **Boneca dos exercícios:** a mão gira em volta do ombro pela frente do corpo (antes ia em linha reta e atravessava o ombro e o rosto); braço e perna quase esticados esticam de vez; o cotovelo não troca de lado; mãos e pés dentro do alcance em todos os 106. Boca de incêndio vista de trás e Torção deitada vista de cima. O teste recusa mão no ar, cotovelo do avesso e braço pelo ombro.

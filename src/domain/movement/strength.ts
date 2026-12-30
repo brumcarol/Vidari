@@ -22,35 +22,35 @@ const LADO = { sets: 3, reps: '12 de cada lado' }
 
 /* ---------- abdômen ---------- */
 const deitada = P([160, 187], -90, 0, 2, s([82, 178], [218, 194]))
-const pernasAlto = P([146, 187], -90, 2, 0, s([136, 194], [152, 102], { e: 1, f: -165 }))
-const pernasBaixo = P([146, 187], -90, 0, 0, s([136, 194], [226, 164], { e: 1, f: -95 }))
-const chute = (a: number, b: number) => P([146, 187], -88, 2, 14, s([140, 194], [230, a], { e: 1, f: -90 }), s([140, 194], [230, b], { e: 1, f: -90 }))
+const pernasAlto = P([146, 187], -90, 2, 0, s([143, 194], [152, 102], { f: -165 }))
+const pernasBaixo = P([146, 187], -90, 0, 0, s([143, 194], [226, 164], { f: -95 }))
+const chute = (a: number, b: number) => P([146, 187], -88, 2, 14, s([143, 194], [222, a], { f: -90 }), s([143, 194], [222, b], { f: -90 }))
 const russo = (x: number, y: number) => P([136, 184], -30, 6, 8, s([x, y], [204, 168], { f: -14 }))
-const palma = (a: [number, number], b: [number, number], m: [number, number]) => P([132, 187], -30, 6, 8, s(m, a, { f: -60 }), s(m, b, { f: -78 }))
+const palma = (a: [number, number], b: [number, number], m: [number, number]) => P([132, 187], m[1] > 160 ? -12 : -30, m[1] > 160 ? 10 : 6, 8, s(m, a, { f: -60 }), s(m, b, { f: -78 }))
 const emPeBike = (m: [number, number], x: Pose['R'], y: Pose['R'], t: number, c: number) => P([150, 109], t, c, 6, { ...x, m }, { ...y, m })
-const curva = (t: number, r: [number, number], l: [number, number], up = 0) => P([150, 109], t, t / 4, t * 0.25, f(r, [138, 194], up < 0 ? { e: -1 } : {}), f(l, [162, 194], up > 0 ? { e: -1 } : {}))
-const toque = (t: number, r: [number, number], l: [number, number]) => P([150, 122], t, 0, 0, f(r, [132, 158], { z: 0.62 }), f(l, [168, 158], { z: 0.62 }))
-const ladoChao = (t: number, c: number, p: [number, number]) => P([158, 183], t, c, 4, f(t < -80 ? [50, 198] : [84, 197], [246, 192], { f: 8 }), f(p, [246, 182], { e: -1, f: 8 }))
+const curva = (t: number, r: [number, number], l: [number, number]) => P([150, 109], t, t / 4, t * 0.25, f(r, [138, 194]), f(l, [162, 194]))
+const toque = (t: number, r: [number, number], l: [number, number]) => P([150, 122], t, 0, 0, f(r, [121, 133], { z: 0.4 }), f(l, [179, 133], { z: 0.4 }))
+const ladoChao = (t: number, c: number, p: [number, number]) => P([158, 183], t, c, 4, f(t < -80 ? [50, 198] : [62, 199], [242, 192], { f: 8 }), f(p, [246, 182], { e: -1, f: 8 }))
 
 const ABDOMEN: Movement[] = [
   mv('abdominal-estendido', 'Abdominal com os braços estendidos', 'Abdômen', 'Abdômen', ['abdomen'], ['bracos estendidos', 'abdominal com os bracos estendidos', 'abdominal bracos estendidos'], { sets: 3, reps: '12' }, 'Suba com a barriga, sem dar impulso com os braços.', [
     fr(P([160, 187], -90, 0, 2, s([54, 176], [218, 194])), 1000, 'Deitada, joelhos dobrados, braços esticados para trás.'),
-    fr(P([160, 186], -52, 8, 12, s([168, 130], [218, 194])), 1300, 'Suba o tronco levando as mãos na direção dos joelhos.'),
-    fr(P([160, 186], -52, 8, 12, s([168, 130], [218, 194])), 350, 'Solte o ar e aperte a barriga.'),
+    fr(P([160, 186], -52, 8, 12, s([167, 131], [218, 194])), 1300, 'Suba o tronco levando as mãos na direção dos joelhos.'),
+    fr(P([160, 186], -52, 8, 12, s([167, 131], [218, 194])), 350, 'Solte o ar e aperte a barriga.'),
     fr(P([160, 187], -90, 0, 2, s([54, 176], [218, 194])), 1600, 'Desça devagar, uma parte das costas de cada vez.'),
   ], { mat: true, arrow: ['s', -4, -22] }),
   mv('abdominal-infra', 'Abdominal infra', 'Abdômen', 'Abdômen (parte de baixo)', ['abdomen'], ['abdominal infra', 'infra', 'infra abdominal'], { sets: 3, reps: '12' }, 'O quadril sobe pouco e sem tranco. Se a lombar sair do chão na descida, desça menos.', [
     fr(pernasBaixo, 1000, 'Deitada, pernas esticadas e fora do chão, mãos ao lado do corpo.'),
     fr(pernasAlto, 1300, 'Suba as pernas juntas até ficarem em pé.'),
-    fr(P([143, 175], -101, 6, 6, s([136, 194], [140, 90], { e: 1, f: -170 })), 800, 'Empurre os pés para o teto e tire o quadril do chão.'),
+    fr(P([143, 175], -101, 6, 6, s([143, 194], [140, 90], { f: -170 })), 800, 'Empurre os pés para o teto e tire o quadril do chão.'),
     fr(pernasAlto, 700, 'Volte o quadril para o chão, sem despencar.'),
     fr(pernasBaixo, 1500, 'Desça as pernas devagar, sem encostar os pés.'),
   ], { mat: true, arrow: ['p', 14, -4] }),
   mv('abdominal-inverso', 'Abdominal inverso', 'Abdômen', 'Abdômen (parte de baixo)', ['abdomen'], ['abdominal inverso', 'abdominal reverso', 'reverse crunch', 'inverso'], { sets: 3, reps: '12' }, 'Quem traz os joelhos é a barriga. Não balance as pernas para pegar impulso.', [
-    fr(P([146, 187], -90, 0, 0, s([136, 194], [194, 148], { e: 1, f: -40 })), 1000, 'Deitada, joelhos dobrados em cima do quadril.'),
-    fr(P([141, 171], -107, 9, 10, s([136, 194], [150, 118], { e: 1, f: -70 })), 1200, 'Enrole o quadril, levando os joelhos para o peito.'),
-    fr(P([141, 171], -107, 9, 10, s([136, 194], [150, 118], { e: 1, f: -70 })), 350, 'Aperte a barriga por um instante.'),
-    fr(P([146, 187], -90, 0, 0, s([136, 194], [194, 148], { e: 1, f: -40 })), 1500, 'Desça devagar até o quadril encostar no chão.'),
+    fr(P([146, 187], -90, 0, 0, s([143, 194], [194, 148], { f: -40 })), 1000, 'Deitada, joelhos dobrados em cima do quadril.'),
+    fr(P([141, 171], -107, 9, 10, s([143, 194], [150, 118], { f: -70 })), 1200, 'Enrole o quadril, levando os joelhos para o peito.'),
+    fr(P([141, 171], -107, 9, 10, s([143, 194], [150, 118], { f: -70 })), 350, 'Aperte a barriga por um instante.'),
+    fr(P([146, 187], -90, 0, 0, s([143, 194], [194, 148], { f: -40 })), 1500, 'Desça devagar até o quadril encostar no chão.'),
   ], { mat: true, arrow: ['h', 6, -26] }),
   mv('abdominal-lateral', 'Abdominal lateral', 'Abdômen', 'Laterais da barriga', ['abdomen'], ['abdominal lateral', 'abdominal obliquo', 'obliquo', 'lateral crunch'], LADO, 'Suba pouco, sem puxar o pescoço com a mão.', [
     fr(ladoChao(-90, 0, [76, 167]), 1000, 'Deitada de lado, pernas juntas, a mão de cima atrás da cabeça.'),
@@ -62,25 +62,25 @@ const ABDOMEN: Movement[] = [
     fr(russo(152, 150), 700, 'Sentada, tronco para trás, pés fora do chão, mãos juntas.'),
     fr(russo(130, 180), 800, 'Gire o tronco e leve as mãos para um lado do quadril.'),
     fr(russo(152, 150), 700, 'Passe pelo meio, com a barriga firme.'),
-    fr(P([136, 184], -30, 6, 4, s([164, 172], [204, 168], { f: -14 })), 800, 'Gire para o outro lado.'),
+    fr(P([136, 184], -30, 6, 4, s([146, 175], [204, 168], { f: -14 })), 800, 'Gire para o outro lado.'),
   ], { mat: true }),
   mv('curva-lateral', 'Curva lateral em pé', 'Abdômen', 'Laterais da barriga', ['abdomen'], ['curva lateral em pe', 'curva lateral', 'flexao lateral do tronco', 'inclinacao lateral'], LADO, 'Incline só para o lado, sem cair para a frente nem para trás.', [
     fr(curva(0, [121, 106], [179, 106]), 900, 'Em pé, pés na largura do quadril, braços ao lado do corpo.'),
-    fr(curva(-24, [101, 122], [108, 0], 1), 1300, 'Incline o tronco para um lado, com o outro braço por cima da cabeça.'),
+    fr(curva(-24, [102, 121], [113, 7]), 1300, 'Incline o tronco para um lado, com o outro braço por cima da cabeça.'),
     fr(curva(0, [121, 106], [179, 106]), 1100, 'Volte ao meio usando a lateral da barriga.'),
-    fr(curva(24, [192, 0], [199, 122], -1), 1300, 'Agora para o outro lado.'),
+    fr(curva(24, [187, 7], [198, 121]), 1300, 'Agora para o outro lado.'),
   ], FRENTE),
   mv('elevacao-joelhos', 'Elevação de joelhos deitada', 'Abdômen', 'Abdômen (parte de baixo)', ['abdomen'], ['elevacao de joelhos', 'elevacao de joelhos deitado', 'elevacao dos joelhos'], { sets: 3, reps: '12' }, 'A lombar fica encostada no chão o tempo todo.', [
-    fr(P([146, 187], -90, 0, 0, s([136, 194], [228, 178], { e: 1, f: -78 })), 1000, 'Deitada, pernas esticadas e um pouco fora do chão.'),
-    fr(P([146, 187], -92, 3, 4, s([136, 194], [170, 146], { e: 1, f: -45 })), 1200, 'Dobre os joelhos e traga as duas pernas para o peito.'),
-    fr(P([146, 187], -92, 3, 4, s([136, 194], [170, 146], { e: 1, f: -45 })), 350, 'Aperte a barriga e solte o ar.'),
-    fr(P([146, 187], -90, 0, 0, s([136, 194], [228, 178], { e: 1, f: -78 })), 1500, 'Estique de novo, sem encostar os pés no chão.'),
+    fr(P([146, 187], -90, 0, 0, s([143, 194], [228, 178], { f: -78 })), 1000, 'Deitada, pernas esticadas e um pouco fora do chão.'),
+    fr(P([146, 187], -92, 3, 4, s([143, 194], [170, 146], { f: -45 })), 1200, 'Dobre os joelhos e traga as duas pernas para o peito.'),
+    fr(P([146, 187], -92, 3, 4, s([143, 194], [170, 146], { f: -45 })), 350, 'Aperte a barriga e solte o ar.'),
+    fr(P([146, 187], -90, 0, 0, s([143, 194], [228, 178], { f: -78 })), 1500, 'Estique de novo, sem encostar os pés no chão.'),
   ], { mat: true, arrow: ['p', 8, -10] }),
   mv('toque-calcanhar', 'Toque de calcanhar', 'Abdômen', 'Laterais da barriga', ['abdomen'], ['toque de calcanhar', 'toque no calcanhar', 'toque calcanhar', 'heel touch'], LADO, 'Os ombros ficam um pouco fora do chão. O movimento é de lado, curtinho.', [
-    fr(toque(0, [118, 132], [182, 132]), 800, 'Vista de cima: deitada, joelhos dobrados, braços ao lado do corpo.'),
-    fr(toque(-14, [122, 158], [174, 116]), 900, 'Incline para um lado até a mão tocar o calcanhar.'),
-    fr(toque(0, [118, 132], [182, 132]), 700, 'Volte ao meio, sem descansar os ombros.'),
-    fr(toque(14, [126, 116], [178, 158]), 900, 'Toque o outro calcanhar.'),
+    fr(toque(0, [117, 122], [183, 122]), 800, 'Vista de cima: deitada, joelhos dobrados, braços ao lado do corpo.'),
+    fr(toque(-16, [118, 118], [174, 112]), 900, 'Incline para um lado até a mão tocar o calcanhar.'),
+    fr(toque(0, [117, 122], [183, 122]), 700, 'Volte ao meio, sem descansar os ombros.'),
+    fr(toque(16, [126, 112], [182, 118]), 900, 'Toque o outro calcanhar.'),
   ], { look: { view: 'frente', top: true }, eq: TAPETE }),
   mv('abdominal-cruzado', 'Abdominal cruzado', 'Abdômen', 'Abdômen e laterais da barriga', ['abdomen'], ['abdominal cruzado', 'cross crunch'], LADO, 'O cotovelo vai na direção do joelho contrário, sem puxar o pescoço.', [
     fr({ ...deitada, L: deitada.R }, 900, 'Deitada, joelhos dobrados, mãos atrás da cabeça.'),
@@ -89,8 +89,8 @@ const ABDOMEN: Movement[] = [
     fr(P([160, 186], -56, 8, 14, s([116, 128], [186, 146], { f: -30 }), s([116, 128], [218, 194])), 1100, 'Agora o outro cotovelo com o outro joelho.'),
   ], { mat: true }),
   mv('chutes-alternados', 'Chutes alternados', 'Abdômen', 'Abdômen (parte de baixo)', ['abdomen'], ['chutes alternados', 'chute alternado', 'flutter kicks', 'pernada'], { sets: 3, duration: '30 s' }, 'Movimento pequeno e rápido. Se a lombar sair do chão, suba mais as pernas.', [
-    fr(chute(144, 182), 420, 'Deitada, pernas esticadas e fora do chão. Uma sobe.'),
-    fr(chute(182, 144), 420, 'Troque: a outra sobe, como quem bate os pés na água.'),
+    fr(chute(148, 180), 420, 'Deitada, pernas esticadas e fora do chão. Uma sobe.'),
+    fr(chute(180, 148), 420, 'Troque: a outra sobe, como quem bate os pés na água.'),
   ], { mat: true, flow: true }),
   mv('bicicleta-em-pe', 'Abdominal bicicleta em pé', 'Abdômen', 'Abdômen e laterais da barriga', ['abdomen', 'quad'], ['bicicleta em pe', 'abdominal bicicleta em pe', 'abdominal em pe', 'standing bicycle'], LADO, 'A coluna fica comprida; quem gira é a cintura.', [
     fr(emPeBike([137, 34], s([0, 0], [150, 194]), s([0, 0], [150, 194]), 0, -2), 700, 'Em pé, mãos atrás da cabeça, cotovelos abertos.'),
@@ -100,9 +100,9 @@ const ABDOMEN: Movement[] = [
   ]),
   mv('abdominal-palmas', 'Abdominal sentado com palmas', 'Abdômen', 'Abdômen e coxas', ['abdomen', 'quad'], ['abdominal sentado com palmas', 'abdominal com palmas', 'sentado com palmas', 'palmas'], LADO, 'As costas ficam retas. Se cansar, apoie um calcanhar no chão.', [
     fr(palma([216, 178], [216, 178], [150, 122]), 700, 'Sentada, tronco para trás, pernas esticadas e fora do chão.'),
-    fr(palma([208, 146], [216, 180], [160, 178]), 800, 'Suba uma perna e bata palma embaixo dela.'),
+    fr(palma([210, 149], [216, 180], [156, 175]), 800, 'Suba uma perna e bata palma embaixo dela.'),
     fr(palma([216, 178], [216, 178], [150, 122]), 700, 'Desça a perna e abra os braços.'),
-    fr(palma([216, 180], [208, 146], [160, 178]), 800, 'Palma embaixo da outra perna.'),
+    fr(palma([216, 180], [210, 149], [156, 175]), 800, 'Palma embaixo da outra perna.'),
   ], { mat: true }),
 ]
 
@@ -139,10 +139,10 @@ const PERNAS: Movement[] = [
     fr(sumo(117), 1000, 'Empurre o chão e suba, apertando os glúteos.'),
   ], { ...FRENTE, arrow: ['h', -56, 0] }),
   mv('parede', 'Sentar na parede', 'Quadríceps', 'Coxas (frente)', ['quad'], ['sentar na parede', 'agachamento na parede', 'cadeirinha na parede', 'som na parede', 'isometria na parede', 'wall sit', 'cadeirinha'], { sets: 3, duration: '30 s' }, 'Costas inteiras na parede. Se o joelho doer, fique mais alta.', [
-    fr(P([113, 112], 0, -1, 0, s([126, 106], [152, 194])), 900, 'Costas na parede, pés um passo à frente.'),
+    fr(P([113, 117], 0, -1, 0, s([126, 106], [152, 194])), 900, 'Costas na parede, pés um passo à frente.'),
     fr(P([113, 152], 0, -1, 0, s([146, 144], [156, 194])), 1400, 'Escorregue até as coxas ficarem retas, como numa cadeira.'),
     fr(P([113, 152], 0, -1, 0, s([146, 144], [156, 194])), 2600, 'Segure, respirando normalmente.'),
-    fr(P([113, 112], 0, -1, 0, s([126, 106], [152, 194])), 1200, 'Empurre o chão e suba, sem tirar as costas da parede.'),
+    fr(P([113, 117], 0, -1, 0, s([126, 106], [152, 194])), 1200, 'Empurre o chão e suba, sem tirar as costas da parede.'),
   ], { eq: PAREDE, arrow: ['h', 34, 0] }),
   mv('estocada-lateral', 'Estocada lateral', 'Quadríceps', 'Coxas (frente e parte de dentro) e glúteos', ['quad', 'gluteo'], ['estocada lateral', 'afundo lateral', 'avanco lateral', 'agachamento lateral', 'side lunge'], { sets: 3, reps: '10 de cada lado' }, 'O quadril vai para trás e o joelho dobrado aponta para o pé. O outro fica esticado.', [
     fr(P([150, 110], 0, 0, 0, f([145, 74], [141, 194]), f([155, 74], [159, 194])), 900, 'Em pé, pés juntos, mãos na frente do peito.'),
@@ -170,12 +170,15 @@ const PERNAS: Movement[] = [
 
 /* ---------- glúteos ---------- */
 const reverencia = (h: [number, number], R: [number, number], L: [number, number], o: object = {}, q: object = {}) => P(h, 0, 0, 0, f([h[0] - 19, h[1] - 9], R, o), f([h[0] + 19, h[1] - 9], L, q))
-const pelvica = (h: [number, number], t: number, n: number, L: [number, number]) => P(h, t, 0, n, s([140, h[1] - 12], [200, 194], { e: 1 }), s([140, h[1] - 12], L, { e: 1, f: -60 }))
-const ladoPerna = (p: [number, number]) => P([158, 183], -90, 0, -6, f([50, 198], [246, 192], { f: 8 }), f([134, 166], p, { f: 8 }))
+const pelvica = (h: [number, number], t: number, n: number, L: [number, number]) => P(h, t, 0, n, s([h[0] - 1, h[1] - 7], [200, 194]), s([h[0] - 1, h[1] - 7], L, { f: -60 }))
+const ladoPerna = (p: [number, number]) => P([158, 183], -90, 0, -6, f([50, 198], [242, 192], { f: 8 }), f([134, 166], p, { f: 8 }))
 const coicePe = (x: number, t: number, p: [number, number], g: number) => P([x, 110], t, -2, -t * 0.6, s(cintura(x, 110), p, { f: g }), s(cintura(x, 110), [150, 194]))
-const prona = (a: number, b: number) => P([136, 189], 91, 0, -2, s([214, 194], [54, a], { f: 160, e: 1 }), s([214, 194], [54, b], { f: 160, e: 1 }))
+const prona = (a: number, b: number) => P([136, 189], 91, 0, -2, s([214, 194], [54, a], { f: 160, w: 0.45 }), s([214, 194], [54, b], { f: 160, w: 0.45 }))
 const donkey = { ...mesa, R: s([176, 196], [74, 106], { f: 185 }), L: mesa.R }
-const hidro = { ...mesa, R: s([176, 196], [72, 154], { f: 172, q: 0.42 }), L: mesa.R }
+// de quatro, vista de trás: só assim dá para ver a perna abrindo para o lado (31/12)
+const tras = (R: Pose['R'], t = 0) => P([150, 146], t, 0, 0, R, f([172, 176], [159, 199], { z: 0.25, q: 4.2 }))
+const quatro = tras(f([128, 176], [141, 199], { z: 0.25, q: 4.2 }))
+const hidro = tras(f([128, 176], [101, 158], { z: 0.25, q: 4.2 }), 2)
 const mesa2 = { ...mesa, L: mesa.R }
 
 const GLUTEOS: Movement[] = [
@@ -192,10 +195,10 @@ const GLUTEOS: Movement[] = [
     fr(pelvica([146, 178], -58, 16, [218, 160]), 1500, 'Desça devagar. Depois troque a perna.'),
   ], { eq: bench(38, 158, 66), arrow: ['h', 0, -28] }),
   ...sides((lado, _, flip) => mv(`ponte-perna-${lado}`, `Ponte com elevação da perna ${lado}`, 'Glúteos', 'Glúteos e coxas (atrás)', ['gluteo', 'post'], [`ponte com elevacao de perna ${lado}`, `ponte com elevacao da perna ${lado}`, `ponte perna ${lado}`, ...(flip ? [] : ['ponte unilateral', 'ponte com elevacao'])], { sets: 3, reps: '12' }, 'O quadril sobe reto, sem cair para o lado da perna levantada.', [
-    fr({ ...costasChao, R: s([150, 193], [232, 158], { e: 1, f: -70 }), L: costasChao.R }, 1100, `Deitada, um pé no chão e a perna ${lado} esticada no ar.`),
-    fr(P([158, 158], -118, -2, 28, s([150, 193], [226, 107], { e: 1, f: -100 }), s([150, 193], [218, 194], { e: 1 })), 1300, `Suba o quadril, com a perna ${lado} acompanhando.`),
-    fr(P([158, 158], -118, -2, 28, s([150, 193], [226, 107], { e: 1, f: -100 }), s([150, 193], [218, 194], { e: 1 })), 500, 'Aperte o glúteo, quadril reto.'),
-    fr({ ...costasChao, R: s([150, 193], [232, 158], { e: 1, f: -70 }), L: costasChao.R }, 1500, 'Desça devagar, sem encostar a perna.'),
+    fr({ ...costasChao, R: s([159, 194], [232, 158], { f: -70 }), L: costasChao.R }, 1100, `Deitada, um pé no chão e a perna ${lado} esticada no ar.`),
+    fr(P([158, 158], -118, -2, 28, s([159, 194], [226, 107], { f: -100 }), s([159, 194], [218, 194])), 1300, `Suba o quadril, com a perna ${lado} acompanhando.`),
+    fr(P([158, 158], -118, -2, 28, s([159, 194], [226, 107], { f: -100 }), s([159, 194], [218, 194])), 500, 'Aperte o glúteo, quadril reto.'),
+    fr({ ...costasChao, R: s([159, 194], [232, 158], { f: -70 }), L: costasChao.R }, 1500, 'Desça devagar, sem encostar a perna.'),
   ], { mat: true, arrow: ['h', 0, -26], flip })),
   ...sides((lado, _, flip) => mv(`burro-${lado}`, `Pontapé de burro (${lado})`, 'Glúteos', 'Glúteos', ['gluteo'], [`pontape de burro ${lado}`, `pontape de burro para a ${lado}`, ...(flip ? [] : ['pontape de burro', 'donkey kick'])], { sets: 3, reps: '15' }, 'A barriga fica firme para a lombar não afundar.', [
     fr(mesa2, 900, 'De quatro, mãos embaixo dos ombros, joelhos embaixo do quadril.'),
@@ -204,11 +207,11 @@ const GLUTEOS: Movement[] = [
     fr(mesa2, 1200, 'Volte devagar, sem apoiar o peso no joelho.'),
   ], { mat: true, arrow: ['p', -14, 0], flip })),
   ...sides((lado, _, flip) => mv(`hidrante-${lado}`, `Boca de incêndio (${lado})`, 'Glúteos', 'Glúteos (lateral)', ['gluteo'], [`boca de incendio ${lado}`, `boca de incendio para a ${lado}`, `hidrante ${lado}`, ...(flip ? [] : ['boca de incendio', 'fire hydrant', 'hidrante'])], { sets: 3, reps: '15' }, 'O tronco fica parado: só a perna abre.', [
-    fr(mesa2, 900, 'De quatro, costas retas como uma mesa.'),
+    fr(quatro, 900, 'Vista de trás: de quatro, costas retas como uma mesa.'),
     fr(hidro, 1100, `Abra a perna ${lado} para o lado, com o joelho dobrado, até a altura do quadril.`),
     fr(hidro, 500, 'Segure um instante, sem girar o quadril.'),
-    fr(mesa2, 1200, 'Feche devagar.'),
-  ], { mat: true, flip })),
+    fr(quatro, 1200, 'Feche devagar.'),
+  ], { mat: true, flip, look: { view: 'costas', short: 0.42, hind: true } })),
   ...sides((lado, o, flip) => mv(`gluteo-pe-${lado}`, `Glúteo em pé (${lado})`, 'Glúteos', 'Glúteos e coxas (atrás)', ['gluteo', 'post'], [`gluteo em pe ${lado}`, `gluteo em pe ${o}`, `gluteo em pe lado ${o}`, `gluteos em pe ${lado}`, `gluteos em pe ${o}`, `gluteos em pe lado ${o}`, ...(flip ? [] : ['gluteo em pe', 'gluteos em pe'])], { sets: 3, reps: '15' }, 'O tronco inclina pouco e a lombar não arqueia. Apoie a mão na parede se precisar.', [
     fr(coicePe(148, 2, [146, 193], 0), 900, 'Em pé, mãos na cintura, barriga firme.'),
     fr(coicePe(146, 14, [84, 166], 48), 1100, `Leve a perna ${lado} esticada para trás.`),
@@ -253,10 +256,10 @@ const BRACOS: Movement[] = [
     fr(bracos([136, 107], [164, 107]), 1500, 'Desça devagar.'),
   ], { ...FRENTE, prop: 'halter' }),
   mv('crucifixo-inverso', 'Crucifixo inverso', 'Ombros', 'Ombros (atrás) e alto das costas', ['ombro'], ['crucifixo inverso', 'crucifixo invertido', 'voador inverso', 'reverse fly'], A12, 'Costas retas e pescoço comprido. Use pouco peso.', [
-    fr(voa([134, 146], [166, 146]), 1000, 'Tronco inclinado para a frente, braços soltos.'),
+    fr(voa([134, 141], [166, 141]), 1000, 'Tronco inclinado para a frente, braços soltos.'),
     fr(voa([80, 86], [220, 86]), 1200, 'Abra os braços para os lados, como asas.'),
     fr(voa([80, 86], [220, 86]), 350, 'Junte as escápulas.'),
-    fr(voa([134, 146], [166, 146]), 1500, 'Volte devagar.'),
+    fr(voa([134, 141], [166, 141]), 1500, 'Volte devagar.'),
   ], { look: { view: 'frente', short: 0.5 }, prop: 'halter' }),
   mv('circulo-bracos', 'Círculo com os braços', 'Ombros', 'Ombros', ['ombro'], ['circulo com os bracos', 'circulos com os bracos', 'circulo de bracos', 'arm circles'], { sets: 3, duration: '30 s' }, 'Círculos pequenos, com os ombros longe das orelhas. Na metade, troque o sentido.', [
     fr(roda(1, -9), 260, 'Braços abertos na altura dos ombros.'),
@@ -304,7 +307,7 @@ const vertical = (m: [number, number], t = -5) => P([122, 150], t, -2, 0, s(m, [
 const serrote = (m: [number, number]) => P([124, 113], 74, -2, -24, s(m, [112, 194]), s([180, 146], [92, 146], { f: 100, v: 1 }))
 const inclinada = (h: [number, number], t: number) => P(h, t, -1, 0, s([204, 150], [64, 186], { f: 58 }))
 const pull = (m: [number, number]) => P([166, 149], -90, -3, 0, s(m, [204, 194]))
-const anjo = (r: [number, number], l: [number, number], e = 1) => P([150, 112], 0, 0, 0, s(r, [142, 196], { e }), s(l, [158, 196], { e }))
+const anjo = (r: [number, number], l: [number, number], e = 1) => P([150, 112], 0, 0, 0, s(r, [142, 194], { e }), s(l, [158, 194], { e }))
 
 const TRONCO: Movement[] = [
   mv('supino-vertical', 'Supino vertical', 'Peito', 'Peito, ombros e tríceps', ['peito', 'ombro', 'triceps'], ['supino vertical', 'supino na maquina', 'chest press'], { sets: 3, reps: '10-12' }, 'Costas inteiras no encosto e punhos retos.', [
@@ -337,7 +340,7 @@ const TRONCO: Movement[] = [
   mv('anjo-invertido', 'Anjo invertido', 'Costas', 'Costas e ombros (atrás)', ['costas', 'ombro'], ['anjo invertido', 'anjo reverso', 'anjo de neve invertido', 'reverse snow angel'], A12, 'Braços fora do chão o tempo todo e o olhar para baixo.', [
     fr(anjo([122, 106], [178, 106]), 900, 'Vista de cima: de barriga para baixo, braços ao lado do corpo.'),
     fr(anjo([79, 58], [221, 58]), 900, 'Abra os braços, sem encostar no chão.'),
-    fr(anjo([122, -2], [178, -2]), 900, 'Continue até passarem da cabeça.'),
+    fr(anjo([122, 5], [178, 5]), 900, 'Continue até passarem da cabeça.'),
     fr(anjo([79, 58], [221, 58]), 900, 'Volte abrindo, como um anjo na neve.'),
   ], { look: { view: 'costas', top: true }, eq: TAPETE }),
 ]

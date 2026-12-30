@@ -6,6 +6,8 @@ import { addDaysISO } from '@/lib/format'
 /** Avisos no celular (28/12): a lista do que vai tocar nos próximos dias. O aparelho calcula; o servidor só entrega na hora. */
 export interface NoticePrefs extends Record<string, unknown> {
   events: { on: boolean; before: number }
+  /** rotina e treinos com horário (31/12): desligado de fábrica */
+  routine: { on: boolean; before: number }
   bills: { on: boolean; time: string }
   docs: { on: boolean; time: string }
   birthdays: { on: boolean; time: string }
@@ -15,6 +17,7 @@ export interface NoticePrefs extends Record<string, unknown> {
 }
 export const NOTICE_PREFS: NoticePrefs = {
   events: { on: true, before: 30 },
+  routine: { on: false, before: 0 },
   bills: { on: true, time: '09:00' },
   docs: { on: true, time: '09:00' },
   birthdays: { on: true, time: '09:00' },
@@ -61,10 +64,11 @@ export function buildNotices(p: NoticePrefs, s: NoticeSource, days = 30): Notice
   const last = addDaysISO(s.today, days)
   const names = p.habits.on ? s.habits.filter((h) => p.habits.ids.includes(h.id)).map((h) => h.name) : []
   for (let day = s.today; day <= last; day = addDaysISO(day, 1)) {
-    if (p.events.on) for (const i of s.itemsOn(day)) {
-      if (!i.start || i.done || !['event', 'task', 'care', 'spirit', 'visit'].includes(i.kind)) continue
+    if (p.events.on || p.routine.on) for (const i of s.itemsOn(day)) {
+      const daily = i.kind === 'routine' || i.kind === 'workout'
+      if (!i.start || i.done || !(daily ? p.routine.on : p.events.on && ['event', 'task', 'care', 'spirit', 'visit'].includes(i.kind))) continue
       const start = stamp(day, i.start)
-      const at = new Date(start.getTime() - p.events.before * 60_000)
+      const at = new Date(start.getTime() - (daily ? p.routine : p.events).before * 60_000)
       const moved = dayOf(shift(at, p.quiet, true)) !== day
       const when = `${moved ? 'Amanhã' : 'Hoje'} às ${i.start}`
       add(`c:${i.key}:${day}:${i.start}`, at, isPrivate(i) ? 'Vidari' : i.title, isPrivate(i) ? `${when}: você tem um aviso particular` : when, `/calendario?visao=dia&data=${day}`, true)
@@ -72,7 +76,15 @@ export function buildNotices(p: NoticePrefs, s: NoticeSource, days = 30): Notice
     if (p.close.on && !(day === s.today && s.closed)) add(`fechar:${day}`, stamp(day, p.close.time), 'Fechar o dia', 'Uma pergunta por vez, só o que faltou hoje', '/?abrir=fechar')
     if (names.length) add(`habitos:${day}`, stamp(day, p.habits.time), 'Hábitos de hoje', names.join(', '), '/habitos')
   }
-  if (p.bills.on) for (const b of s.bills) if (!b.deletedAt && b.status !== 'paga' && b.dueDate <= last) add(`conta:${b.id}:${b.dueDate}`, stamp(addDaysISO(b.dueDate, -1), p.bills.time), 'Conta vence amanhã', b.name, '/pilares/financas/despesas-fixas')
+  if (p.bills.on) for (const b of s.bills) {
+    if (b.deletedAt || b.status === 'paga' || b.dueDate > last) continue
+    const say = (n: number, title: string) => add(`conta:${b.id}:${b.dueDate}${n < 0 ? '' : `:${n}`}`, stamp(addDaysISO(b.dueDate, n), p.bills.time), title, b.name, '/pilares/financas/despesas-fixas')
+    say(-1, 'Conta vence amanhã')
+    say(0, 'Conta vence hoje')
+    // some sozinho quando ela marca como paga: a lista de avisos é refeita
+    say(1, 'Conta venceu ontem')
+    say(4, 'Conta atrasada')
+  }
   if (p.docs.on) for (const d of s.documents) {
     if (d.deletedAt || !d.dueOn) continue
     const url = `/casa/documentos?id=${d.id}`

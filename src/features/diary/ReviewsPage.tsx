@@ -1,3 +1,4 @@
+import { dailyReviewOf, useDiaryMirror } from './useDiaryMirror'
 import { useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Trash2 } from 'lucide-react'
@@ -79,7 +80,7 @@ export function ReviewsPage() {
 
       {opened ? (
         <ReviewForm key={opened.id} type={(opened.data?.type as ReviewType) ?? 'diaria'} entry={opened} onClose={() => go({})} />
-      ) : search.tipo ? (
+      ) : search.tipo && data.loading ? null : search.tipo ? (
         search.tipo === 'jornada' && !search.j ? (
           <section className="card dt-form" aria-label="Escolher a jornada">
             <h2 className="dt-h2">Revisão por jornada</h2>
@@ -96,7 +97,7 @@ export function ReviewsPage() {
             )}
           </section>
         ) : (
-          <ReviewForm key={`${search.tipo}:${search.j ?? ''}`} type={search.tipo} journey={search.j} onClose={() => go({})} />
+          <ReviewForm key={`${search.tipo}:${search.j ?? ''}`} type={search.tipo} journey={search.j} entry={search.tipo === 'diaria' ? dailyReviewOf(reviews, todayISO()) : undefined} onClose={() => go({})} />
         )
       ) : null}
 
@@ -154,7 +155,9 @@ function ReviewForm({ type, journey, entry, onClose }: { type: ReviewType; journ
   const answers = useRef<Record<string, { q: string; a: string }>>({ ...((entry?.data?.answers ?? {}) as Record<string, { q: string; a: string }>) })
   const title = entry?.title ?? reviewTitle(type, todayISO(), journey)
   const jKey = (entry?.data?.journey as string | undefined) ?? journey
+  const mirror = useDiaryMirror()
   const save = (k: string, q: string, a: string) => {
+    if (type === 'diaria') mirror.fromTherapy(entry ? (entry.day ?? localDayOf(entry.at)) : todayISO(), q, a, answers.current[k]?.a)
     answers.current[k] = { q, a }
     const data = { type, ...(jKey ? { journey: jKey } : {}), answers: { ...answers.current } }
     if (id.current) saver.update(id.current, { data })

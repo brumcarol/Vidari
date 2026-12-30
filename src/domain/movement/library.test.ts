@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { draw } from './figure'
+import { draw, jointOf, LEN, mix, type Pt } from './figure'
 import { guessMovement, howToDo, movementOf, MOVEMENTS } from './library'
 
 describe('exercícios em movimento', () => {
@@ -53,6 +53,28 @@ describe('exercícios em movimento', () => {
         expect(draw(p, m.muscles, m.prop, { cable: m.cable, ...m.look })).not.toMatch(/NaN|undefined/)
       }
     }
+  })
+  it('o corpo é possível: mão e pé dentro do alcance, cotovelo que não vira do avesso e braço que não passa pelo ombro (31/12)', () => {
+    const wrong: string[] = []
+    const far = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1])
+    for (const m of MOVEMENTS)
+      m.frames.forEach(([to], i) => {
+        const from = m.frames[i ? i - 1 : m.frames.length - 1]![0]
+        for (const [d, side] of [['R', -1], ['L', 1]] as const) {
+          const reach = (k: number) => {
+            const p = mix(from, to, k, m.look), l = p[d] ?? p.R, j = jointOf(p, side, m.look), w = m.look?.view ? 8.6 * side : 0
+            return { hand: far(l.m, j.s), arm: (LEN.u + LEN.a) * (l.w ?? 1), foot: far(l.p, [p.h[0] - j.u[1] * w, p.h[1] + j.u[0] * w]), leg: (LEN.q * (l.q ?? 1) + LEN.s) * (l.z ?? 1) }
+          }
+          const steps = [0, 0.25, 0.5, 0.75, 1].map(reach)
+          if (steps.some((x) => x.hand > x.arm + 3)) wrong.push(`${m.id} ${i} ${d}: mão no ar`)
+          if (steps.some((x) => x.foot > x.leg + 3)) wrong.push(`${m.id} ${i} ${d}: pé no ar`)
+          if (steps[0]!.hand > 40 && steps[4]!.hand > 40 && steps.some((x) => x.hand < 34)) wrong.push(`${m.id} ${i} ${d}: braço passa pelo ombro`)
+          const e = [from, to].map((p) => (p[d] ?? p.R).e ?? -1)
+          // de perfil o cotovelo dobra sempre para trás; de frente pode apontar para cima (mão atrás da cabeça), mas não troca no meio
+          if (e[0] !== e[1] || (!m.look?.view && e[0] !== -1)) wrong.push(`${m.id} ${i} ${d}: cotovelo do avesso`)
+        }
+      })
+    expect(wrong).toEqual([])
   })
   it('exercício que não está na biblioteca: monta a animação pelo gesto, pelo peso e pelo músculo', () => {
     const m = movementOf({ name: 'Swing com kettlebell', region: 'Glúteos', modality: 'Musculação' })!

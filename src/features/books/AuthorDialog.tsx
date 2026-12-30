@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { Button, Dialog, TextArea, TextField, Toggle } from '@/design-system/components'
-import { useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { deletePhoto } from '@/data/media'
 import type { BookAuthor } from '@/domain/entities'
+import { renamedAuthor } from '@/domain/artists'
 import { AUTHOR_COLOR } from '@/domain/authors'
 import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 import { GenrePicker, PosterField, StarInput } from '../watch/parts'
@@ -19,6 +20,10 @@ function AuthorForm({ author: a, onDone }: { author: BookAuthor | null; onDone: 
   const flow = useCreateFlow('autor')
   const insert = useInsert('book_authors')
   const update = useUpdate('book_authors')
+  const books = useCollection('books').data ?? []
+  const sagas = useCollection('sagas').data ?? []
+  const updateBook = useUpdate('books')
+  const updateSaga = useUpdate('sagas')
   const remove = useRemove('book_authors')
   const uploaded = useRef<string[]>([])
   const [name, setName] = useState(a?.name ?? '')
@@ -45,6 +50,11 @@ function AuthorForm({ author: a, onDone }: { author: BookAuthor | null; onDone: 
         const data = { name: name.trim(), photo, genreIds, country: country.trim() || null, url: url.trim() || null, notes: notes.trim() || null, rating, favorite }
         if (!a) return flow.after(insert.mutate({ ...data, similarIds: [], position: Date.now() }), onDone, 'Autor cadastrado')
         update.mutate({ id: a.id, patch: data })
+        // o livro guarda o nome do autor: mudar o nome aqui muda nos livros e nas sagas dele, para nada se soltar (31/12)
+        if (data.name !== a.name) {
+          for (const b of books) if (b.author && renamedAuthor(b.author, a.name, data.name) !== b.author) updateBook.mutate({ id: b.id, patch: { author: renamedAuthor(b.author, a.name, data.name) } })
+          for (const g of sagas) if (g.author && renamedAuthor(g.author, a.name, data.name) !== g.author) updateSaga.mutate({ id: g.id, patch: { author: renamedAuthor(g.author, a.name, data.name) } })
+        }
         onDone()
       }}
     >

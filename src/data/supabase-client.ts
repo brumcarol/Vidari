@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Conexão com o Supabase. Usa SOMENTE a chave pública (publishable/anon),
@@ -18,3 +18,14 @@ export const isSupabaseConfigured = Boolean(url && publicKey)
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(url!, publicKey!, { auth: { persistSession: true, autoRefreshToken: true } })
   : null
+
+/** A conta que já entrou neste aparelho. Sem internet, o Supabase não consegue renovar a entrada; com isto o app abre com a cópia daqui. */
+export function storedSession(): Session | null {
+  try {
+    const k = `sb-${new URL(url!).hostname.split('.')[0]}-auth-token`
+    const s = JSON.parse(localStorage.getItem(k) ?? 'null') as Session | null
+    return s?.user?.id ? s : null
+  } catch {
+    return null
+  }
+}

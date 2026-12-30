@@ -4,6 +4,8 @@ import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } fr
 import { consolidate, lacks, needsOf, withSpices, isHomemade, isLoose, isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
 import { CAT_PLACES, guessMarket, looseByName, withPantry } from '@/domain/kitchen'
 import { suggestPlaces } from '@/domain/meal-build'
+import { occurrenceId } from '@/domain/finance'
+import { storedSession } from '@/data/supabase-client'
 import { todayISO } from '@/lib/format'
 import { toast } from '@/design-system/components/Toaster'
 import { usePreference } from '../prefs/usePreference'
@@ -36,7 +38,12 @@ export function useFood() {
   const insertItem = useInsert('food_items')
   const updateItem = useUpdate('food_items')
   const removeItem = useRemove('food_items')
-  const insertMeal = useInsert('food_meals')
+  const newMeal = useInsert('food_meals')
+  // cada horário do dia tem um registro só: se o celular e o computador planejam o mesmo almoço, é o mesmo registro (31/12)
+  const insertMeal = {
+    mutate: (m: Parameters<typeof newMeal.mutate>[0]) =>
+      newMeal.mutate(m.slot === 'extra' ? m : ({ ...m, id: m.id ?? occurrenceId(`refeicao|${storedSession()?.user.id ?? ''}|${m.slot}`, m.day), deletedAt: null } as typeof m)),
+  }
   const updateMeal = useUpdate('food_meals')
   const removeMeal = useRemove('food_meals')
   const insertMove = useInsert('stock_moves')

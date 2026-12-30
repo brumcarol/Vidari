@@ -18,6 +18,12 @@ export function namesIn(text: string | null | undefined): string[] {
 }
 export const isBy = (name: string, text: string | null | undefined) => !!text && (key(text) === key(name) || namesIn(text).some((x) => key(x) === key(name)))
 
+/** Troca o nome da pessoa dentro do texto, sem mexer nos outros nomes nem no jeito escrito (“A feat. B”). */
+export function renamedAuthor(text: string, from: string, to: string): string {
+  if (key(text) === key(from)) return to
+  return text.split(/(\s*[,;/]\s*|\s+(?:feat|ft|part)\.?\s+)/i).map((x, i) => (i % 2 === 0 && key(x) === key(from) ? to : x)).join('').slice(0, 200)
+}
+
 /** As músicas e os álbuns de um artista: vêm do nome escrito neles (nada é copiado). */
 export function worksOf(name: string, tracks: MusicTrack[], albums: MusicAlbum[]) {
   const mine = albums.filter((a) => isBy(name, a.artist))

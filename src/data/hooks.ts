@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tans
 import { useShallow } from 'zustand/react/shallow'
 import { newId, nowISO } from '@/lib/id'
 import { getAdapter } from './index'
+import { alreadyHere, loadRows } from './sync'
 import type { Where } from './adapter'
 import type { CollectionName, NewRecord, Patch, RecordOf } from './collections'
 import { applyOps, enqueue, useWriteQueue } from './write-queue'
@@ -29,10 +30,19 @@ const live = new Map<CollectionName, Watch>()
 function watchCollection(c: CollectionName, qc: QueryClient) {
   let w = live.get(c)
   if (!w) {
-    const entry: Watch = { users: 0, stop: () => undefined }
-    entry.stop = getAdapter().subscribe(c, () => {
+    const entry: Watch = { users: 0, stop: () => undefined }, waiting: (() => void)[] = []
+    // só busca quando a mudança veio de outro lugar; a gravação daqui já está na tela
+    let news = false
+    entry.stop = getAdapter().subscribe(c, (seen) => {
+      const check = () => (news ||= !alreadyHere(qc, c, seen))
+      if (!seen) news = true
       if (entry.timer) clearTimeout(entry.timer)
-      entry.timer = setTimeout(() => void qc.invalidateQueries({ queryKey: [c] }), 300)
+      entry.timer = setTimeout(() => {
+        for (const f of waiting.splice(0)) f()
+        if (news) void qc.invalidateQueries({ queryKey: [c] })
+        news = false
+      }, 300)
+      waiting.push(check)
     })
     live.set(c, entry)
     w = entry
@@ -65,7 +75,7 @@ export function stopWatchingAll() {
 export function useCollection<C extends CollectionName>(c: C, where?: Where<C>) {
   const qc = useQueryClient()
   useEffect(() => watchCollection(c, qc), [c, qc])
-  const q = useQuery({ queryKey: collectionKey(c, where), queryFn: () => getAdapter().list(c, where) })
+  const q = useQuery({ queryKey: collectionKey(c, where), queryFn: () => loadRows(c, qc, where) })
   // só as alterações desta coleção: mexer numa tarefa não redesenha as partes que leem outras coisas
   const queue = useWriteQueue(useShallow((s) => s.queue.filter((o) => o.collection === c)))
   const whereKey = JSON.stringify(where ?? {})

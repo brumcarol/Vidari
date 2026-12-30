@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from '@/data/supabase-client'
+import { storedSession, supabase } from '@/data/supabase-client'
+import { clearCopies } from '@/data/local-copy'
+import { resetSync } from '@/data/sync'
 import { Button, TextField } from '@/design-system/components'
 import { Constellation, Pentagram } from '@/design-system/icons/ornaments'
 import { purgeOldTrash } from '@/data/trash'
@@ -14,8 +16,14 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return
-    void supabase.auth.getSession().then(({ data }) => setSession(data.session))
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    // sem internet, a entrada não consegue se renovar: quem já entrou neste aparelho continua dentro, com a cópia daqui (31/12)
+    const off = () => (navigator.onLine === false ? storedSession() : null)
+    if (off()) setSession(off())
+    void supabase.auth.getSession().then(({ data }) => setSession(data.session ?? off()))
+    const { data } = supabase.auth.onAuthStateChange((e, s) => {
+      if (e === 'SIGNED_OUT') void (resetSync(), clearCopies())
+      setSession(s ?? (e === 'SIGNED_OUT' ? null : off()))
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 

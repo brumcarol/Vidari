@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react'
+import { useMealAsk } from '@/domain/meal-ask'
 import { usePreference } from '@/features/prefs/usePreference'
 import { DEFAULT_REGION, regionPrefs, setRegionPrefs } from '@/lib/format'
 import { useRecordAsk } from '@/domain/records'
@@ -76,6 +77,16 @@ function RecordAsk() {
   return ask ? <RecordPrompt /> : null
 }
 // A busca geral: a janela só carrega quando abre (lupa ou Ctrl+K)
+const FinSync = lazy(() => import('@/features/finance/FinSync'))
+const MealDone = lazy(() => import('@/features/food/MealDone').then((m) => ({ default: m.MealDone })))
+function MealAsk() {
+  const open = useMealAsk((s) => s.req != null)
+  return open ? (
+    <Suspense fallback={null}>
+      <MealDone />
+    </Suspense>
+  ) : null
+}
 const NoticeSync = lazy(() => import('@/features/notices/NoticeSync'))
 const CopyReminder = lazy(() => import('@/features/backup/CopyReminder'))
 const SearchHost = lazy(() => import('@/features/search/SearchPalette'))
@@ -194,6 +205,7 @@ export function AppShell() {
       <PlayedLog />
       <OpenFromIcon />
       <Suspense fallback={null}>
+        <FinSync />
         <NoticeSync />
         <CopyReminder />
       </Suspense>
@@ -204,6 +216,7 @@ export function AppShell() {
       <MiniDialog />
       <BeautyAsk />
       <ExpenseAsk />
+      <MealAsk />
       <WorkoutRun />
       <SearchBox />
       <RecordAsk />

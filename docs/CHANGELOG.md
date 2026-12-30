@@ -1638,3 +1638,6 @@ Categoria Temperos na Biblioteca, “Também é” para o mesmo produto ficar em
 - Evolução com uma semana só não compara a semana com ela mesma. Avaliações do Explorar avisa quando há lugar esperando.
 - Formulários: Documento, Pessoa, Marco e Viagem ganharam Cancelar (e "criar outro depois"); em Artista e Autor o nome vem primeiro; a senha do Cofre local vem antes da repetição.
 - Páginas vazias: a frase fica num cartão, e a Biblioteca e as Receitas vazias não mostram os filtros zerados.
+
+## Consertos do diagnóstico ✔ (31/12, sem SQL)
+O app abre e atualiza mais rápido, funciona sem internet e não perde escrita feita em dois aparelhos; Diário e Diário terapêutico preenchem um ao outro nas perguntas iguais; contas avisam no dia e se atrasarem; próxima consulta e retorno nascem sozinhos; baixa no estoque em qualquer lugar; revisão dos estudos com data; 106 animações de exercícios corrigidas. Detalhes em D368.

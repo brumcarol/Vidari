@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test'
+
+/** As ligações de 31/12, no modo local: um diário completa o outro, o retorno nasce sozinho e a refeição vale em qualquer lugar. */
+test('a mesma pergunta respondida no Diário já aparece no Diário terapêutico, e a volta também', async ({ page }) => {
+  await page.goto('/palavras/meu-diario/dia')
+  const paper = page.getByRole('article', { name: /^Meu dia:/ })
+  await paper.getByRole('button', { name: 'Qual foi o momento mais marcante?' }).click()
+  await paper.getByLabel('Qual foi o momento mais marcante?').fill('Um passeio de teste.')
+  await paper.getByLabel('Qual foi o momento mais marcante?').blur()
+  await page.waitForTimeout(1200)
+  await page.goto('/palavras/diario/revisoes?tipo=diaria')
+  await expect(page.getByLabel('O que aconteceu de mais marcante hoje?')).toHaveValue('Um passeio de teste.')
+  await page.getByLabel('O que você percebeu sobre si mesma hoje?').fill('Uma descoberta de teste.')
+  await page.getByLabel('O que você percebeu sobre si mesma hoje?').blur()
+  await page.waitForTimeout(1200)
+  await page.goto('/palavras/meu-diario/dia')
+  await expect(paper.getByLabel('Descobri ou percebi alguma coisa?')).toHaveValue('Uma descoberta de teste.')
+})
+
+test('consulta realizada com “retorno em”: o retorno nasce sozinho, com prazo, e dá para desfazer', async ({ page }) => {
+  await page.goto('/pilares/saude/medicos/especialidades')
+  await page.getByRole('button', { name: 'Especialidade', exact: true }).click()
+  await page.getByRole('dialog').getByLabel('Nome').fill('Especialidade de teste')
+  await page.getByRole('dialog').getByRole('button', { name: 'Criar especialidade' }).click()
+  await page.getByRole('button', { name: 'Consulta', exact: true }).click()
+  const dlg = page.getByRole('dialog', { name: 'Nova consulta, exame ou procedimento' })
+  await dlg.getByLabel('Nome', { exact: true }).fill('Consulta de teste')
+  await dlg.getByLabel('Situação').selectOption('realizado')
+  await dlg.getByText('Motivo, preparo, resultado e retorno').click()
+  await dlg.getByLabel('Retorno em').fill('2030-05-10')
+  await dlg.getByRole('button', { name: 'Criar', exact: true }).click()
+  await expect(page.getByText(/O retorno já está em “Preciso agendar”, com prazo 10\/05\/2030/)).toBeVisible()
+  const back = page.getByRole('listitem').filter({ hasText: 'Retorno: Consulta de teste' })
+  await expect(back.first()).toBeVisible()
+  await page.getByRole('button', { name: 'Desfazer' }).last().click()
+  await expect(back).toHaveCount(0)
+})

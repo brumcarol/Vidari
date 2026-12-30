@@ -2,6 +2,7 @@
 
 ## ➜ Onde paramos (13/12/2026, noite) — leia primeiro numa conversa nova
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
+31/12: consertos do diagnóstico feitos (D368), sem SQL. **Próximo:** prévias para ela aprovar: Tudo que escrevi (folhear e calendário), Conexão Espiritual e Livro das Sombras como um registro só, cartão de crédito com fatura, remédios e vacinas, consulta única entre Calendário e Saúde, o “+” que decide o tipo e um botão flutuante só no celular. No final, **LEMBRAR** de instalar nos aparelhos e ligar os avisos.
 29/12 (5): páginas principais no mesmo padrão (D358), sem SQL. **Próximo:** ela preenche os dados e manda melhorias por página; no final, **LEMBRAR** de instalar no PC, tablet e celular e ligar os avisos.
 29/12 (4): Altar de hoje novo, vela com folha dos livros e ordem dos botões do canto (D352) e a segunda leva de Espiritualidade (D353), sem SQL. **Próximo:** as melhorias de Favoritos do Mês e Planejamento, se ela mandar; ver se vale trazer as ligações do Notion; **lembrar** de instalar o Vidari no computador, tablet e celular e ligar os avisos em cada um.
 

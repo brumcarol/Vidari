@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Button, Dialog, Segmented, TextArea, TextField, Toggle } from '@/design-system/components'
-import { useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
+import { renamedAuthor } from '@/domain/artists'
 import { deletePhoto } from '@/data/media'
 import type { MusicArtist } from '@/domain/entities'
 import { ARTIST_COLOR, ARTIST_KINDS } from '@/domain/artists'
@@ -19,6 +20,10 @@ function ArtistForm({ artist: a, onDone }: { artist: MusicArtist | null; onDone:
   const flow = useCreateFlow('artista')
   const insert = useInsert('music_artists')
   const update = useUpdate('music_artists')
+  const tracks = useCollection('music_tracks').data ?? []
+  const albums = useCollection('music_albums').data ?? []
+  const updateTrack = useUpdate('music_tracks')
+  const updateAlbum = useUpdate('music_albums')
   const remove = useRemove('music_artists')
   const uploaded = useRef<string[]>([])
   const [name, setName] = useState(a?.name ?? '')
@@ -47,6 +52,11 @@ function ArtistForm({ artist: a, onDone }: { artist: MusicArtist | null; onDone:
         const data = { name: name.trim(), kind: kind || null, photo, genreIds, country: country.trim() || null, since: since.trim() || null, url: url.trim() || null, notes: notes.trim() || null, rating, favorite }
         if (!a) return flow.after(insert.mutate({ ...data, members: [], shows: [], position: Date.now() }), onDone, 'Artista cadastrado')
         update.mutate({ id: a.id, patch: data })
+        // a música e o álbum guardam o nome do artista: mudar aqui muda lá também (31/12)
+        if (data.name !== a.name) {
+          for (const x of tracks) if (x.artist && renamedAuthor(x.artist, a.name, data.name) !== x.artist) updateTrack.mutate({ id: x.id, patch: { artist: renamedAuthor(x.artist, a.name, data.name) } })
+          for (const x of albums) if (x.artist && renamedAuthor(x.artist, a.name, data.name) !== x.artist) updateAlbum.mutate({ id: x.id, patch: { artist: renamedAuthor(x.artist, a.name, data.name) } })
+        }
         onDone()
       }}
     >

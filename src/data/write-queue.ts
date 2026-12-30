@@ -5,6 +5,7 @@ import { isNetworkError, toUserMessage } from '@/lib/errors'
 import { newId, nowISO } from '@/lib/id'
 import { getAdapter } from './index'
 import type { CollectionName } from './collections'
+import { isMergeable, merge3 } from './merge'
 
 /**
  * FILA DE GRAVAÇÃO — salvamento automático do VIDARI.
@@ -27,6 +28,8 @@ export interface WriteOp {
   data: Rec | Record<string, unknown>
   createdAt: string
   attempts: number
+  /** update: como as listas e os blocos estavam antes, para juntar com o que outro aparelho mudou (31/12) */
+  base?: Record<string, unknown>
   error?: string
 }
 
@@ -66,7 +69,7 @@ export function connectWriteQueue(qc: QueryClient) {
   useWriteQueue.setState({ inFlight: null })
   window.addEventListener('online', () => {
     useWriteQueue.setState({ offline: false })
-    void flush()
+    void flush().then(() => qc.invalidateQueries())
   })
   window.addEventListener('offline', () => useWriteQueue.setState({ offline: true }))
   window.addEventListener('beforeunload', (e) => {
@@ -91,16 +94,31 @@ export function enqueue(collection: CollectionName, kind: OpKind, recordId: stri
     const last = [...queue].reverse().find(waiting)
     if (kind === 'update' && last && (last.kind === 'insert' || last.kind === 'update')) {
       last.data = { ...last.data, ...data }
+      if (last.kind === 'update') last.base = { ...baseOf(collection, recordId, data), ...last.base }
       return { queue: queue.map((o) => (o.opId === last.opId ? { ...last } : o)) }
     }
     if (kind === 'restore' && last?.kind === 'remove') {
       // desfazer antes de enviar a exclusão: simplesmente cancela
       return { queue: queue.filter((o) => o.opId !== last.opId) }
     }
-    queue.push({ opId: newId(), collection, kind, recordId, data, createdAt: nowISO(), attempts: 0 })
+    queue.push({ opId: newId(), collection, kind, recordId, data, createdAt: nowISO(), attempts: 0, ...(kind === 'update' ? { base: baseOf(collection, recordId, data) } : {}) })
     return { queue }
   })
   void flush()
+}
+
+/** O que este aparelho via antes da mudança, só das listas e dos blocos. */
+function baseOf(c: CollectionName, id: string, data: Record<string, unknown>): Record<string, unknown> | undefined {
+  const keys = Object.keys(data).filter((k) => isMergeable(data[k]))
+  const row = keys.length ? queryClient?.getQueryData<Rec[]>([c])?.find((r) => r.id === id) : undefined
+  return row ? Object.fromEntries(keys.map((k) => [k, row[k] ?? null])) : undefined
+}
+/** Junta com o que está guardado agora: o celular e o computador não apagam mais as mudanças um do outro. */
+async function merged(op: WriteOp) {
+  if (!op.base || !Object.keys(op.base).length) return op.data
+  const now = (await getAdapter().get(op.collection, op.recordId)) as unknown as Rec | null
+  if (!now) return op.data
+  return { ...op.data, ...Object.fromEntries(Object.keys(op.base).map((k) => [k, merge3(op.base![k], (op.data as Rec)[k], now[k])])) }
 }
 
 async function run(op: WriteOp): Promise<Rec | null> {
@@ -109,7 +127,7 @@ async function run(op: WriteOp): Promise<Rec | null> {
     case 'insert':
       return (await db.insert(op.collection, op.data as never)) as unknown as Rec
     case 'update':
-      return (await db.update(op.collection, op.recordId, op.data as never)) as unknown as Rec
+      return (await db.update(op.collection, op.recordId, (await merged(op)) as never)) as unknown as Rec
     case 'remove':
       await db.remove(op.collection, op.recordId)
       return null
@@ -117,6 +135,8 @@ async function run(op: WriteOp): Promise<Rec | null> {
       return (await db.restore(op.collection, op.recordId)) as unknown as Rec
   }
 }
+
+const serverBroke = (err: unknown) => /^5\d\d$/.test(String((err as { cause?: { code?: unknown } }).cause?.code ?? ''))
 
 /** Envia a fila em ordem. Só um envio por vez, para manter a ordem das alterações. */
 export async function flush(): Promise<void> {
@@ -131,10 +151,13 @@ export async function flush(): Promise<void> {
       try {
         const saved = await run(op)
         applySaved(op, saved)
-        useWriteQueue.setState((s) => ({ queue: s.queue.filter((o) => o.opId !== op.opId), inFlight: null, offline: false, lastSavedAt: Date.now() }))
+        // a marcação já existia com outro id (feita no outro aparelho): o que vier depois vai para ela
+        const to = saved && saved.id !== op.recordId ? saved.id : op.recordId
+        useWriteQueue.setState((s) => ({ queue: s.queue.filter((o) => o.opId !== op.opId).map((o) => (to !== op.recordId && o.recordId === op.recordId ? { ...o, recordId: to } : o)), inFlight: null, offline: false, lastSavedAt: Date.now() }))
       } catch (err) {
-        if (isNetworkError(err)) {
-          const attempts = op.attempts + 1
+        const attempts = op.attempts + 1
+        // o servidor respondeu com defeito muitas vezes neste item: ele espera em “erros” e não segura os outros (31/12)
+        if (isNetworkError(err) && !(attempts > 6 && serverBroke(err))) {
           useWriteQueue.setState((s) => ({ inFlight: null, offline: true, queue: s.queue.map((o) => (o.opId === op.opId ? { ...o, attempts } : o)) }))
           retryTimer = setTimeout(() => void flush(), BACKOFF[Math.min(attempts - 1, BACKOFF.length - 1)])
           break
@@ -170,7 +193,7 @@ function applySaved(op: WriteOp, saved: Rec | null) {
   if (!queryClient) return
   for (const [key, list] of queryClient.getQueriesData<Rec[]>({ queryKey: [op.collection] })) {
     if (!list) continue
-    queryClient.setQueryData<Rec[]>(key, applyOps(list, [op.kind === 'remove' || !saved ? op : { ...op, kind: 'insert', data: saved }], whereOf(key)))
+    queryClient.setQueryData<Rec[]>(key, applyOps(list, [op.kind === 'remove' || !saved ? op : { ...op, kind: 'insert', recordId: saved.id, data: saved }], whereOf(key)))
   }
   void queryClient.invalidateQueries({ queryKey: [op.collection], refetchType: 'none' })
 }

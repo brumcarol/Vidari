@@ -1,3 +1,4 @@
+import { nextReview, REVIEW_DAYS } from '@/domain/study-review'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getAdapter } from '@/data'
@@ -6,7 +7,7 @@ import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { useAutosave } from '@/data/useAutosave'
 import type { NoteBlock, NotePageLook, StudyArea, StudyGroup, StudyLevel, StudyNote, StudyStatus, StudyTopic } from '@/domain/entities'
 import { blocksToPlain, byPosition, countryTemplate, SEED_VERSION, seedRows, stableId, statusPatch } from '@/domain/studies'
-import { todayISO } from '@/lib/format'
+import { addDaysISO, todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 
 const EMPTY: never[] = []
@@ -125,8 +126,11 @@ export function useStudyActions() {
       const patch: Partial<StudyTopic> = { [key]: v }
       // marcar que estudou num tópico que nem tinha começado: ele passa a "Já iniciei"
       if (v && key !== 'favorite' && t.status === 'nao_iniciei') Object.assign(patch, statusPatch(t, 'ja_iniciei', todayISO()))
+      if (key === 'studied' && v) patch.info = { ...t.info, revisarEm: addDaysISO(todayISO(), REVIEW_DAYS[0]!), revisoes: '0' }
       updT.mutate({ id: t.id, patch })
     },
+    /** Revisou: marca e já deixa a data da próxima. */
+    reviewed: (t: StudyTopic) => updT.mutate({ id: t.id, patch: { reviewed: true, info: { ...t.info, ...nextReview(t, todayISO()) } } }),
     patchTopic: (id: string, patch: Partial<StudyTopic>) => updT.mutate({ id, patch }),
     patchGroup: (id: string, patch: Partial<StudyGroup>) => updG.mutate({ id, patch }),
     addTopic: (o: { area: StudyArea; title: string; groupId?: string | null; parentId?: string | null; level?: StudyLevel | null; kind?: 'topico' | 'pais'; position?: number; info?: Record<string, string> }) =>

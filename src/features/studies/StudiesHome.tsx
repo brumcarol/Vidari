@@ -1,3 +1,4 @@
+import { reviewOf } from '@/domain/study-review'
 import { PendingCard } from '../common/PageBlocks'
 import { BlockIcon } from '../common/Blocks'
 import { CoverStrip } from './PageCover'
@@ -209,18 +210,17 @@ function LastPages({ data, entries }: { data: StudyData; entries: ReturnType<typ
   )
 }
 
-/** O que já foi estudado ou concluído e ainda não foi revisado, do mais antigo para o mais novo. */
+/** O que já foi estudado, na data de revisar: uma semana depois, depois um mês e três meses (31/12). */
 function ToReview({ data, today }: { data: StudyData; today: string }) {
   const actions = useStudyActions()
   const openFull = useOpenFullItem()
   const [all, setAll] = useState(false)
   const list = data.topics
-    .filter((t) => !t.reviewed && t.status !== 'revisado' && (t.studied || t.status === 'concluido'))
-    .map((t) => ({ t, on: (t.completedOn ?? t.updatedAt).slice(0, 10) }))
-    .sort((a, b) => a.on.localeCompare(b.on))
-  const ago = (on: string) => {
-    const d = Math.max(0, Math.round((Date.parse(today) - Date.parse(on)) / 864e5))
-    return d === 0 ? 'estudado hoje' : d === 1 ? 'estudado ontem' : `estudado há ${d} dias`
+    .flatMap((t) => reviewOf(t, today) ?? [])
+    .sort((a, b) => a.due.localeCompare(b.due))
+  const when = (r: { due: string; round: number }) => {
+    const d = Math.round((Date.parse(r.due) - Date.parse(today)) / 864e5)
+    return `${r.round ? `${r.round + 1}ª revisão` : 'revisar'} ${d <= 0 ? 'hoje' : d === 1 ? 'amanhã' : `em ${d} dias`}`
   }
   return (
     <section className="card" aria-label="Para revisar">
@@ -234,19 +234,19 @@ function ToReview({ data, today }: { data: StudyData; today: string }) {
         )}
       </div>
       {list.length === 0 ? (
-        <p className="item-empty">Nada para revisar. O que você marcar como estudado aparece aqui até revisar.</p>
+        <p className="item-empty">Nada para revisar. O que você marcar como estudado aparece aqui uma semana depois, e volta em um mês e em três.</p>
       ) : (
         <ul className="esh-rev">
-          {(all ? list : list.slice(0, 4)).map(({ t, on }) => (
+          {(all ? list : list.slice(0, 4)).map((r) => ({ r, t: r.t })).map(({ r, t }) => (
             <li key={t.id}>
               <span className="esh-rev-ic" aria-hidden>
                 <RotateCcw />
               </span>
               <button type="button" className="esh-rev-t" onClick={() => openFull('estudo', t.id)}>
                 <b>{t.title}</b>
-                <small>{ago(on)}</small>
+                <small>{when(r)}</small>
               </button>
-              <Button size="sm" variant="secondary" aria-label={`Revisei: ${t.title}`} onClick={() => actions.toggle(t, 'reviewed')}>
+              <Button size="sm" variant="secondary" aria-label={`Revisei: ${t.title}`} onClick={() => actions.reviewed(t)}>
                 Revisei
               </Button>
             </li>

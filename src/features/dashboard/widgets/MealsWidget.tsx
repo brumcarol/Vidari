@@ -1,3 +1,4 @@
+import { useMealAsk } from '@/domain/meal-ask'
 import { useState } from 'react'
 import { Dumbbell, Plus } from 'lucide-react'
 import { useCollection } from '@/data/hooks'
@@ -30,8 +31,8 @@ function missingOf(food: Food, m: FoodMeal) {
 
 /**
  * Refeições (23/12, prévia aprovada): o mesmo tamanho e o mesmo jeito da Rotina. Uma linha por horário planejado,
- * com check, foto redonda, nome e o aviso do que falta. Marcar feita NÃO dá baixa no estoque: a baixa continua
- * na página de Refeições, com a confirmação das quantidades.
+ * com check, foto redonda, nome e o aviso do que falta. Marcar feita pergunta da baixa no estoque, com a confirmação
+ * das quantidades, igual à página de Refeições (31/12).
  */
 export function MealsWidget() {
   const food = useFood()
@@ -85,7 +86,7 @@ export function MealsWidget() {
             const name = mealName(food, meal) || MEAL_SLOT_LABELS[slot]
             return (
               <div key={slot} className={cn('week-item house-item rt-item ml-row', meal.done && 'is-done')} style={{ '--p': COLOR } as React.CSSProperties}>
-                <Checkbox checked={meal.done} onChange={(v) => food.setMealDone(meal, v)} label={`Feita: ${name}`} />
+                <Checkbox checked={meal.done} onChange={(v) => (food.updateMeal.mutate({ id: meal.id, patch: { done: v } }), useMealAsk.getState().ask(meal.id, v))} label={`Feita: ${name}`} />
                 <Photo src={first?.photo} alt="" className="ml-ph" fallback={<span className="ml-ph is-empty" aria-hidden>{name.slice(0, 1)}</span>} />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <button type="button" className="week-item-title truncate text-left" onClick={() => open(meal.items.length === 1 ? meal.items[0]!.id : undefined)}>

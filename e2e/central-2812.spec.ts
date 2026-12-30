@@ -98,10 +98,10 @@ test('Avisos: chaves e horários ficam guardados', async ({ page }) => {
   await page.goto('/sistema?aba=configuracoes&secao=dados')
   const card = page.getByRole('region', { name: 'Avisos no celular' })
   await card.getByRole('switch', { name: 'Fechar o dia' }).click()
-  await card.getByLabel('Hora de Contas a vencer').fill('08:15')
+  await card.getByLabel('Hora de Contas').fill('08:15')
   await page.reload()
   await expect(card.getByRole('switch', { name: 'Fechar o dia' })).toHaveAttribute('aria-checked', 'false')
-  await expect(card.getByLabel('Hora de Contas a vencer')).toHaveValue('08:15')
+  await expect(card.getByLabel('Hora de Contas')).toHaveValue('08:15')
   await noSide(page)
 })
 

@@ -1,3 +1,4 @@
+import { useDiaryMirror } from './useDiaryMirror'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import type { TherapyEntry } from '@/domain/entities'
@@ -211,7 +212,9 @@ function ReflectionDay({ day, entry, closed }: { day: string; entry: TherapyEntr
   const suggested = reflectionOf(day, shift)
   const q = entry ? String(entry.data?.q ?? suggested.q) : suggested.q
   const theme = entry ? String(entry.title ?? suggested.theme.label) : suggested.theme.label
+  const mirror = useDiaryMirror()
   const save = (body: string) => {
+    mirror.fromTherapy(day, q, body, entry?.body)
     const id = entry?.id ?? created.current
     if (id) saver.update(id, { body })
     else if (body.trim()) created.current = saver.create('reflexao', { day, at: new Date().toISOString(), title: suggested.theme.label, body, data: { q: suggested.q, theme: suggested.theme.key } })

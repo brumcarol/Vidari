@@ -17,10 +17,11 @@ const SAY: Record<PushState, string> = {
   desligado: 'Este aparelho ainda não recebe avisos.',
   ligado: 'Este aparelho recebe avisos, mesmo com o app fechado.',
 }
-type Key = 'events' | 'bills' | 'docs' | 'birthdays' | 'close' | 'habits'
+type Key = 'events' | 'routine' | 'bills' | 'docs' | 'birthdays' | 'close' | 'habits'
 const ROWS: [Key, string, string][] = [
   ['events', 'Compromissos', '30 minutos antes'],
-  ['bills', 'Contas a vencer', 'um dia antes'],
+  ['routine', 'Rotina e treinos', 'na hora de cada atividade com horário'],
+  ['bills', 'Contas', 'na véspera, no dia e se atrasar'],
   ['docs', 'Documentos e garantias', 'com a antecedência de cada um, e no dia'],
   ['birthdays', 'Aniversários', 'uma semana antes e no dia'],
   ['close', 'Fechar o dia', 'se faltar algo'],
@@ -83,7 +84,7 @@ export function NoticesCard() {
                 <b>{label}</b>
                 <small>{sub}</small>
               </span>
-              {k !== 'events' && <input type="time" className="ce-time" aria-label={`Hora de ${label}`} value={p[k].time} onChange={(e) => e.target.value && pref.save({ [k]: { ...p[k], time: e.target.value } })} />}
+              {k !== 'events' && k !== 'routine' && <input type="time" className="ce-time" aria-label={`Hora de ${label}`} value={p[k].time} onChange={(e) => e.target.value && pref.save({ [k]: { ...p[k], time: e.target.value } })} />}
               <button type="button" role="switch" className="toggle" aria-checked={p[k].on} aria-label={label} onClick={() => pref.save({ [k]: { ...p[k], on: !p[k].on } })} />
               {k === 'habits' && p.habits.on && (
                 <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Quais hábitos">

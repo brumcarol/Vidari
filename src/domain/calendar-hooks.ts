@@ -12,6 +12,7 @@ import { TRIP_RELATION, type CalendarData, type CalendarItem } from './calendar'
 import type { Task } from './entities'
 import { useToggleRoutine } from './day'
 import { useToggleHabit, useToggleTask } from './hooks'
+import { useMealAsk } from './meal-ask'
 import { isRecurring, logFor } from './tasks'
 import { askRecord } from './records'
 
@@ -178,7 +179,10 @@ export function useToggleCalendarItem(tasks: Task[]) {
     } else if (item.kind === 'routine') toggleRoutine(item.id, date, item.logId, done)
     else if (item.kind === 'habit') toggleHabit(item.id, date, item.logId, done)
     else if (item.kind === 'workout') toggleWorkout(item.id, date, done)
-    else if (item.kind === 'meal') updateMeal.mutate({ id: item.id, patch: { done } })
+    else if (item.kind === 'meal') {
+      updateMeal.mutate({ id: item.id, patch: { done } })
+      useMealAsk.getState().ask(item.id, done)
+    }
     else if (item.kind === 'spirit') updateSpirit.mutate({ id: item.id, patch: { done } })
     else if (item.kind === 'fav') finishEdition(item.id, done)
     else if (item.kind === 'plan') finishCycle(item.id, done)

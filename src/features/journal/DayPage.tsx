@@ -1,3 +1,4 @@
+import { useDiaryMirror } from '../diary/useDiaryMirror'
 import { DayPicker } from '../common/DayPicker'
 import { useCollection } from '@/data/hooks'
 import { useCalendarData } from '@/domain/calendar-hooks'
@@ -98,6 +99,8 @@ function Turn({ onPrev, onNext, prev, next, label }: { onPrev: () => void; onNex
 
 function MyDay({ day, rec, j, toEmotion, onPrev, onNext }: { day: string; rec: JournalDay | undefined; j: ReturnType<typeof useJournal>; toEmotion: boolean; onPrev: () => void; onNext: () => void }) {
   const writer = useDayWriter()
+  // o que é a mesma pergunta no Diário terapêutico já fica respondido lá (31/12)
+  const mirror = useDiaryMirror()
   const today = todayISO()
   const cats: JournalCat[] = j.cats
   const [opened, setOpened] = useState<string[]>([])
@@ -156,7 +159,7 @@ function MyDay({ day, rec, j, toEmotion, onPrev, onNext }: { day: string; rec: J
               <h3>{c.name}</h3>
               {qs.map((q) =>
                 has(q.id) || opened.includes(q.id) ? (
-                  <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => writer.answer(day, rec, q.id, { q: q.text, c: c.id, a })} />
+                  <Answer key={q.id} label={q.text} value={rec?.answers[q.id]?.a ?? ''} autoFocus={opened.includes(q.id) && !rec?.answers[q.id]} onSave={(a) => (mirror.fromJournal(day, q.text, a, rec?.answers[q.id]?.a), writer.answer(day, rec, q.id, { q: q.text, c: c.id, a }))} />
                 ) : (
                   <button key={q.id} type="button" className="jn-qopen" onClick={() => setOpened((o) => [...o, q.id])}>
                     {q.text}

@@ -378,7 +378,7 @@ export function monthSummary(d: FinData, s: FinSettings, ym: YM, today: string, 
   const monthFlows = flows.filter((f) => inRange(f.date, from, to) && after(f.date))
   const of = (k: Flow['kind']) => Math.abs(sum(monthFlows.filter((f) => f.kind === k).map((f) => f.amount)))
   const fixedPaid = of('fixa')
-  const variable = sum(alive(d.expenses).filter((e) => inRange(e.date, from, to)).map((e) => e.amount))
+  const variable = sum(alive(d.expenses).filter((e) => inRange(e.date, from, to) && e.date <= today).map((e) => e.amount))
   const toReserve = of('para-reserva')
   const fromReserve = of('da-reserva')
   const invested = of('aporte')

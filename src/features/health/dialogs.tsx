@@ -10,6 +10,7 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { HEALTH_ITEM_KINDS, HEALTH_STATUSES, type FitExercise, type FitMedia, type FitSession, type HealthItem, type HealthItemKind, type HealthPro, type HealthStatus } from '@/domain/entities'
 import { FOCUS_SUGGESTIONS, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, MODALITY_SUGGESTIONS, parseNum, PERIODS, type Specialty } from '@/domain/health'
 import { addMonthsISO } from './dates'
+import { enqueue } from '@/data/write-queue'
 import { formatCurrency, todayISO } from '@/lib/format'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { offerExpense } from '../links/ExpenseButton'
@@ -319,7 +320,7 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
         <TextArea label="Resultado, diagnóstico ou orientações" value={f.result} onChange={set('result')} maxLength={8000} />
         <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
           <TextField label="Retorno em" type="date" value={f.returnOn} onChange={set('returnOn')} />
-          <TextField label="Repetir a cada (meses)" type="number" min={1} max={120} value={f.repeatMonths} onChange={set('repeatMonths')} hint="Ao marcar como realizado, o app oferece criar o próximo." />
+          <TextField label="Repetir a cada (meses)" type="number" min={1} max={120} value={f.repeatMonths} onChange={set('repeatMonths')} hint="Ao marcar como realizado, o próximo nasce sozinho." />
         </div>
       </MoreDetails>
       <TextArea label="Observações" value={f.notes} onChange={set('notes')} maxLength={4000} />
@@ -344,23 +345,20 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
 
 /**
  * Depois de marcar como realizado: oferece lançar o valor pago em Finanças (ela confirma)
- * e, com “repetir a cada”, cria o próximo como “preciso agendar” com prazo (com um aviso para desfazer).
+ * e, com “repetir a cada” ou “retorno em”, cria o próximo como “preciso agendar” com prazo (com um aviso para desfazer).
  */
 export function afterDone(rec: Omit<HealthItem, 'createdAt' | 'updatedAt' | 'position'>, data: HealthData, insertItem: ReturnType<typeof useInsert<'health_items'>>['mutate']) {
   const pro = data.pros.find((p) => p.id === rec.proId)
   const spec = data.specialties.find((s) => s.key === rec.specialty)
   offerExpense(`${rec.name}: realizado${rec.paid ? ` (${formatCurrency(rec.paid)})` : ''}.`, { description: [rec.name, pro?.name ?? spec?.name].filter(Boolean).join(' · '), amount: rec.paid, kind: 'saude', from: { type: 'consulta', id: rec.id } })
-  if (rec.repeatMonths) {
-    const due = addMonthsISO(rec.date ?? todayISO(), rec.repeatMonths)
-    window.setTimeout(
-      () =>
-        toast({
-          message: `Repetir a cada ${rec.repeatMonths} ${rec.repeatMonths === 1 ? 'mês' : 'meses'}: criar o próximo (prazo ${due.split('-').reverse().join('/')})?`,
-          action: { label: 'Criar o próximo', onClick: () => insertItem({ kind: rec.kind === 'retorno' ? 'consulta' : rec.kind, name: rec.name, specialty: rec.specialty, proId: rec.proId, status: 'preciso_agendar', description: rec.description ?? null, reason: null, prep: rec.prep ?? null, result: null, date: null, time: null, deadline: due, place: rec.place ?? null, coverage: rec.coverage ?? null, estimated: rec.paid ?? rec.estimated ?? null, paid: null, returnOn: null, repeatMonths: rec.repeatMonths, notes: null, files: [], position: Date.now() }) },
-        }),
-      600,
-    )
+  // o próximo nasce sozinho, com prazo; se já existe um igual esperando, não cria outro (31/12)
+  const waiting = (kind?: string) => data.items.some((i) => !i.deletedAt && i.id !== rec.id && i.name === rec.name && (i.specialty ?? null) === (rec.specialty ?? null) && (!kind || i.kind === kind) && ['preciso_agendar', 'agendado'].includes(i.status))
+  const next = (kind: HealthItem['kind'], name: string, due: string, say: string) => {
+    const id = insertItem({ kind, name, specialty: rec.specialty, proId: rec.proId, status: 'preciso_agendar', description: rec.description ?? null, reason: null, prep: rec.prep ?? null, result: null, date: null, time: null, deadline: due, place: rec.place ?? null, coverage: rec.coverage ?? null, estimated: rec.paid ?? rec.estimated ?? null, paid: null, returnOn: null, repeatMonths: kind === 'retorno' ? null : rec.repeatMonths, notes: null, files: [], position: Date.now() })
+    window.setTimeout(() => toast({ message: `${say} já está em “Preciso agendar”, com prazo ${due.split('-').reverse().join('/')}.`, action: { label: 'Desfazer', onClick: () => enqueue('health_items', 'remove', id, {}) } }), 600)
   }
+  if (rec.repeatMonths && !waiting()) next(rec.kind === 'retorno' ? 'consulta' : rec.kind, rec.name, addMonthsISO(rec.date ?? todayISO(), rec.repeatMonths), 'O próximo')
+  else if (rec.returnOn && rec.kind !== 'retorno' && !data.items.some((i) => !i.deletedAt && i.name === `Retorno: ${rec.name}`.slice(0, 200) && ['preciso_agendar', 'agendado'].includes(i.status))) next('retorno', `Retorno: ${rec.name}`.slice(0, 200), rec.returnOn, 'O retorno')
 }
 
 /* ================= Exercício ================= */

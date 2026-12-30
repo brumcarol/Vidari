@@ -37,6 +37,18 @@ const part = (at, ks, fr, bk) => {
   });
   return sm([...F, ...B]);
 };
+/** O braço (31/12): quase esticado, estica de vez (sem fingir uma curva), e o cotovelo não passa do chão. `w` encurta o braço que vem para quem olha. */
+const armIk = (a, b, side, w = 1) => {
+  const R = (LEN.u + LEN.a) * w, x = Math.min(1, Math.hypot(b[0] - a[0], b[1] - a[1]) / R), t = Math.max(0, (x - 0.8) / 0.2);
+  const g = x > 0.8 ? 0.8 + 0.2 * (1 - (1 - t) ** 2.2) : x, z = (w * x) / g, [el, ha] = ik(a, b, LEN.u * z, LEN.a * z, side);
+  if (el[1] > 196 && a[1] < 196) el[1] = 196;
+  return [el, ha];
+};
+/** A perna: quase esticada, estica de vez. */
+const legIk = (a, b, q, s2, side) => {
+  const x = Math.min(1, Math.hypot(b[0] - a[0], b[1] - a[1]) / (q + s2)), t = Math.max(0, (x - 0.88) / 0.12), z = x > 0.88 ? x / (0.88 + 0.12 * (1 - (1 - t) ** 2)) : 1;
+  return ik(a, b, q * z, s2 * z, side);
+};
 const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 const nrm = (x, y) => {
   const d = Math.hypot(x, y) || 1;
@@ -126,7 +138,7 @@ function draw(p, M, prop, o = {}) {
   const S = [H[0] + u[0] * LEN.t, H[1] + u[1] * LEN.t], C = [(H[0] + S[0]) / 2 - F[0] * p.c, (H[1] + S[1]) / 2 - F[1] * p.c];
   const nr = (p.t + p.n) * Math.PI / 180, K = [S[0] + Math.sin(nr) * HD + Math.cos(nr) * 2.4, S[1] - Math.cos(nr) * HD + Math.sin(nr) * 2.4];
   const limb = (l, far) => {
-    const z = l.z ?? 1, [kn, an] = ik(H, l.p, LEN.q * z * (l.q ?? 1), LEN.s * z, l.k ?? 1), [el, ha] = ik(S, l.m, LEN.u, LEN.a, l.e ?? -1), fr = (l.f ?? 0) * Math.PI / 180, c = Math.cos(fr), s2 = Math.sin(fr);
+    const z = l.z ?? 1, [kn, an] = legIk(H, l.p, LEN.q * z * (l.q ?? 1), LEN.s * z, l.k ?? 1), [el, ha] = armIk(S, l.m, l.e ?? -1, l.w), fr = (l.f ?? 0) * Math.PI / 180, c = Math.cos(fr), s2 = Math.sin(fr);
     const at2 = axis(H, kn, an), ft = (pts) => sm(pts.map(([x, y]) => [an[0] + x * c - y * s2, an[1] + x * s2 + y * c]));
     const pt = (x, y) => `${f1(an[0] + x * c - y * s2)} ${f1(an[1] + x * s2 + y * c)}`;
     const foot = o.bare ? `<path class="sk" d="${ft([[-3.4, -4], [-5.4, 2.8], [-3.6, 7], [5.6, 6.2], [13, 7.2], [16.2, 5.6], [9.8, 1.4], [3.4, -4.4]])}"/>` : `<path class="so" d="M${pt(-7, 3.6)}C${pt(-7.8, 6)} ${pt(-7.4, 8)} ${pt(-5.6, 8.1)}L${pt(12.4, 8.1)}C${pt(16.4, 8.1)} ${pt(19, 7.2)} ${pt(18.6, 4.8)}Z"/><path class="sn" d="M${pt(-4.4, -3.6)}C${pt(-6.4, -3.4)} ${pt(-7.6, 1.4)} ${pt(-7.2, 5.2)}L${pt(3, 6.2)}L${pt(12, 6.3)}C${pt(16, 6.4)} ${pt(18.8, 6.2)} ${pt(18.4, 4.2)}C${pt(17.8, 1.4)} ${pt(12.6, 0.8)} ${pt(9.4, -0.6)}C${pt(7, -1.8)} ${pt(5.2, -4)} ${pt(4, -4.4)}C${pt(1.6, -3)} ${pt(-2, -2.6)} ${pt(-4.4, -3.6)}Z"/><path class="ss2" d="M${pt(-7.2, 5.2)}C${pt(-7.4, 2.4)} ${pt(-6.8, 0)} ${pt(-6, -1.8)}C${pt(-4, 1)} ${pt(-3.4, 3.4)} ${pt(-3.4, 5.6)}Z"/><path class="sw" d="M${pt(-2.6, 4.4)}C${pt(1, 4.6)} ${pt(4.4, 3)} ${pt(6.2, 0.2)}"/><path class="sl" d="M${pt(5.2, -2.6)}L${pt(7.8, -3)}M${pt(7.4, -1)}L${pt(9.8, -1.6)}M${pt(9.8, 0.2)}L${pt(11.8, -0.6)}"/>`;
@@ -168,18 +180,37 @@ const arc = (a, b, ja, jb, j, k) => {
   const va = [a[0] - ja[0], a[1] - ja[1]], vb = [b[0] - jb[0], b[1] - jb[1]], ra = Math.hypot(...va), rb = Math.hypot(...vb), t = Math.atan2(va[1], va[0]);
   let d = Math.atan2(vb[1], vb[0]) - t;
   d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
-  const w = Math.max(0, 1 - Math.abs(d) / 2.6) * 0.8, r = mixN(ra, rb, k);
+  // perna esticada nas duas pontas continua esticada no meio do caminho
+  const w = Math.min(ra, rb) > 77 ? 1 : Math.max(0, 1 - Math.abs(d) / 2.6) * 0.8, r = mixN(ra, rb, k);
   return lerp(line, [j[0] + Math.cos(t + d * k) * r, j[1] + Math.sin(t + d * k) * r], w);
 };
-const mix = (a, b, k) => {
+/**
+ * O caminho da mão (31/12): gira em volta do ombro, sempre pela frente do corpo (de perfil) ou pelo lado (de frente),
+ * como um braço de verdade. Antes ia em linha reta e, do alto para baixo, passava por dentro do ombro e do rosto.
+ */
+const swing = (a, b, A, B, O, k) => {
+  if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 7) return lerp(a, b, k);
+  const polar = (m, J) => { const x = m[0] - J.s[0], y = m[1] - J.s[1]; let g = Math.atan2(x * J.f[0] + y * J.f[1], -(x * J.u[0] + y * J.u[1])); if (g < -1.75) g += 2 * Math.PI; return [g, Math.hypot(x, y)]; };
+  const [ga, ra] = polar(a, A), [gb, rb] = polar(b, B), g = mixN(ga, gb, k), r = mixN(ra, rb, k), s = Math.sin(g) * r, c = -Math.cos(g) * r;
+  const turn = [O.s[0] + O.f[0] * s + O.u[0] * c, O.s[1] + O.f[1] * s + O.u[1] * c];
+  // gestos curtos continuam quase retos: é assim que se empurra e se puxa um peso
+  const x = Math.max(0, Math.min(1, (Math.abs(ga - gb) - 0.35) / 0.6)), out = lerp(arc(a, b, A.s, B.s, O.s, k), turn, x * x * (3 - 2 * x));
+  return [out[0], Math.min(out[1], Math.max(196, a[1], b[1]))];
+};
+/** O ombro e os eixos do tronco; de frente, cada braço tem o seu ombro e “para a frente” vira “para fora”. */
+const jointOf = (p, side, look) => {
+  const r = p.t * Math.PI / 180, u = [Math.sin(r), -Math.cos(r)], F = [-u[1], u[0]], tl = LEN.t * (look?.short ?? 1), S = [p.h[0] + u[0] * tl, p.h[1] + u[1] * tl];
+  return look?.view ? { s: [S[0] + F[0] * 15.5 * side - u[0] * 3, S[1] + F[1] * 15.5 * side - u[1] * 3], u, f: [F[0] * side, F[1] * side] } : { s: S, u, f: F };
+};
+const mix = (a, b, k, look) => {
   const kh = soft(k), kt = late(k, 0.04), kn = late(k, 0.12), km = late(k, 0.07);
   const o = { h: lerp(a.h, b.h, kh), t: mixN(a.t, b.t, kt), c: mixN(a.c, b.c, kn), n: mixN(a.n, b.n, kn) };
-  const S = shoulder(o), sa = shoulder(a), sb = shoulder(b), floor = (p) => p[1] > 186;
-  const limb = (x, y, d) => {
+  const floor = (p) => p[1] > 186;
+  const limb = (x, y, d, side) => {
     const m = late(k, 0.07 + d), g = floor(x.p) && floor(y.p);
-    return { m: floor(x.m) && floor(y.m) ? lerp(x.m, y.m, km) : arc(x.m, y.m, sa, sb, S, m), p: g ? lerp(x.p, y.p, kh) : arc(x.p, y.p, a.h, b.h, o.h, late(k, 0.03 + d)), f: mixN(x.f ?? 0, y.f ?? 0, late(k, 0.1)), k: mixN(x.k ?? 1, y.k ?? 1, kh), e: mixN(x.e ?? -1, y.e ?? -1, km), z: mixN(x.z ?? 1, y.z ?? 1, kh), q: mixN(x.q ?? 1, y.q ?? 1, kh), v: x.v };
+    return { m: floor(x.m) && floor(y.m) ? lerp(x.m, y.m, km) : swing(x.m, y.m, jointOf(a, side, look), jointOf(b, side, look), jointOf(o, side, look), m), p: g ? lerp(x.p, y.p, kh) : arc(x.p, y.p, a.h, b.h, o.h, late(k, 0.03 + d)), f: mixN(x.f ?? 0, y.f ?? 0, late(k, 0.1)), k: mixN(x.k ?? 1, y.k ?? 1, kh), e: mixN(x.e ?? -1, y.e ?? -1, km), z: mixN(x.z ?? 1, y.z ?? 1, kh), q: mixN(x.q ?? 1, y.q ?? 1, kh), w: mixN(x.w ?? 1, y.w ?? 1, km), v: x.v };
   };
-  return { ...o, R: limb(a.R, b.R, 0), L: limb(a.L ?? a.R, b.L ?? b.R, a.L || b.L ? 0.03 : 0) };
+  return { ...o, R: limb(a.R, b.R, 0, -1), L: limb(a.L ?? a.R, b.L ?? b.R, a.L || b.L ? 0.03 : 0, 1) };
 };
 const shoulder = (p) => [p.h[0] + Math.sin(p.t * Math.PI / 180) * LEN.t, p.h[1] - Math.cos(p.t * Math.PI / 180) * LEN.t];
 const headAt = (p) => [shoulder(p)[0] + Math.sin((p.t + p.n) * Math.PI / 180) * HD, shoulder(p)[1] - Math.cos((p.t + p.n) * Math.PI / 180) * HD];
@@ -222,13 +253,13 @@ function cyclePose(id, p) {
   return null;
 }
 const CYC_MS = (id) => GAIT[id]?.ms ?? (id === 'bicicleta' ? 1150 : 0);
-const copyPose = (p) => { const l = (x) => ({ m: [...x.m], p: [...x.p], f: x.f ?? 0, k: x.k ?? 1, e: x.e ?? -1, z: x.z ?? 1, q: x.q ?? 1, v: x.v }); return { h: [...p.h], t: p.t, c: p.c, n: p.n, R: l(p.R), L: l(p.L ?? p.R) }; };
+const copyPose = (p) => { const l = (x) => ({ m: [...x.m], p: [...x.p], f: x.f ?? 0, k: x.k ?? 1, e: x.e ?? -1, z: x.z ?? 1, q: x.q ?? 1, w: x.w ?? 1, v: x.v }); return { h: [...p.h], t: p.t, c: p.c, n: p.n, R: l(p.R), L: l(p.L ?? p.R) }; };
 /** O corpo tem peso: cada parte chega um pouco depois e assenta. Pés e mãos no chão não escorregam. */
 function follow(s, q, dt, bar) {
   const go = (o, v, k, x, w, z) => { let a = o[k], b = v[k] ?? 0; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { b += (w * w * (x - a) - 2 * z * w * b) * h; a += b * h; } o[k] = a; v[k] = b; };
   const p = s.p, v = s.v;
   go(p.h, v.h, 0, q.h[0], 15, 0.9); go(p.h, v.h, 1, q.h[1], 15, 0.9); go(p, v, 't', q.t, 12, 0.84); go(p, v, 'c', q.c, 10, 0.85); go(p, v, 'n', q.n, 8, 0.74);
-  for (const d of ['R', 'L']) { const a = p[d], b = v[d], c = q[d], near = (x, y, r) => Math.hypot(x[0] - y[0], x[1] - y[1]) < r; for (const i of [0, 1]) { if (c.m[1] > 186 && near(c.m, a.m, 3)) { a.m[i] = c.m[i]; b.m[i] = 0; } else go(a.m, b.m, i, c.m[i], bar ? 15 : d === 'R' ? 12 : 11, bar ? 0.95 : 0.74); if (c.p[1] > 176 && near(c.p, a.p, 3)) { a.p[i] = c.p[i]; b.p[i] = 0; } else go(a.p, b.p, i, c.p[i], 15, 0.88); } go(a, b, 'f', c.f, 14, 0.8); go(a, b, 'k', c.k, 16, 1); go(a, b, 'e', c.e, 16, 1); go(a, b, 'z', c.z, 16, 1); go(a, b, 'q', c.q, 16, 1); }
+  for (const d of ['R', 'L']) { const a = p[d], b = v[d], c = q[d], near = (x, y, r) => Math.hypot(x[0] - y[0], x[1] - y[1]) < r; for (const i of [0, 1]) { if (c.m[1] > 186 && near(c.m, a.m, 3)) { a.m[i] = c.m[i]; b.m[i] = 0; } else go(a.m, b.m, i, c.m[i], bar ? 15 : d === 'R' ? 12 : 11, bar ? 0.95 : 0.74); if (c.p[1] > 176 && near(c.p, a.p, 3)) { a.p[i] = c.p[i]; b.p[i] = 0; } else go(a.p, b.p, i, c.p[i], 15, 0.88); } go(a, b, 'f', c.f, 14, 0.8); go(a, b, 'k', c.k, 16, 1); go(a, b, 'e', c.e, 16, 1); go(a, b, 'z', c.z, 16, 1); go(a, b, 'q', c.q, 16, 1); go(a, b, 'w', c.w, 16, 1); }
 }
 const vel = () => ({ h: [0, 0], R: { m: [0, 0], p: [0, 0] }, L: { m: [0, 0], p: [0, 0] } });
 /** Um quadro da animação: anda o relógio `st.t` e devolve o desenho e a etapa. */
@@ -239,7 +270,7 @@ function animate(m, st, dt, still) {
   const parts = f.map((x, j) => (same[j] && !cyc ? x[1] * 0.45 : x[1] * (cyc ? 1 : 1.18)) + hold), total = parts.reduce((a, b) => a + b, 0);
   st.t += dt; let t = st.t % total, i = 0; while (t > parts[i]) t -= parts[i++];
   const sec = st.t / 1000, from = f[i ? i - 1 : f.length - 1][0], k = Math.min(1, t / (parts[i] - hold));
-  let q = cyc ? cyclePose(m.id, still ? 0.02 : st.t / cyc) : copyPose(mix(from, f[i][0], k));
+  let q = cyc ? cyclePose(m.id, still ? 0.02 : st.t / cyc) : copyPose(mix(from, f[i][0], k, m.look));
   if (!cyc) {
     const down = Math.max(0, Math.min(1, (186 - q.h[1]) / 40)), sway = (Math.sin(sec * 0.83) + Math.sin(sec * 1.9 + 1) * 0.4) * 0.5 * down, br = Math.sin(sec * 1.7);
     q.h[0] += sway; q.t += sway * 0.5 + br * 0.35; q.c += br * 0.55; q.n += br * 0.8 - sway * 0.6;
@@ -253,4 +284,4 @@ function animate(m, st, dt, still) {
   const glow = cyc ? 0.86 + 0.14 * Math.sin((st.t / cyc) * 12.566) : 0.72 + 0.28 * Math.sin(Math.min(1, t / parts[i]) * Math.PI);
   return { pose: q, i, k: t / parts[i], text: f[i][2], svg: draw(q, m.muscles, m.prop, { lag: [g.x, g.y], g: glow, cable: m.cable, blink, bare: m.group !== 'Academia', ...m.look }) };
 }
-export { animate, axis, DEFS, dot, draw, f1, headAt, ik, LEN, lerp, mix, nrm, part, shoulder, sm, soften, tail, trail }
+export { animate, armIk, axis, jointOf, legIk, DEFS, dot, draw, f1, headAt, ik, LEN, lerp, mix, nrm, part, shoulder, sm, soften, tail, trail }

@@ -1,3 +1,4 @@
+import { useMealAsk } from '@/domain/meal-ask'
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Check, MoonStar } from 'lucide-react'
@@ -209,7 +210,7 @@ function HabitAsk({ id, day, next }: { id: string; day: string; next: (a: boolea
 function MealAsk({ id, next }: { id: string; next: (a: boolean) => void }) {
   const food = useFood()
   const meal = food.meals.find((m) => m.id === id)
-  return <YesNo yes="Comi" no="Não comi" onNo={() => next(false)} onYes={() => (meal && food.setMealDone(meal, true), next(true))} />
+  return <YesNo yes="Comi" no="Não comi" onNo={() => next(false)} onYes={() => (meal && useMealAsk.getState().ask(meal.id, true), next(true))} />
 }
 function ReadAsk({ id, next }: { id: string; next: (a: boolean) => void }) {
   const book = (useCollection('books').data ?? EMPTY).find((b) => b.id === id)

@@ -12,6 +12,10 @@ export type Where<C extends CollectionName> = Partial<Record<keyof RecordOf<C> &
 export interface DataAdapter {
   readonly kind: 'supabase' | 'local-dev'
   list<C extends CollectionName>(collection: C, where?: Where<C>): Promise<RecordOf<C>[]>
+  /** Só as linhas mexidas desde a data, incluindo as que foram para a Lixeira. Sem isto, a lista inteira é lida sempre. */
+  changes?<C extends CollectionName>(collection: C, since: string): Promise<RecordOf<C>[]>
+  /** De quem são os dados (separa a cópia guardada no aparelho). */
+  owner?(): Promise<string | null>
   get<C extends CollectionName>(collection: C, id: string): Promise<RecordOf<C> | null>
   /** Cria o registro; se o id já existir, sobrescreve (torna o reenvio seguro, sem duplicar). */
   insert<C extends CollectionName>(collection: C, data: NewRecord<C>): Promise<RecordOf<C>>
@@ -32,5 +36,5 @@ export interface DataAdapter {
   /** Remove definitivamente itens que estão na Lixeira desde antes da data informada. */
   purgeDeletedBefore(collection: CollectionName, isoDate: string): Promise<void>
   /** Notifica mudanças vindas de outros dispositivos/abas. Retorna função para cancelar. */
-  subscribe(collection: CollectionName, onChange: () => void): () => void
+  subscribe(collection: CollectionName, onChange: (seen?: { id: string; updatedAt: string }) => void): () => void
 }

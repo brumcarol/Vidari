@@ -8,7 +8,7 @@ import { UpdatePrompt } from './shell/UpdatePrompt'
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true },
+    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true, networkMode: 'offlineFirst' },
     mutations: { retry: 0 },
   },
 })

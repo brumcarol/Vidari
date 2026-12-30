@@ -2,7 +2,7 @@
  * A mesma boneca vista de frente ou de costas (30/12), para o que só se entende assim: elevação lateral, sumô, curva lateral…
  * A pose é igual à de perfil. R é o lado esquerdo da tela e L o direito; joelho e cotovelo abrem para fora (k e e invertem).
  */
-import { axis, dot, f1, ik, LEN, lerp, nrm, part, sm, soften, tail } from './figure.js'
+import { armIk, axis, dot, f1, legIk, LEN, lerp, nrm, part, sm, soften, tail } from './figure.js'
 
 const HW = 8.6, SW = 15.5, HS = 0.118
 const blob = (at, k0, k1, w, off = 0) => [1, 0.92, 0.84, 0.75, 0.66, 0.56, 0.45, 0.33].map((z) => {
@@ -38,7 +38,7 @@ export function drawFront(p, M, prop, o = {}) {
   const nr = ((p.t + p.n) * Math.PI) / 180, hd = o.short ? 13 : 26, K = [S[0] + Math.sin(nr) * hd, S[1] - Math.cos(nr) * hd]
   const limb = (l, d) => {
     const z = l.z ?? 1, hip = [H[0] + F[0] * HW * d, H[1] + F[1] * HW * d], sh = [S[0] + F[0] * SW * d - u[0] * 3, S[1] + F[1] * SW * d - u[1] * 3]
-    const [kn, an] = ik(hip, l.p, LEN.q * z * (l.q ?? 1), LEN.s * z, (l.k ?? 1) * d), [el, ha] = ik(sh, l.m, LEN.u, LEN.a, (l.e ?? 1) * d)
+    const [kn, an] = legIk(hip, l.p, LEN.q * z * (l.q ?? 1), LEN.s * z, (l.k ?? 1) * d), [el, ha] = armIk(sh, l.m, (l.e ?? 1) * d, l.w)
     const at = axis(hip, kn, an, 0.24), W = (f, b) => (d > 0 ? [b, f] : [f, b])
     // o pé acompanha a canela e abre um pouco para fora
     const g = ((l.f ?? 0) * d * Math.PI) / 180, dn = o.top ? nrm(an[0] - kn[0], an[1] - kn[1]) : an[1] > 170 ? [0, 1] : nrm(an[0] - kn[0], an[1] - kn[1]), v = [dn[0] * Math.cos(g) + dn[1] * Math.sin(g), -dn[0] * Math.sin(g) + dn[1] * Math.cos(g)], n = [v[1], -v[0]]
@@ -72,5 +72,7 @@ export function drawFront(p, M, prop, o = {}) {
   // a perna que cruza por trás é desenhada primeiro
   const behind = !o.top && Math.abs(p.t) < 50 && (p.L ?? p.R).p[1] < p.R.p[1] - 3
   const glu = back && has('gluteo') ? `<g style="${gl}">${blob((k) => { const q = at(k); return [q[0] - q[2] * 8, q[1] - q[3] * 8, q[2], q[3]] }, -0.12, 0.24, 6)}${blob((k) => { const q = at(k); return [q[0] + q[2] * 8, q[1] + q[3] * 8, q[2], q[3]] }, -0.12, 0.24, 6)}</g>` : ''
+  // de quatro, vista de trás: as pernas ficam na frente de tudo
+  if (o.hind) return `${R.arm + L.arm}${hd2}${torso}${glu}${dot('lg', H, 8)}${R.leg + L.leg}`
   return `${back ? '' : hair}${behind ? L.leg + R.leg : R.leg + L.leg}${o.armsBack ? R.arm + L.arm : ''}${torso}${glu}${dot('lg', H, 6)}${o.short ? '' : hd2}${o.armsBack ? '' : R.arm + L.arm}${o.short ? hd2 : ''}`
 }
