@@ -1641,3 +1641,7 @@ Categoria Temperos na Biblioteca, “Também é” para o mesmo produto ficar em
 
 ## Consertos do diagnóstico ✔ (31/12, sem SQL)
 O app abre e atualiza mais rápido, funciona sem internet e não perde escrita feita em dois aparelhos; Diário e Diário terapêutico preenchem um ao outro nas perguntas iguais; contas avisam no dia e se atrasarem; próxima consulta e retorno nascem sozinhos; baixa no estoque em qualquer lugar; revisão dos estudos com data; 106 animações de exercícios corrigidas. Detalhes em D368.
+
+## 31/12 — Tudo que escrevi e vínculo com o Livro das Sombras (D369) ✔
+- Diário › Tudo que escrevi: diários, leitura, avaliações, sonhos, conexão, livros, tiragens, poemas, hobbies e estudos, por dia, em caderno ou calendário, com filtro de origem.
+- Momento de conexão ↔ página do Livro das Sombras ou do Grimório, quando ela quiser. Sem SQL.

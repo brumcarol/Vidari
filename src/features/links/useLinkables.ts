@@ -63,6 +63,7 @@ export function useLinkables() {
   const episodes = useCollection('health_episodes').data ?? EMPTY
   const spNodes = useCollection('spirit_nodes').data ?? EMPTY
   const spRecords = useCollection('spirit_records').data ?? EMPTY
+  const moments = useCollection('spiritual_connections').data ?? EMPTY
   const foods = useCollection('food_items').data ?? EMPTY
   const sagas = useCollection('sagas').data ?? EMPTY
   const people = useCollection('people').data ?? EMPTY
@@ -128,6 +129,7 @@ export function useLinkables() {
         .map((n) => ({ type: 'espirito' as const, id: n.id, title: n.title, sub: `${KIND_LABEL[n.kind]} · ${bookLabel(n.book)}`, color: n.color ?? SPIRIT_COLOR, image: n.image ?? null })),
       ...alive(spRecords).map((r) => ({ type: 'espirito_registro' as const, id: r.id, title: r.title || RECORD_LABEL[r.kind], sub: [RECORD_LABEL[r.kind], r.date ? r.date.split('-').reverse().join('/') : r.year].filter(Boolean).join(' · '), color: SPIRIT_COLOR, image: r.photos[0] ?? null })),
     ]
+    all.push(...alive(moments).map((c) => ({ type: 'conexao' as const, id: c.id, title: c.title || c.type, sub: `Conexão espiritual · ${c.date.split('-').reverse().join('/')}`, color: SPIRIT_COLOR })))
     const recipes = alive(foods).filter((f) => isRecipe(f) || f.kind === 'montagem')
     all.push(
       ...recipes.map((f) => ({ type: 'receita' as const, id: f.id, title: f.name, sub: 'Receita', color: '#a8553a', image: f.photo ?? null, meta: joinMeta(f.minutes ? `${f.minutes} min` : null) })),
@@ -141,7 +143,7 @@ export function useLinkables() {
     )
     const byKey = new Map(all.map((x) => [`${x.type}:${x.id}`, x]))
     return { all, find: (r: Ref) => byKey.get(`${r.type}:${r.id}`) ?? null }
-  }, [titles, books, tracks, albums, artists, authors, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas, people, trips, documents, marks])
+  }, [moments, titles, books, tracks, albums, artists, authors, playlists, places, pItems, hobbies, wishes, inspirations, genres, goals, projects, poems, fragments, wItems, wLooks, wOpts, refs, panels, palettes, combos, products, diary, expenses, hPros, hItems, fSessions, fExercises, sTopics, sGroups, habits, tasks, blocks, cares, events, situations, episodes, spNodes, spRecords, foods, sagas, people, trips, documents, marks])
 }
 
 export const typeLabel = (t: string) => LINK_TYPE_LABELS[t as LinkType] ?? 'Coisa'
@@ -184,6 +186,7 @@ const PAGE_OF: Partial<Record<LinkType, (id: string) => { to: string; params?: R
   compromisso: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'compromisso', id } }),
   espirito: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
   espirito_registro: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'espirito', id } }),
+  conexao: (id) => ({ to: '/pilares/espiritualidade/conexao-espiritual', search: { r: id } }),
   saga: (id) => ({ to: '/ver/$tipo/$id', params: { tipo: 'saga', id } }),
   situacao: (id) => ({ to: '/pilares/saude/ocorrencias', search: { id } }),
   pessoa: (id) => centralRoute(`pessoa:${id}`),

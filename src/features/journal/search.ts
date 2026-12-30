@@ -10,3 +10,10 @@ export function validateDaySearch(s: Record<string, unknown>): DaySearch {
   }
 }
 export const validateNotebookSearch = (s: Record<string, unknown>): { d?: string } => (isISODay(s.d) ? { d: s.d } : {})
+
+export type WritingsSearch = { d?: string; v?: 'mes'; de?: string }
+export const validateWritingsSearch = (s: Record<string, unknown>): WritingsSearch => ({
+  ...(isISODay(s.d) ? { d: s.d } : {}),
+  ...(s.v === 'mes' ? { v: 'mes' as const } : {}),
+  ...(typeof s.de === 'string' && /^[a-z]{1,20}$/.test(s.de) ? { de: s.de } : {}),
+})

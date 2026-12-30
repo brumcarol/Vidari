@@ -20,6 +20,7 @@ import { BookCover, bookVars, lookOf, type Look } from './BookCover'
 import { colorOf, iconOf, Inside, LeafCards, LeafList, SheetHead, TREE } from './BookSheet'
 import { Meanings } from './CardSheet'
 import { SheetProps } from './SheetProps'
+import { PageLinks } from './PageLinks'
 import { FieldsSetup, NodeDialog, NodeView, SheetText } from './NodeView'
 import { newReading, ReadingLeaves, ReadingSheet, readingsOf } from './ReadingSheet'
 import { CapLinksFor } from './CapLinksFor'
@@ -531,6 +532,7 @@ function Chapter({ n, data, actions, onOpen, onGone, readings }: { /** as tirage
           <Mirror n={n} data={data} onOpen={onOpen} />
           {n.meta.byProperty === true && <ByProperty n={n} kids={kids} props={data.of('propriedade')} data={data} onOpen={onOpen} onAdd={(p) => onOpen({ ...n, id: actions.addInside(n, n.book, 'pratica', `Nova prática de ${p.title}`, { propertyIds: [p.id] }), kind: 'pratica' })} />}
         </Inside>
+        {(n.book.endsWith('-sombras') || n.book.endsWith('-grimorio')) && <PageLinks me={{ type: 'espirito', id: n.id }} want="momento" />}
       </div>
       <NodeDialog key={String(editing)} n={editing ? n : null} data={data} actions={actions} onClose={() => setEditing(false)} />
     </article>

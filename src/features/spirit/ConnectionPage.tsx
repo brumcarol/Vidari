@@ -80,6 +80,8 @@ export function ConnectionPage() {
   const never = data.nodes.filter((n) => n.kind === 'pratica' && n.status !== 'arquivado' && (area === 'tudo' || areaOfBook(n.book) === area) && !data.records.some((r) => r.nodeId === n.id && r.done) && (!q.trim() || matchesQuery(n.title, q)))
   const celebrated = celebrationsOf(data.nodes, Number(year === 'tudo' ? today.slice(0, 4) : year)).map((c) => ({ ...c, rec: data.records.find((r) => r.kind === 'ano' && r.nodeId === c.node.id && String(r.year) === (year === 'tudo' ? today.slice(0, 4) : year)) }))
   const rec = search.r ? data.records.find((r) => r.id === search.r) : undefined
+  // um momento rápido aberto por um vínculo ou pelo “Tudo que escrevi”
+  const linked = search.r && !rec ? free.find((c) => c.id === search.r && !c.deletedAt) : undefined
 
   return (
     <>
@@ -197,7 +199,7 @@ export function ConnectionPage() {
         )}
       </div>
       <PickPractice open={pick} data={data} onClose={() => setPick(false)} onPick={(n) => (setPick(false), setDraft(practiceDraft(n, today, true)))} />
-      <SpiritualConnectionDialog open={moment || !!editing} edit={editing} onOpenChange={(o) => !o && (setMoment(false), setEditing(null))} />
+      <SpiritualConnectionDialog open={moment || !!editing || !!linked} edit={editing ?? linked ?? null} onOpenChange={(o) => !o && (setMoment(false), setEditing(null), linked && go({}))} />
       <RecordDialog rec={rec} draft={rec ? null : draft} data={data} actions={actions} onOpenNode={(n) => void navigate(nodeRoute(n) as never)} onClose={() => (setDraft(null), search.r && go({}))} />
     </>
   )

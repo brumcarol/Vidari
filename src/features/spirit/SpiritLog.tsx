@@ -23,6 +23,7 @@ import { useSpiritSearch, type SpiritData } from './data'
 import { DreamArt } from './DreamArt'
 import { drawingOf, dreamColor } from '@/domain/dreams'
 import { Scene } from './scenes'
+import { PageLinks } from './PageLinks'
 import { Heading } from './ui'
 
 const EMPTY: never[] = []
@@ -195,6 +196,7 @@ export function SpiritLog({ data }: { data: SpiritData }) {
                   </section>
                 ))}
                 {e.photos.length > 0 && <div className="slog-photos">{e.photos.map((p) => <Photo key={p.slice(-40)} src={p} alt="" />)}</div>}
+                {(e.free || e.rec?.kind === 'realizacao' || e.rec?.kind === 'ano') && <PageLinks me={{ type: e.free ? 'conexao' : 'espirito_registro', id: e.id }} want="folha" />}
               </article>
             ))}
           </div>

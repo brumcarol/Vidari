@@ -5,6 +5,7 @@ import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { BUILTIN_SPIRITUAL_TYPES, type SpiritualConnection } from '@/domain/entities'
 import { packMoment, unpackMoment, type MomentMore } from '@/domain/connection'
+import { DraftPages, PageLinks, useLinkTo } from '../spirit/PageLinks'
 import { MomentFields } from './MomentFields'
 import { formatTime, todayISO } from '@/lib/format'
 
@@ -42,6 +43,8 @@ export function MomentForm({ edit, onDone }: { edit: SpiritualConnection | null;
   const [duration, setDuration] = useState(edit?.durationMinutes ? String(edit.durationMinutes) : '')
   const [extra, setExtra] = useState(old.notes)
   const [more, setMore] = useState<MomentMore>({ antes: old.antes, depois: old.depois, usei: old.usei, intencao: old.intencao })
+  const [leaves, setLeaves] = useState<string[]>([])
+  const link = useLinkTo()
   const [error, setError] = useState<string | null>(null)
 
   const addType = () => {
@@ -68,7 +71,7 @@ export function MomentForm({ edit, onDone }: { edit: SpiritualConnection | null;
       extraNotes: packMoment(more, extra),
     }
     if (edit) update.mutate({ id: edit.id, patch: row })
-    else insert.mutate(row)
+    else link({ type: 'conexao', id: insert.mutate(row) }, leaves)
     toast({ message: edit ? 'Momento guardado.' : 'Conexão espiritual registrada.' })
     onDone(true)
   }
@@ -102,6 +105,10 @@ export function MomentForm({ edit, onDone }: { edit: SpiritualConnection | null;
       </div>
       <MomentFields value={more} onChange={setMore} />
       <TextArea label="Observações adicionais (opcional)" value={extra} maxLength={20000} onChange={(e) => setExtra(e.target.value)} rows={2} />
+      <div className="flex flex-col gap-1.5">
+        <span className="field-label">Páginas do Livro das Sombras</span>
+        {edit ? <PageLinks me={{ type: 'conexao', id: edit.id }} want="folha" /> : <DraftPages picked={leaves} onChange={setLeaves} />}
+      </div>
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}

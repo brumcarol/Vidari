@@ -6,7 +6,7 @@ import type { Ref } from '@/domain/links'
 import { localDayOf, todayISO } from '@/lib/format'
 
 /** O que não vira marco: as coisas de todo dia, o Diário terapêutico e a própria linha. */
-export const NOT_IN_LIFE = new Set(['diario', 'marco', 'documento', 'pessoa', 'gasto', 'tarefa', 'atividade', 'beleza', 'genero', 'habito'])
+export const NOT_IN_LIFE = new Set(['conexao', 'diario', 'marco', 'documento', 'pessoa', 'gasto', 'tarefa', 'atividade', 'beleza', 'genero', 'habito'])
 const DATE_KEYS = ['finishedOn', 'finishedAt', 'watchedOn', 'visitedOn', 'startsOn', 'date', 'startDate', 'at', 'day', 'completedAt']
 const COLLECTION: Record<string, string> = { titulo: 'titles', livro: 'books', lugar: 'places', compromisso: 'events', viagem: 'trips', poema: 'poems', meta: 'goals', projeto: 'projects', consulta: 'health_items', espirito_registro: 'spirit_records', album: 'music_albums' }
 

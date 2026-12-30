@@ -1,3 +1,4 @@
+import { PageLinks } from './PageLinks'
 import { symbolFor } from '@/domain/topic-symbols'
 import { IconPicker } from '../studies/StudyIcons'
 import { useMemo, useState, type CSSProperties } from 'react'
@@ -173,6 +174,7 @@ function SheetView({ n, data, actions, onOpen, onGone, recordId, onRecord }: Vie
             <RecordList recs={done} onOpen={(r) => onRecord(r.id)} />
           </section>
         )}
+        {n.kind !== 'livro' && (n.book.endsWith('-sombras') || n.book.endsWith('-grimorio')) && <PageLinks me={{ type: 'espirito', id: n.id }} want="momento" />}
         {studied ? <Study key={`s-${n.id}`} n={n} data={data} actions={actions} /> : n.resources.length > 0 && <Resources value={n.resources} onChange={(resources) => actions.patch(n, { resources })} />}
         <Appears n={n} data={data} onRecord={onRecord} />
         {!loose && !inDeck && <Asked n={n} data={data} onOpen={onOpen} />}
