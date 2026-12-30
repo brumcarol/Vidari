@@ -1622,3 +1622,9 @@ Categoria Temperos na Biblioteca, “Também é” para o mesmo produto ficar em
 - Feitos em casa: “Fiz” desconta os ingredientes e põe o que rendeu no estoque; depois entra em outra receita e no café.
 - Montar prato: nada obrigatório, partes vazias em botões pequenos, a receita do produto escolhida ali (Frango xadrez, com peito de frango), a cebola como legume e tempero no mesmo prato, sobremesa com as receitas de doce.
 - Conferência antes de publicar: pratos montados saíram da Biblioteca e têm filtro próprio em Receitas; sal, leite e afins mostram “Onde entra” (e não “como preparar”); “só tem ou acabou” entra 1 vez na lista de compras, sem conta de colheres; feito em casa não vai para o cardápio nem para “o que posso fazer”; a tela de baixa ficou alinhada; desenhos certos para açúcar, chantilly, gelo de café e café gelado.
+
+## 30/12/2026 — Exercícios de musculação que ela listou (D366)
+- 49 exercícios novos no catálogo, com animação, passo a passo, cuidado, séries e músculo; os que já existiam ficaram com o nome que ela usa (Afundo, Tríceps francês, Rosca direta, Superman…). Todos em Musculação.
+- A boneca agora também aparece de frente, de costas e de cima, para elevação lateral, sumô, curva lateral, toque de calcanhar e parecidos.
+- Pontapé de burro, boca de incêndio, glúteo em pé e ponte com perna elevada têm lado direito e esquerdo.
+- Filtro de músculos: Quadríceps, Posterior, Tríceps e Bíceps separados; o que trabalha mais aquele músculo vem primeiro.

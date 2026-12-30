@@ -3,6 +3,8 @@
  * roupa de academia e o músculo que trabalha em rosa. Uma pose guarda só o quadril, a inclinação do tronco, a curva da
  * coluna, a cabeça, as mãos e os pés; joelhos e cotovelos saem da conta. Os tipos ficam em figure.d.ts.
  */
+import { drawFront } from './front.js'
+
 const HD = 24;
 const LEN = { t: 56, u: 29, a: 27, q: 44, s: 42 };
 const ik = (a, b, l1, l2, s2) => {
@@ -80,17 +82,17 @@ const ARM_B = [4.4, 5.9, 5.3, 4.2, 3.6, 3.8, 3.4, 2.5, 2.1];
 // O rosto de perfil (desenhado 10 vezes maior) e o rabo de cavalo ondulado, que cai pelo peso.
 const DEFS = `<linearGradient id="bnS" gradientUnits="userSpaceOnUse" x1="110" y1="-60" x2="-40" y2="90"><stop offset="0" stop-color="#f8cfb3"/><stop offset=".55" stop-color="#efbd9e"/><stop offset="1" stop-color="#d9987c"/></linearGradient><linearGradient id="bnH" gradientUnits="userSpaceOnUse" x1="20" y1="-150" x2="-70" y2="90"><stop offset="0" stop-color="#8a5640"/><stop offset=".4" stop-color="#5f3829"/><stop offset="1" stop-color="#3b2019"/></linearGradient><radialGradient id="bnB"><stop offset="0" stop-color="#f0788a" stop-opacity=".5"/><stop offset="1" stop-color="#f0788a" stop-opacity="0"/></radialGradient><radialGradient id="bnI" cx=".5" cy=".65" r=".6"><stop offset="0" stop-color="#a8683f"/><stop offset=".7" stop-color="#5e3320"/><stop offset="1" stop-color="#3a1d14"/></radialGradient>`;
 const HS = 0.118;
-function tail(B, dir, lx, ly) {
+function tail(B, dir, lx, ly, fall) {
   // a linha do cabelo: sai da cabeça e vai virando para o chão
   const n = 11, st = 4.6, pts = [B];
   let a = Math.atan2(dir[1], dir[0]);
   for (let i = 1; i < n; i++) {
-    let d = Math.PI / 2 - a;
+    let d = (fall ? Math.atan2(fall[1], fall[0]) : Math.PI / 2) - a;
     d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
     a += d * Math.min(0.62, 0.2 + i * 0.09);
     const p = pts[i - 1], k = i / n;
     let x = p[0] + Math.cos(a) * st - lx * 0.34 * k, y = p[1] + Math.sin(a) * st - ly * 0.2 * k;
-    if (y > 199) { x += (Math.cos(a) >= 0 ? 1 : -1) * Math.min(st, y - 199); y = 199; }
+    if (y > 199 && !fall) { x += (Math.cos(a) >= 0 ? 1 : -1) * Math.min(st, y - 199); y = 199; }
     pts.push([x, y]);
   }
   const at = (k) => {
@@ -119,22 +121,24 @@ ${eye}
 <path d="M-98 -118C-120 -122 -136 -98 -128 -74C-122 -62 -104 -62 -98 -74C-90 -90 -88 -110 -98 -118Z" fill="#f08bb0"/><path d="M-104 -112C-116 -106 -122 -92 -118 -78" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".45"/></g>`;
 }
 function draw(p, M, prop, o = {}) {
+  if (o.view) return drawFront(p, M, prop, o);
   const has = (x) => M.includes(x), H = p.h, r = p.t * Math.PI / 180, u = [Math.sin(r), -Math.cos(r)], F = [-u[1], u[0]], gl = `opacity:${o.g ?? 1}`;
   const S = [H[0] + u[0] * LEN.t, H[1] + u[1] * LEN.t], C = [(H[0] + S[0]) / 2 - F[0] * p.c, (H[1] + S[1]) / 2 - F[1] * p.c];
   const nr = (p.t + p.n) * Math.PI / 180, K = [S[0] + Math.sin(nr) * HD + Math.cos(nr) * 2.4, S[1] - Math.cos(nr) * HD + Math.sin(nr) * 2.4];
   const limb = (l, far) => {
-    const z = l.z ?? 1, [kn, an] = ik(H, l.p, LEN.q * z, LEN.s * z, l.k ?? 1), [el, ha] = ik(S, l.m, LEN.u, LEN.a, l.e ?? -1), fr = (l.f ?? 0) * Math.PI / 180, c = Math.cos(fr), s2 = Math.sin(fr);
+    const z = l.z ?? 1, [kn, an] = ik(H, l.p, LEN.q * z * (l.q ?? 1), LEN.s * z, l.k ?? 1), [el, ha] = ik(S, l.m, LEN.u, LEN.a, l.e ?? -1), fr = (l.f ?? 0) * Math.PI / 180, c = Math.cos(fr), s2 = Math.sin(fr);
     const at2 = axis(H, kn, an), ft = (pts) => sm(pts.map(([x, y]) => [an[0] + x * c - y * s2, an[1] + x * s2 + y * c]));
     const pt = (x, y) => `${f1(an[0] + x * c - y * s2)} ${f1(an[1] + x * s2 + y * c)}`;
     const foot = o.bare ? `<path class="sk" d="${ft([[-3.4, -4], [-5.4, 2.8], [-3.6, 7], [5.6, 6.2], [13, 7.2], [16.2, 5.6], [9.8, 1.4], [3.4, -4.4]])}"/>` : `<path class="so" d="M${pt(-7, 3.6)}C${pt(-7.8, 6)} ${pt(-7.4, 8)} ${pt(-5.6, 8.1)}L${pt(12.4, 8.1)}C${pt(16.4, 8.1)} ${pt(19, 7.2)} ${pt(18.6, 4.8)}Z"/><path class="sn" d="M${pt(-4.4, -3.6)}C${pt(-6.4, -3.4)} ${pt(-7.6, 1.4)} ${pt(-7.2, 5.2)}L${pt(3, 6.2)}L${pt(12, 6.3)}C${pt(16, 6.4)} ${pt(18.8, 6.2)} ${pt(18.4, 4.2)}C${pt(17.8, 1.4)} ${pt(12.6, 0.8)} ${pt(9.4, -0.6)}C${pt(7, -1.8)} ${pt(5.2, -4)} ${pt(4, -4.4)}C${pt(1.6, -3)} ${pt(-2, -2.6)} ${pt(-4.4, -3.6)}Z"/><path class="ss2" d="M${pt(-7.2, 5.2)}C${pt(-7.4, 2.4)} ${pt(-6.8, 0)} ${pt(-6, -1.8)}C${pt(-4, 1)} ${pt(-3.4, 3.4)} ${pt(-3.4, 5.6)}Z"/><path class="sw" d="M${pt(-2.6, 4.4)}C${pt(1, 4.6)} ${pt(4.4, 3)} ${pt(6.2, 0.2)}"/><path class="sl" d="M${pt(5.2, -2.6)}L${pt(7.8, -3)}M${pt(7.4, -1)}L${pt(9.8, -1.6)}M${pt(9.8, 0.2)}L${pt(11.8, -0.6)}"/>`;
     const leg = foot + `<path class="sk" d="${part(at2, [1.74, 1.84, 1.93, 2.04], [3.7, 3.2, 3.2, 3.5], [3.8, 3.2, 3.1, 3.7])}"/>${soften("ss", at2, [1.74, 1.84, 1.93, 2.0], [3.8, 3.2, 3.1, 3.4], -1, -0.2, 0.7, 5)}<path class="lg" d="${part(at2, LEG_K.slice(0, 10), LEG_F, LEG_B)}"/>${soften("sh", at2, LEG_K.slice(0, 10), LEG_B.slice(0, 10), -1, 0, 0.85, 7)}${soften("hi", at2, LEG_K.slice(1, 9), LEG_F.slice(1, 9).map((x, i) => x * 0.8 * [0.15, 0.7, 1, 1, 1, 0.95, 0.7, 0.15][i]), 1, -0.3, 0.75, 6)}` + (far ? "" : `<g style="${gl}">${has("quad") ? glow(at2, 0.1, 0.92, 1, 9.8) : ""}${has("post") ? glow(at2, 0.14, 0.92, -1, 9) : ""}${has("pant") ? glow(at2, 1.08, 1.7, -1, 7.6) : ""}</g>`);
     const ax = axis(S, el, ha, 0.2), h = nrm(ha[0] - el[0], ha[1] - el[1]), n = [h[1], -h[0]], hp = (x, y) => [ha[0] + h[0] * x + n[0] * y, ha[1] + h[1] * x + n[1] * y];
-    const grip = prop || o.cable, down = !grip && ha[1] > 188 && h[1] > 0.35, sd = Math.sign(F[0]) || 1;
+    const has1 = l.v ? undefined : prop, grip = has1 || (o.cable && !l.v), down = !grip && ha[1] > 188 && h[1] > 0.35, sd = Math.sign(F[0]) || 1;
     const fl = (x, y) => [ha[0] + x * sd, ha[1] + y], hq = down ? fl : (x, y) => hp(x, y * (l.e ?? -1) * -1), qs = (a) => sm(a.map(([x, y]) => hq(x, y))), q1 = ([x, y]) => { const w = hq(x, y); return `${f1(w[0])} ${f1(w[1])}`; };
     const hand = grip ? `<path class="sk" d="${sm([hp(-2.4, 2.2), hp(1, 4), hp(5, 4.2), hp(7, 1.6), hp(6.4, -2.6), hp(2, -3.6), hp(-2.4, -2.2)])}"/><path class="fg" d="M${hp(6.6, 1.8).map(f1).join(" ")}L${hp(3, 1.9).map(f1).join(" ")}M${hp(6.6, 0).map(f1).join(" ")}L${hp(3, 0).map(f1).join(" ")}"/>` : down ? `<path class="sk" d="${qs([[-3, -1.6], [-3.4, 2], [-2, 4.2], [4, 4.4], [9.6, 4.6], [11, 3.6], [6.8, 1.6], [2.8, -1.6]])}"/><path class="fg" d="M${q1([4.8, 3])}L${q1([9.6, 3.7])}"/>` : `<path class="sk" d="${qs([[-2.4, 2], [1, 2.9], [4.4, 2.8], [8, 2.1], [11.4, 1.5], [12.2, 0.3], [10.6, -0.9], [6.8, -2], [2.6, -2.7], [-2.4, -2]])}"/><path class="sk" d="${qs([[0, 1.6], [2.4, 3.6], [5.2, 5], [6.6, 4.5], [5.6, 3], [3.4, 1.2]])}"/><path class="fg" d="M${q1([6.2, 0.7])}L${q1([11, 0.5])}M${q1([6, -0.7])}L${q1([10, -0.5])}"/>`;
     const wt = hp(3, 0.4);
     const weight = prop === "barra" && !far ? `<circle class="hw" cx="${f1(wt[0])}" cy="${f1(wt[1])}" r="14"/><circle class="hw2" cx="${f1(wt[0])}" cy="${f1(wt[1])}" r="9.4"/><circle class="hc" cx="${f1(wt[0])}" cy="${f1(wt[1])}" r="3.6"/>` : "";
-    const db = prop === "halter" ? `<path class="hl" d="M${f1(wt[0] - 9)} ${f1(wt[1] + 1)}h18"/><path class="hp" d="M${f1(wt[0] - 10)} ${f1(wt[1] - 5)}v12M${f1(wt[0] + 10)} ${f1(wt[1] - 5)}v12"/><path class="hp hp2" d="M${f1(wt[0] - 14.5)} ${f1(wt[1] - 2)}v6M${f1(wt[0] + 14.5)} ${f1(wt[1] - 2)}v6"/>` : "";
+    const hx = has1 === "martelo" ? [-h[1], h[0]] : [1, 0], hy = [-hx[1], hx[0]], D = (x, y) => `${f1(wt[0] + hx[0] * x + hy[0] * y)} ${f1(wt[1] + hx[1] * x + hy[1] * y)}`;
+    const db = has1 === "martelo" ? `<path class="hl" d="M${D(-9, 0)}L${D(9, 0)}"/><path class="hp" d="M${D(-10, -6)}L${D(-10, 6)}M${D(10, -6)}L${D(10, 6)}"/><path class="hp hp2" d="M${D(-14.5, -3)}L${D(-14.5, 3)}M${D(14.5, -3)}L${D(14.5, 3)}"/>` : has1 === "halter" ? `<path class="hl" d="M${f1(wt[0] - 9)} ${f1(wt[1] + 1)}h18"/><path class="hp" d="M${f1(wt[0] - 10)} ${f1(wt[1] - 5)}v12M${f1(wt[0] + 10)} ${f1(wt[1] - 5)}v12"/><path class="hp hp2" d="M${f1(wt[0] - 14.5)} ${f1(wt[1] - 2)}v6M${f1(wt[0] + 14.5)} ${f1(wt[1] - 2)}v6"/>` : "";
     const arm = (o.cable && !far ? `<path class="cb" d="M${o.cable.join(" ")}L${f1(wt[0])} ${f1(wt[1])}"/>` : "") + (grip ? "" : hand) + `<path class="sk" d="${part(ax, ARM_K, ARM_F, ARM_B)}"/>${soften("ss", ax, ARM_K, ARM_B, -1, -0.1, 0.8, 7)}${soften("hs2", ax, ARM_K.slice(1, 8), ARM_F.slice(1, 8).map((x, i) => x * 0.75 * [0.15, 0.75, 1, 1, 0.9, 0.7, 0.15][i]), 1, -0.5, 0.7, 8)}` + (far ? "" : `<g style="${gl}">${has("biceps") ? glow(ax, 0.12, 0.94, 1, 5.2, 1) : ""}${has("triceps") ? glow(ax, 0.1, 0.94, -1, 5, 1) : ""}${has("ombro") ? glow(ax, -0.14, 0.42, 1, 5.8, 3.4) : ""}</g>`) + weight + db + (prop !== "barra" && grip ? hand : "");
     return { leg, arm };
   };
@@ -173,7 +177,7 @@ const mix = (a, b, k) => {
   const S = shoulder(o), sa = shoulder(a), sb = shoulder(b), floor = (p) => p[1] > 186;
   const limb = (x, y, d) => {
     const m = late(k, 0.07 + d), g = floor(x.p) && floor(y.p);
-    return { m: floor(x.m) && floor(y.m) ? lerp(x.m, y.m, km) : arc(x.m, y.m, sa, sb, S, m), p: g ? lerp(x.p, y.p, kh) : arc(x.p, y.p, a.h, b.h, o.h, late(k, 0.03 + d)), f: mixN(x.f ?? 0, y.f ?? 0, late(k, 0.1)), k: mixN(x.k ?? 1, y.k ?? 1, kh), e: mixN(x.e ?? -1, y.e ?? -1, km), z: mixN(x.z ?? 1, y.z ?? 1, kh) };
+    return { m: floor(x.m) && floor(y.m) ? lerp(x.m, y.m, km) : arc(x.m, y.m, sa, sb, S, m), p: g ? lerp(x.p, y.p, kh) : arc(x.p, y.p, a.h, b.h, o.h, late(k, 0.03 + d)), f: mixN(x.f ?? 0, y.f ?? 0, late(k, 0.1)), k: mixN(x.k ?? 1, y.k ?? 1, kh), e: mixN(x.e ?? -1, y.e ?? -1, km), z: mixN(x.z ?? 1, y.z ?? 1, kh), q: mixN(x.q ?? 1, y.q ?? 1, kh), v: x.v };
   };
   return { ...o, R: limb(a.R, b.R, 0), L: limb(a.L ?? a.R, b.L ?? b.R, a.L || b.L ? 0.03 : 0) };
 };
@@ -218,18 +222,18 @@ function cyclePose(id, p) {
   return null;
 }
 const CYC_MS = (id) => GAIT[id]?.ms ?? (id === 'bicicleta' ? 1150 : 0);
-const copyPose = (p) => { const l = (x) => ({ m: [...x.m], p: [...x.p], f: x.f ?? 0, k: x.k ?? 1, e: x.e ?? -1, z: x.z ?? 1 }); return { h: [...p.h], t: p.t, c: p.c, n: p.n, R: l(p.R), L: l(p.L ?? p.R) }; };
+const copyPose = (p) => { const l = (x) => ({ m: [...x.m], p: [...x.p], f: x.f ?? 0, k: x.k ?? 1, e: x.e ?? -1, z: x.z ?? 1, q: x.q ?? 1, v: x.v }); return { h: [...p.h], t: p.t, c: p.c, n: p.n, R: l(p.R), L: l(p.L ?? p.R) }; };
 /** O corpo tem peso: cada parte chega um pouco depois e assenta. Pés e mãos no chão não escorregam. */
 function follow(s, q, dt, bar) {
   const go = (o, v, k, x, w, z) => { let a = o[k], b = v[k] ?? 0; const n = Math.max(1, Math.ceil(dt / 0.012)), h = dt / n; for (let i = 0; i < n; i++) { b += (w * w * (x - a) - 2 * z * w * b) * h; a += b * h; } o[k] = a; v[k] = b; };
   const p = s.p, v = s.v;
   go(p.h, v.h, 0, q.h[0], 15, 0.9); go(p.h, v.h, 1, q.h[1], 15, 0.9); go(p, v, 't', q.t, 12, 0.84); go(p, v, 'c', q.c, 10, 0.85); go(p, v, 'n', q.n, 8, 0.74);
-  for (const d of ['R', 'L']) { const a = p[d], b = v[d], c = q[d], near = (x, y, r) => Math.hypot(x[0] - y[0], x[1] - y[1]) < r; for (const i of [0, 1]) { if (c.m[1] > 186 && near(c.m, a.m, 3)) { a.m[i] = c.m[i]; b.m[i] = 0; } else go(a.m, b.m, i, c.m[i], bar ? 15 : d === 'R' ? 12 : 11, bar ? 0.95 : 0.74); if (c.p[1] > 176 && near(c.p, a.p, 3)) { a.p[i] = c.p[i]; b.p[i] = 0; } else go(a.p, b.p, i, c.p[i], 15, 0.88); } go(a, b, 'f', c.f, 14, 0.8); go(a, b, 'k', c.k, 16, 1); go(a, b, 'e', c.e, 16, 1); go(a, b, 'z', c.z, 16, 1); }
+  for (const d of ['R', 'L']) { const a = p[d], b = v[d], c = q[d], near = (x, y, r) => Math.hypot(x[0] - y[0], x[1] - y[1]) < r; for (const i of [0, 1]) { if (c.m[1] > 186 && near(c.m, a.m, 3)) { a.m[i] = c.m[i]; b.m[i] = 0; } else go(a.m, b.m, i, c.m[i], bar ? 15 : d === 'R' ? 12 : 11, bar ? 0.95 : 0.74); if (c.p[1] > 176 && near(c.p, a.p, 3)) { a.p[i] = c.p[i]; b.p[i] = 0; } else go(a.p, b.p, i, c.p[i], 15, 0.88); } go(a, b, 'f', c.f, 14, 0.8); go(a, b, 'k', c.k, 16, 1); go(a, b, 'e', c.e, 16, 1); go(a, b, 'z', c.z, 16, 1); go(a, b, 'q', c.q, 16, 1); }
 }
 const vel = () => ({ h: [0, 0], R: { m: [0, 0], p: [0, 0] }, L: { m: [0, 0], p: [0, 0] } });
 /** Um quadro da animação: anda o relógio `st.t` e devolve o desenho e a etapa. */
 function animate(m, st, dt, still) {
-  const f = m.frames, cyc = CYC_MS(m.id), hold = m.seq ? 750 : 300;
+  const f = m.frames, cyc = CYC_MS(m.id), hold = m.flow ? 0 : m.seq ? 750 : 300;
   // desce controlando e sobe um pouco mais rápido
   const same = f.map((x, j) => JSON.stringify(x[0]) === JSON.stringify(f[j ? j - 1 : f.length - 1][0]));
   const parts = f.map((x, j) => (same[j] && !cyc ? x[1] * 0.45 : x[1] * (cyc ? 1 : 1.18)) + hold), total = parts.reduce((a, b) => a + b, 0);
@@ -247,6 +251,6 @@ function animate(m, st, dt, still) {
   const w = sec % 3.7, blink = still ? 0 : w < 0.16 ? Math.sin((w / 0.16) * Math.PI) : 0;
   // o músculo acende mais na hora da força
   const glow = cyc ? 0.86 + 0.14 * Math.sin((st.t / cyc) * 12.566) : 0.72 + 0.28 * Math.sin(Math.min(1, t / parts[i]) * Math.PI);
-  return { pose: q, i, k: t / parts[i], text: f[i][2], svg: draw(q, m.muscles, m.prop, { lag: [g.x, g.y], g: glow, cable: m.cable, blink, bare: m.group !== 'Academia' }) };
+  return { pose: q, i, k: t / parts[i], text: f[i][2], svg: draw(q, m.muscles, m.prop, { lag: [g.x, g.y], g: glow, cable: m.cable, blink, bare: m.group !== 'Academia', ...m.look }) };
 }
-export { animate, DEFS, draw, headAt, mix, shoulder, trail }
+export { animate, axis, DEFS, dot, draw, f1, headAt, ik, LEN, lerp, mix, nrm, part, shoulder, sm, soften, tail, trail }

@@ -21,6 +21,8 @@ describe('catálogo de exercícios num lugar só', () => {
   it('cada músculo do filtro acha exercícios de musculação', () => {
     const rows = catalogRows([]).filter((r) => r.kind === 'Musculação')
     for (const m of MAIN_MUSCLES) expect(rows.some((r) => worksMuscle(r, m)), m).toBe(true)
+    // ombro e tríceps separados
+    expect(rows.filter((r) => worksMuscle(r, 'Bíceps')).map((r) => r.name)).not.toContain('Tríceps testa')
   })
 })
 

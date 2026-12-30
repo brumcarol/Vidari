@@ -8,6 +8,8 @@ const TONES = ['#c99316', '#3f6799', '#2f7a55', '#6b4c9a', '#1f6d73', '#a8335f']
 export const moveColor = (m: Movement) => TONES[MOVEMENTS.indexOf(m) % TONES.length]!
 const VIEW = '18 -22 264 234'
 const bare = (m: Movement) => m.group !== 'Academia'
+/** Lado esquerdo e direito são o mesmo desenho, espelhado. */
+const side = (m: Movement) => (m.flip ? 'translate(300 0) scale(-1 1)' : undefined)
 const Defs = () => <defs dangerouslySetInnerHTML={{ __html: `${DEFS}<radialGradient id="bnF"><stop offset="0" stop-color="#231a30" stop-opacity=".26"/><stop offset=".6" stop-color="#231a30" stop-opacity=".12"/><stop offset="1" stop-color="#231a30" stop-opacity="0"/></radialGradient>` }} />
 const Mat = ({ c }: { c: string }) => <path d="M34 201H266L276 208H24Z" fill={c} opacity=".45" />
 
@@ -29,7 +31,7 @@ export function MoveStill({ m, className }: { m: Movement; className?: string })
         <Defs />
         {m.mat && <Mat c={c} />}
         {/* desenho feito aqui, só com números da biblioteca de movimentos */}
-        <g dangerouslySetInnerHTML={{ __html: (m.eq ?? '') + draw((m.frames[1] ?? m.frames[0]!)[0], m.muscles, m.prop, { cable: m.cable, bare: bare(m) }) }} />
+        <g transform={side(m)} dangerouslySetInnerHTML={{ __html: (m.eq ?? '') + draw((m.frames[1] ?? m.frames[0]!)[0], m.muscles, m.prop, { cable: m.cable, bare: bare(m), ...m.look }) }} />
       </svg>
     </span>
   )
@@ -92,8 +94,9 @@ export function MoveStage({ m, className, caption = true, bare }: { m: Movement;
         <svg viewBox={VIEW} className="mv-fig" role="img" aria-label={`Animação: ${m.name}`}>
           <Defs />
           {m.mat && <Mat c={c} />}
+          <g transform={side(m)}>
           {m.eq && <g dangerouslySetInnerHTML={{ __html: m.eq }} />}
-          <ellipse ref={shadow} cy="203" ry="5.5" fill="url(#bnF)" />
+          {!m.look?.top && <ellipse ref={shadow} cy="203" ry="5.5" fill="url(#bnF)" />}
           {arrow && (
             <g className="tr" fill="none">
               <path d={arrow.path} strokeDasharray="2 6" />
@@ -101,6 +104,7 @@ export function MoveStage({ m, className, caption = true, bare }: { m: Movement;
             </g>
           )}
           <g ref={body} />
+          </g>
         </svg>
         {!bare && <><span className="mv-bars" aria-hidden>
           {m.frames.map((_, i) => (

@@ -1,4 +1,6 @@
-import type { Limb, Muscle, Pose, Prop, Pt, TrailKey } from './figure'
+import type { Look, Muscle, Pose, Prop, Pt, TrailKey } from './figure'
+import { P, s, bench, mont, alto, dobra, prancha, mesa, costasChao, cao, cobra, ajoelhada, cintura } from './pose'
+import { STRENGTH } from './strength'
 
 /** Uma etapa: a pose, quanto demora para chegar nela (ms) e o que fazer, por escrito. */
 export type Frame = [Pose, number, string]
@@ -27,25 +29,16 @@ export interface Movement {
   mat?: boolean
   /** sequência (yoga): para um pouco em cada etapa */
   seq?: boolean
+  /** ritmo contínuo, sem parar em cada etapa */
+  flow?: boolean
+  /** de frente, de costas ou de cima; sem isto, de perfil */
+  look?: Look
+  /** o mesmo desenho virado para o outro lado */
+  flip?: boolean
   arrow?: [TrailKey, number, number]
 }
 
-const P = (h: Pt, t: number, c: number, n: number, R: Limb, L?: Limb): Pose => ({ h, t, c, n, R, L })
-const s = (m: Pt, p: Pt, o: Omit<Limb, 'm' | 'p'> = {}): Limb => ({ m, p, ...o })
-
-const bench = (x: number, y: number, w: number) => `<rect class="eq" x="${x}" y="${y}" width="${w}" height="8" rx="4"/><path class="eql" d="M${x + 12} ${y + 8}V201M${x + w - 12} ${y + 8}V201"/>`
-const mont = P([150, 109], 0, -2, 0, s([152, 109], [150, 194]))
-const alto = P([150, 109], -3, -3, -4, s([160, -8], [150, 194]))
-const dobra = P([143, 111], 152, 8, 6, s([170, 192], [150, 194]))
-const prancha = P([152, 160], 72, -1, 2, s([213, 196], [70, 184], { f: 75 }))
-const mesa = P([118, 152], 84, 0, -10, s([176, 196], [78, 193], { f: 170 }))
-const costasChao = P([160, 187], -90, 0, 0, s([150, 193], [218, 194], { e: 1 }))
-const cao = P([152, 116], 126, -3, -2, s([231, 193], [92, 178], { f: 62 }))
-const cobra = P([146, 186], 52, -9, -34, s([196, 195], [62, 193], { f: 170 }))
-const ajoelhada = P([86, 169], 4, -1, 0, s([116, 160], [82, 193], { f: 170 }))
-const cintura = (x: number, y: number): Pt => [x - 1, y - 10]
-
-export const MOVEMENTS: Movement[] = [
+const BASE: Movement[] = [
   /* ---------- Academia: pernas e glúteos ---------- */
   {
     id: 'agachamento', name: 'Agachamento', group: 'Academia', modality: 'Musculação', region: 'Quadríceps', works: 'Coxas (frente) e glúteos', muscles: ['quad', 'gluteo'], arrow: ['h', -26, 0],
@@ -53,17 +46,17 @@ export const MOVEMENTS: Movement[] = [
     frames: [[P([150, 109], 2, -2, 0, s([178, 62], [150, 194])), 1000, 'Em pé, pés na largura dos ombros.'], [P([116, 152], 40, -3, -22, s([206, 104], [150, 194])), 1300, 'Desça como quem senta numa cadeira, com o peito aberto.'], [P([116, 152], 40, -3, -22, s([206, 104], [150, 194])), 500, 'Joelhos na direção dos pés, calcanhares no chão.'], [P([150, 109], 2, -2, 0, s([178, 62], [150, 194])), 1000, 'Empurre o chão e suba, soltando o ar.']],
   },
   {
-    id: 'avanco', name: 'Avanço', group: 'Academia', modality: 'Musculação', region: 'Quadríceps', works: 'Coxas e glúteos', muscles: ['quad', 'gluteo'], arrow: ['h', -34, 0],
-    words: ['avanco', 'afundo', 'passada', 'lunge', 'agachamento bulgaro', 'bulgaro', 'recuo', 'step up', 'subida no banco'], rx: { sets: 3, reps: '10 de cada lado' }, care: 'O joelho da frente fica em cima do pé, sem passar muito da ponta.',
+    id: 'avanco', name: 'Afundo', group: 'Academia', modality: 'Musculação', region: 'Quadríceps', works: 'Coxas e glúteos', muscles: ['quad', 'gluteo'], arrow: ['h', -34, 0],
+    words: ['avanco', 'afundo', 'passada', 'lunge', 'recuo'], rx: { sets: 3, reps: '10 de cada lado' }, care: 'O joelho da frente fica em cima do pé, sem passar muito da ponta.',
     frames: [[P([138, 118], 0, -2, 0, s(cintura(138, 118), [176, 194]), s(cintura(138, 118), [96, 184], { f: 45 })), 900, 'Um pé à frente e o outro atrás, mãos na cintura.'], [P([136, 150], 2, -2, 0, s(cintura(136, 150), [176, 194]), s(cintura(136, 150), [88, 182], { f: 60 })), 1300, 'Desça reto, até o joelho de trás quase tocar o chão.'], [P([138, 118], 0, -2, 0, s(cintura(138, 118), [176, 194]), s(cintura(138, 118), [96, 184], { f: 45 })), 1000, 'Empurre com o pé da frente e suba. Depois troque a perna.']],
   },
   {
     id: 'terra', name: 'Levantamento terra', group: 'Academia', modality: 'Musculação', region: 'Posteriores de coxa', works: 'Coxas (atrás), glúteos e lombar', muscles: ['post', 'gluteo', 'lombar'], prop: 'barra', arrow: ['m', 24, 0],
-    words: ['levantamento terra', 'terra', 'stiff', 'deadlift', 'bom dia', 'good morning', 'posterior'], rx: { sets: 3, reps: '10' }, care: 'Coluna reta o tempo todo; quem dobra é o quadril. Comece com pouco peso.',
+    words: ['levantamento terra', 'terra', 'deadlift', 'bom dia', 'good morning', 'posterior'], rx: { sets: 3, reps: '10' }, care: 'Coluna reta o tempo todo; quem dobra é o quadril. Comece com pouco peso.',
     frames: [[P([150, 110], 3, -2, 0, s([164, 108], [150, 194])), 1000, 'Em pé, a barra encostada nas coxas.'], [P([126, 118], 68, -3, -26, s([172, 150], [148, 194])), 1500, 'Leve o quadril para trás e desça a barra rente às pernas.'], [P([126, 118], 68, -3, -26, s([172, 150], [148, 194])), 300, 'Sinta alongar atrás da coxa, com as costas retas.'], [P([150, 110], 3, -2, 0, s([164, 108], [150, 194])), 1100, 'Empurre o quadril para a frente e suba.']],
   },
   {
-    id: 'panturrilha', name: 'Elevação de panturrilha', group: 'Academia', modality: 'Musculação', region: 'Panturrilhas', works: 'Panturrilhas', muscles: ['pant'], arrow: ['p', -34, -6],
+    id: 'panturrilha', name: 'Levantamento de panturrilha', group: 'Academia', modality: 'Musculação', region: 'Panturrilhas', works: 'Panturrilhas', muscles: ['pant'], arrow: ['p', -34, -6],
     words: ['panturrilha', 'gemeos', 'calf', 'ponta dos pes'], rx: { sets: 3, reps: '15' }, care: 'Suba e desça devagar. Apoie a mão na parede se precisar de equilíbrio.',
     frames: [[P([150, 109], 0, -2, 0, s(cintura(150, 109), [150, 194])), 1000, 'Em pé, pés paralelos, mãos na cintura.'], [P([155, 97], 0, -2, 0, s(cintura(155, 97), [155, 182], { f: 42 })), 900, 'Suba na ponta dos pés, o mais alto que der.'], [P([155, 97], 0, -2, 0, s(cintura(155, 97), [155, 182], { f: 42 })), 500, 'Aperte a panturrilha por um instante.'], [P([150, 109], 0, -2, 0, s(cintura(150, 109), [150, 194])), 1400, 'Desça devagar até o calcanhar encostar.']],
   },
@@ -85,36 +78,36 @@ export const MOVEMENTS: Movement[] = [
   {
     id: 'coice', name: 'Coice de glúteo', group: 'Academia', modality: 'Musculação', region: 'Glúteos', works: 'Glúteos', muscles: ['gluteo'], mat: true, arrow: ['p', -14, 0],
     words: ['coice', 'quatro apoios', '4 apoios', 'kickback', 'gluteo no cabo', 'extensao de quadril', 'gluteo'], rx: { sets: 3, reps: '12 de cada lado' }, care: 'A barriga fica firme para a lombar não afundar.',
-    frames: [[mesa, 900, 'De quatro, mãos embaixo dos ombros, joelhos embaixo do quadril.'], [{ ...mesa, R: s([176, 196], [74, 106], { f: 185 }), L: mesa.R }, 1100, 'Leve um pé para o teto, com o joelho dobrado.'], [{ ...mesa, R: s([176, 196], [74, 106], { f: 185 }), L: mesa.R }, 400, 'Aperte o glúteo, sem afundar a lombar.'], [{ ...mesa, L: mesa.R }, 1200, 'Volte devagar. Depois troque a perna.']],
+    frames: [[{ ...mesa, L: mesa.R }, 900, 'De quatro, mãos embaixo dos ombros, joelhos embaixo do quadril.'], [{ ...mesa, R: s([176, 196], [38, 128], { f: 120 }), L: mesa.R }, 1100, 'Empurre um pé para trás, até esticar a perna.'], [{ ...mesa, R: s([176, 196], [38, 128], { f: 120 }), L: mesa.R }, 400, 'Aperte o glúteo, sem afundar a lombar.'], [{ ...mesa, L: mesa.R }, 1200, 'Volte devagar. Depois troque a perna.']],
   },
   /* ---------- Academia: peito, costas, ombros e braços ---------- */
   {
-    id: 'flexao', name: 'Flexão de braço', group: 'Academia', modality: 'Musculação', region: 'Peito', works: 'Peito e parte de trás do braço', muscles: ['peito', 'triceps'], mat: true, arrow: ['s', -14, -30],
+    id: 'flexao', name: 'Flexão de braço', group: 'Academia', modality: 'Musculação', region: 'Peito', works: 'Peito e tríceps', muscles: ['peito', 'triceps'], mat: true, arrow: ['s', -14, -30],
     words: ['flexao de braco', 'flexoes de braco', 'flexao', 'flexoes', 'push up', 'pushup', 'apoio de frente'], rx: { sets: 3, reps: '8-10' }, care: 'O corpo desce inteiro, em linha reta. Com os joelhos no chão fica mais leve.',
     frames: [[prancha, 1000, 'Mãos embaixo dos ombros, corpo em linha reta.'], [P([155.8, 180], 85, -1, -2, s([213, 196], [70, 184], { f: 75 })), 1300, 'Desça o peito dobrando os cotovelos para trás.'], [prancha, 1000, 'Empurre o chão e volte, sem deixar o quadril cair.']],
   },
   {
-    id: 'supino', name: 'Supino', group: 'Academia', modality: 'Musculação', region: 'Peito', works: 'Peito, ombros e parte de trás do braço', muscles: ['peito', 'triceps', 'ombro'], prop: 'barra', eq: bench(70, 160, 110), arrow: ['m', 26, 0],
+    id: 'supino', name: 'Supino', group: 'Academia', modality: 'Musculação', region: 'Peito', works: 'Peito, ombros e tríceps', muscles: ['peito', 'triceps', 'ombro'], prop: 'barra', eq: bench(70, 160, 110), arrow: ['m', 26, 0],
     words: ['supino', 'bench press', 'crucifixo', 'peck deck', 'voador', 'crossover', 'peitoral'], rx: { sets: 3, reps: '10' }, care: 'Pés firmes no chão e punhos retos. Com barra pesada, tenha alguém perto.',
     frames: [[P([166, 149], -90, -3, 0, s([112, 95], [204, 194])), 1000, 'Deitada no banco, braços esticados em cima do peito.'], [P([166, 149], -90, -3, 0, s([124, 126], [204, 194])), 1400, 'Desça a barra até perto do peito.'], [P([166, 149], -90, -3, 0, s([112, 95], [204, 194])), 1000, 'Empurre para cima, soltando o ar.']],
   },
   {
-    id: 'remada', name: 'Remada curvada', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas e frente do braço', muscles: ['costas', 'biceps'], prop: 'halter', arrow: ['m', 22, 0],
-    words: ['remada', 'serrote', 'row', 'remo'], rx: { sets: 3, reps: '10-12' }, care: 'As costas ficam retas do começo ao fim; quem puxa é o cotovelo.',
+    id: 'remada', name: 'Remada curvada', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas e bíceps', muscles: ['costas', 'biceps'], prop: 'halter', arrow: ['m', 22, 0],
+    words: ['remada curvada', 'remada', 'row', 'remo'], rx: { sets: 3, reps: '10-12' }, care: 'As costas ficam retas do começo ao fim; quem puxa é o cotovelo.',
     frames: [[P([124, 117], 62, -2, -28, s([176, 146], [142, 194])), 1000, 'Tronco inclinado, costas retas, braços soltos.'], [P([124, 117], 62, -2, -28, s([160, 112], [142, 194])), 1100, 'Puxe os cotovelos para trás, junto do corpo.'], [P([124, 117], 62, -2, -28, s([160, 112], [142, 194])), 350, 'Aperte as costas por um instante.'], [P([124, 117], 62, -2, -28, s([176, 146], [142, 194])), 1300, 'Volte devagar, controlando o peso.']],
   },
   {
-    id: 'puxada', name: 'Puxada na polia', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas e frente do braço', muscles: ['costas', 'biceps'], cable: [150, -16], eq: bench(100, 158, 60), arrow: ['m', 24, 0],
+    id: 'puxada', name: 'Puxada na polia', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas e bíceps', muscles: ['costas', 'biceps'], cable: [150, -16], eq: bench(100, 158, 60), arrow: ['m', 24, 0],
     words: ['puxada', 'pulldown', 'polia alta', 'puxador', 'pulley'], rx: { sets: 3, reps: '10-12' }, care: 'Puxe na frente do corpo, nunca atrás da nuca, sem balançar o tronco.',
     frames: [[P([132, 147], -4, -2, 0, s([147, 38], [172, 194])), 1000, 'Sentada, peito aberto, braços esticados para cima.'], [P([132, 147], -12, -4, 0, s([150, 82], [172, 194])), 1200, 'Puxe até a altura do peito, descendo os cotovelos.'], [P([132, 147], -12, -4, 0, s([150, 82], [172, 194])), 400, 'Junte as costas por um instante.'], [P([132, 147], -4, -2, 0, s([147, 38], [172, 194])), 1500, 'Suba devagar, sem soltar o peso.']],
   },
   {
-    id: 'barra-fixa', name: 'Barra fixa', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas e frente do braço', muscles: ['costas', 'biceps'], eq: '<path class="eql" d="M104 12H206M110 12V201M200 12V201"/>', arrow: ['h', 34, 0],
+    id: 'barra-fixa', name: 'Barra fixa', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas e bíceps', muscles: ['costas', 'biceps'], eq: '<path class="eql" d="M104 12H206M110 12V201M200 12V201"/>', arrow: ['h', 34, 0],
     words: ['barra fixa', 'pull up', 'pullup', 'chin up'], rx: { sets: 3, reps: '5' }, care: 'Use um elástico ou apoio nos pés enquanto não sobe sozinha.',
     frames: [[P([146, 122], -2, -1, 0, s([152, 14], [120, 184], { f: 70 })), 1100, 'Segure a barra, braços esticados, joelhos dobrados.'], [P([140, 96], -8, -4, -4, s([152, 14], [116, 166], { f: 70 })), 1400, 'Puxe o corpo para cima até o queixo chegar na barra.'], [P([146, 122], -2, -1, 0, s([152, 14], [120, 184], { f: 70 })), 1700, 'Desça devagar, sem despencar.']],
   },
   {
-    id: 'desenvolvimento', name: 'Desenvolvimento de ombros', group: 'Academia', modality: 'Musculação', region: 'Ombros', works: 'Ombros e parte de trás do braço', muscles: ['ombro', 'triceps'], prop: 'halter', arrow: ['m', 24, 0],
+    id: 'desenvolvimento', name: 'Desenvolvimento de ombros', group: 'Academia', modality: 'Musculação', region: 'Ombros', works: 'Ombros e tríceps', muscles: ['ombro', 'triceps'], prop: 'halter', arrow: ['m', 24, 0],
     words: ['desenvolvimento', 'shoulder press', 'press militar', 'militar', 'arnold'], rx: { sets: 3, reps: '10' }, care: 'Barriga firme para não arquear a lombar quando os braços sobem.',
     frames: [[P([150, 109], 0, -2, 0, s([170, 46], [150, 194])), 1000, 'Em pé, os pesos na altura dos ombros.'], [P([150, 109], -1, -2, 0, s([156, 0], [150, 194])), 1200, 'Empurre para cima até quase esticar os braços.'], [P([150, 109], 0, -2, 0, s([170, 46], [150, 194])), 1400, 'Desça devagar até os ombros.']],
   },
@@ -124,18 +117,18 @@ export const MOVEMENTS: Movement[] = [
     frames: [[P([150, 109], 0, -2, 0, s([158, 108], [150, 194])), 1000, 'Em pé, os pesos na frente das coxas.'], [P([150, 109], -2, -2, 0, s([203, 54], [150, 194])), 1200, 'Suba os braços esticados até a altura dos ombros.'], [P([150, 109], 0, -2, 0, s([158, 108], [150, 194])), 1500, 'Desça devagar.']],
   },
   {
-    id: 'rosca', name: 'Rosca de bíceps', group: 'Academia', modality: 'Musculação', region: 'Bíceps', works: 'Frente do braço', muscles: ['biceps'], prop: 'halter', arrow: ['m', 20, 0],
-    words: ['rosca', 'biceps', 'curl'], rx: { sets: 3, reps: '12' }, care: 'O cotovelo fica parado, colado no corpo.',
+    id: 'rosca', name: 'Rosca direta', group: 'Academia', modality: 'Musculação', region: 'Bíceps', works: 'Bíceps (frente do braço)', muscles: ['biceps'], prop: 'barra', arrow: ['m', 20, 0],
+    words: ['rosca direta', 'rosca', 'biceps', 'curl'], rx: { sets: 3, reps: '12' }, care: 'O cotovelo fica parado, colado no corpo.',
     frames: [[P([150, 109], 0, -2, 0, s([158, 107], [150, 194])), 1000, 'Em pé, braços esticados, palmas para a frente.'], [P([150, 109], 0, -2, 0, s([172, 62], [150, 194])), 1100, 'Dobre os cotovelos e suba o peso até perto do ombro.'], [P([150, 109], 0, -2, 0, s([158, 107], [150, 194])), 1500, 'Desça devagar, sem balançar.']],
   },
   {
-    id: 'triceps', name: 'Tríceps acima da cabeça', group: 'Academia', modality: 'Musculação', region: 'Tríceps', works: 'Parte de trás do braço', muscles: ['triceps'], prop: 'halter', arrow: ['m', -26, 0],
-    words: ['triceps frances', 'triceps testa', 'triceps', 'tricep'], rx: { sets: 3, reps: '12' }, care: 'Só o antebraço se mexe. Os cotovelos apontam para a frente.',
+    id: 'triceps', name: 'Tríceps francês', group: 'Academia', modality: 'Musculação', region: 'Tríceps', works: 'Tríceps (atrás do braço)', muscles: ['triceps'], prop: 'halter', arrow: ['m', -26, 0],
+    words: ['triceps frances', 'triceps acima da cabeca', 'triceps', 'tricep'], rx: { sets: 3, reps: '12' }, care: 'Só o antebraço se mexe. Os cotovelos apontam para a frente.',
     frames: [[P([150, 109], 0, -2, 0, s([152, -2], [150, 194])), 1000, 'Em pé, o peso acima da cabeça, braços esticados.'], [P([150, 109], 0, -2, 0, s([124, 38], [150, 194])), 1300, 'Dobre os cotovelos e desça o peso atrás da cabeça.'], [P([150, 109], 0, -2, 0, s([152, -2], [150, 194])), 1000, 'Estique os braços de novo, sem abrir os cotovelos.']],
   },
   {
-    id: 'triceps-banco', name: 'Tríceps no banco', group: 'Academia', modality: 'Musculação', region: 'Tríceps', works: 'Parte de trás do braço', muscles: ['triceps'], eq: bench(62, 150, 70), arrow: ['h', 32, 0],
-    words: ['triceps banco', 'triceps no banco', 'mergulho', 'dips', 'paralela'], rx: { sets: 3, reps: '10' }, care: 'O corpo desce perto do banco. Se o ombro doer, desça menos.',
+    id: 'triceps-banco', name: 'Tríceps na cadeira', group: 'Academia', modality: 'Musculação', region: 'Tríceps', works: 'Tríceps (atrás do braço)', muscles: ['triceps'], eq: bench(62, 150, 70), arrow: ['h', 32, 0],
+    words: ['triceps na cadeira', 'triceps com a cadeira', 'triceps cadeira', 'triceps banco', 'triceps no banco', 'mergulho', 'dips', 'paralela'], rx: { sets: 3, reps: '10' }, care: 'O corpo desce perto do banco. Se o ombro doer, desça menos.',
     frames: [[P([146, 148], -2, -1, 0, s([124, 146], [208, 194])), 1000, 'Mãos na beirada do banco, quadril fora dele.'], [P([146, 174], -2, -1, 0, s([124, 146], [208, 194])), 1300, 'Dobre os cotovelos e desça o corpo.'], [P([146, 148], -2, -1, 0, s([124, 146], [208, 194])), 1000, 'Empurre o banco e suba.']],
   },
   /* ---------- Academia: abdômen e aeróbico ---------- */
@@ -145,17 +138,17 @@ export const MOVEMENTS: Movement[] = [
     frames: [[P([160, 187], -90, 0, 2, s([82, 178], [218, 194])), 1000, 'Deitada, joelhos dobrados, mãos atrás da cabeça.'], [P([160, 186], -62, 7, 14, s([106, 134], [218, 194])), 1200, 'Suba os ombros, levando as costelas para o quadril.'], [P([160, 186], -62, 7, 14, s([106, 134], [218, 194])), 350, 'Solte o ar e aperte a barriga.'], [P([160, 187], -90, 0, 2, s([82, 178], [218, 194])), 1500, 'Desça devagar, uma parte das costas de cada vez.']],
   },
   {
-    id: 'elevacao-pernas', name: 'Elevação de pernas', group: 'Academia', modality: 'Musculação', region: 'Abdômen', works: 'Abdômen (parte de baixo)', muscles: ['abdomen'], mat: true, arrow: ['p', 14, -8],
-    words: ['elevacao de pernas', 'infra', 'leg raise', 'abdominal infra'], rx: { sets: 3, reps: '10-12' }, care: 'A lombar não sai do chão. Se sair, desça menos ou dobre os joelhos.',
+    id: 'elevacao-pernas', name: 'Elevação das pernas deitada', group: 'Academia', modality: 'Musculação', region: 'Abdômen', works: 'Abdômen (parte de baixo)', muscles: ['abdomen'], mat: true, arrow: ['p', 14, -8],
+    words: ['elevacao de pernas', 'elevacao das pernas', 'elevacao das pernas deitado', 'leg raise'], rx: { sets: 3, reps: '10-12' }, care: 'A lombar não sai do chão. Se sair, desça menos ou dobre os joelhos.',
     frames: [[P([146, 187], -90, 0, 0, s([136, 194], [228, 180], { e: 1, f: -78 })), 1000, 'Deitada, pernas esticadas, mãos ao lado do corpo.'], [P([146, 187], -90, 2, 0, s([136, 194], [160, 104], { e: 1, f: -165 })), 1500, 'Suba as pernas juntas até ficarem em pé.'], [P([146, 187], -90, 0, 0, s([136, 194], [228, 180], { e: 1, f: -78 })), 1800, 'Desça devagar, sem encostar os pés no chão.']],
   },
   {
     id: 'bicicleta-abdominal', name: 'Abdominal bicicleta', group: 'Academia', modality: 'Musculação', region: 'Abdômen', works: 'Abdômen e laterais da barriga', muscles: ['abdomen', 'quad'], mat: true,
-    words: ['abdominal bicicleta', 'bicicleta no chao', 'obliquo', 'russian twist', 'bicycle crunch'], rx: { sets: 3, reps: '12 de cada lado' }, care: 'Devagar funciona mais: não puxe o pescoço com as mãos.',
+    words: ['abdominal bicicleta', 'bicicleta no chao', 'bicycle crunch'], rx: { sets: 3, reps: '12 de cada lado' }, care: 'Devagar funciona mais: não puxe o pescoço com as mãos.',
     frames: [[P([146, 185], -62, 7, 12, s([92, 134], [168, 146], { f: -50 }), s([92, 134], [228, 170], { f: -78 })), 1100, 'Ombros fora do chão, um joelho perto do peito e a outra perna esticada.'], [P([146, 185], -58, 7, 12, s([94, 131], [228, 170], { f: -78 }), s([94, 131], [168, 146], { f: -50 })), 1100, 'Troque as pernas, girando o cotovelo para o joelho que chega.'], [P([146, 185], -62, 7, 12, s([92, 134], [168, 146], { f: -50 }), s([92, 134], [228, 170], { f: -78 })), 1100, 'Continue trocando, respirando sempre.']],
   },
   {
-    id: 'prancha', name: 'Prancha', group: 'Postura e coluna', modality: 'Postura', region: 'Abdômen', works: 'Abdômen, costas e ombros', muscles: ['abdomen', 'lombar', 'ombro'], mat: true, aims: ['costas'],
+    id: 'prancha', name: 'Prancha', group: 'Academia', modality: 'Musculação', region: 'Abdômen', works: 'Abdômen, costas e ombros', muscles: ['abdomen', 'lombar', 'ombro'], mat: true, aims: ['costas'],
     words: ['prancha', 'plank', 'isometrico', 'isometria'], rx: { sets: 3, duration: '30 s' }, care: 'O quadril não sobe nem cai. Pare quando a lombar começar a afundar.',
     frames: [[P([146, 178], 78, 0, -4, s([228, 195], [68, 190], { f: 120 })), 1100, 'Apoie os antebraços no chão, cotovelos embaixo dos ombros.'], [P([146, 171], 83, 0, -4, s([228, 195], [64, 184], { f: 75 })), 900, 'Tire os joelhos do chão: corpo em linha reta.'], [P([146, 170], 83, 1, -4, s([228, 195], [64, 184], { f: 75 })), 2400, 'Barriga e glúteos firmes. Continue respirando.'], [P([146, 178], 78, 0, -4, s([228, 195], [68, 190], { f: 120 })), 1100, 'Desça os joelhos para descansar.']],
   },
@@ -192,8 +185,8 @@ export const MOVEMENTS: Movement[] = [
     frames: [[P([118, 152], 82, -9, -42, s([176, 196], [78, 193], { f: 170 })), 1900, 'Vaca: inspire, solte a barriga e olhe para a frente.'], [P([118, 150], 84, 17, 34, s([176, 196], [78, 193], { f: 170 })), 1900, 'Gato: solte o ar e arredonde as costas.'], [P([118, 150], 84, 17, 34, s([176, 196], [78, 193], { f: 170 })), 500, 'Leve o queixo ao peito, sem forçar.'], [P([118, 152], 82, -9, -42, s([176, 196], [78, 193], { f: 170 })), 1900, 'Volte devagar, junto com a respiração.']],
   },
   {
-    id: 'ponte', name: 'Ponte', group: 'Postura e coluna', modality: 'Postura', region: 'Glúteos', works: 'Glúteos e lombar', muscles: ['gluteo', 'lombar', 'post'], mat: true, arrow: ['h', 0, -26], aims: ['costas', 'energia'],
-    words: ['ponte', 'elevacao pelvica', 'elevacao de quadril', 'hip thrust', 'bridge'], rx: { sets: 3, reps: '12' }, care: 'Suba com o glúteo, não com a lombar. O pescoço fica parado.',
+    id: 'ponte', name: 'Ponte de glúteos', group: 'Academia', modality: 'Musculação', region: 'Glúteos', works: 'Glúteos e lombar', muscles: ['gluteo', 'lombar', 'post'], mat: true, arrow: ['h', 0, -26], aims: ['costas', 'energia'],
+    words: ['ponte de gluteo', 'ponte', 'elevacao pelvica', 'elevacao de quadril', 'hip thrust', 'bridge'], rx: { sets: 3, reps: '12' }, care: 'Suba com o glúteo, não com a lombar. O pescoço fica parado.',
     frames: [[costasChao, 1100, 'Deitada, joelhos dobrados, pés perto do quadril.'], [P([158, 158], -118, -2, 28, s([150, 193], [218, 194], { e: 1 })), 1300, 'Empurre os pés e suba o quadril.'], [P([158, 158], -118, -2, 28, s([150, 193], [218, 194], { e: 1 })), 700, 'Aperte os glúteos: ombro, quadril e joelho em linha.'], [costasChao, 1600, 'Desça devagar, das costelas para o quadril.']],
   },
   {
@@ -202,7 +195,7 @@ export const MOVEMENTS: Movement[] = [
     frames: [[{ ...mesa, L: mesa.R }, 1000, 'De quatro, costas retas como uma mesa.'], [P([118, 152], 84, 0, -8, s([176, 196], [38, 142], { f: 110 }), s([228, 142], [78, 193], { f: 170 })), 1400, 'Estique uma perna para trás e o braço contrário para a frente.'], [P([118, 152], 84, 0, -8, s([176, 196], [38, 142], { f: 110 }), s([228, 142], [78, 193], { f: 170 })), 1000, 'Segure sem deixar o quadril girar.'], [{ ...mesa, L: mesa.R }, 1300, 'Volte devagar e troque os lados.']],
   },
   {
-    id: 'extensao-lombar', name: 'Super-homem', group: 'Postura e coluna', modality: 'Postura', region: 'Coluna', works: 'Lombar, glúteos e costas', muscles: ['lombar', 'gluteo', 'costas'], mat: true, aims: ['costas'],
+    id: 'extensao-lombar', name: 'Superman', group: 'Academia', modality: 'Musculação', region: 'Costas', works: 'Costas, lombar e glúteos', muscles: ['lombar', 'gluteo', 'costas'], mat: true, aims: ['costas'],
     words: ['super-homem', 'super homem', 'superman', 'extensao lombar', 'hiperextensao', 'lombar'], rx: { sets: 3, reps: '10' }, care: 'Suba pouco e sem tranco. Dor na lombar é sinal de parar.',
     frames: [[P([136, 189], 91, 0, -4, s([247, 190], [54, 194], { f: 165 })), 1000, 'De barriga para baixo, braços à frente.'], [P([136, 188], 79, -6, -10, s([244, 160], [54, 174], { f: 150 })), 1300, 'Levante um pouco os braços, o peito e as pernas.'], [P([136, 188], 79, -6, -10, s([244, 160], [54, 174], { f: 150 })), 700, 'Olhe para o chão, pescoço comprido.'], [P([136, 189], 91, 0, -4, s([247, 190], [54, 194], { f: 165 })), 1500, 'Desça devagar.']],
   },
@@ -342,6 +335,10 @@ export const MOVEMENTS: Movement[] = [
   },
 ]
 
+/** Todos: os de musculação que ela pediu entram antes de Postura, Alongamento, Pilates e Yoga. */
+const cut = BASE.findIndex((m) => m.group !== 'Academia')
+export const MOVEMENTS: Movement[] = [...BASE.slice(0, cut), ...STRENGTH, ...BASE.slice(cut)]
+
 const BY_ID = new Map(MOVEMENTS.map((m) => [m.id, m]))
 export const movementById = (id: string | null | undefined) => (id ? BY_ID.get(id) : undefined)
 /** As etapas por escrito, sem repetir. */
@@ -362,7 +359,9 @@ export function guessMovement(name: string): Movement | undefined {
 /** O gesto pela palavra do nome: serve para montar a animação de um exercício que não está na biblioteca. */
 const GESTURES: [RegExp, string][] = [
   [/agach|sumo|squat|pistol|sissy/, 'agachamento'],
-  [/passada|afundo|bulgaro|step ?up|subida|degrau|lunge/, 'avanco'],
+  [/bulgaro/, 'bulgaro'],
+  [/step ?up|subida|degrau/, 'subida-cadeira'],
+  [/passada|afundo|lunge/, 'avanco'],
   [/stiff|deadlift|good morning|bom dia|kettlebell|swing/, 'terra'],
   [/gemeo|soleo|ponta do pe|panturr/, 'panturrilha'],
   [/extensor/, 'cadeira-extensora'],
@@ -375,7 +374,8 @@ const GESTURES: [RegExp, string][] = [
   [/pulldown|pulley|pullover|puxa/, 'puxada'],
   [/pull ?up|chin ?up|muscle ?up/, 'barra-fixa'],
   [/arnold|militar|press de ombro|overhead/, 'desenvolvimento'],
-  [/lateral|frontal|encolhimento|ombro/, 'elevacao-frontal'],
+  [/lateral/, 'elevacao-lateral'],
+  [/frontal|encolhimento|ombro/, 'elevacao-frontal'],
   [/rosca|curl|martelo|biceps|scott/, 'rosca'],
   [/mergulho|paralela|dips/, 'triceps-banco'],
   [/testa|frances|corda|triceps/, 'triceps'],

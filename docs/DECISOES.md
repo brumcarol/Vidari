@@ -1516,3 +1516,6 @@ Pedido: cadastrar alho, cebola e tomate como tempero e acompanhamento, e na rece
 ## D365. Biblioteca, receitas e prato (30/12)
 Biblioteca é o que ela compra; Receitas, o que ela prepara; Montar prato, o que vai comer. As categorias novas entram uma vez na lista dela (`cozinha: true` na preferência `alimentacao-categorias`), sem mover nem apagar nada; as antigas de coisa preparada só aparecem com item. “Só tem ou acabou” fica no começo de `yieldText`; “Feito em casa” é uma receita `receitas:caseiro` que usa `unit`, `servings` (quanto rende) e `stock`. Sem nenhum pronto, a conta pede os ingredientes dele. Sem SQL. Almoço e jantar continuam sem bebida, a pedido dela. Os cafés prontos entram só quando ela toca em Criar, sem quantidade inventada.
 Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e `foodPath` leva para lá.
+
+## D366 — Musculação completa e boneca de frente (30/12)
+`domain/movement/strength.ts` guarda os exercícios da lista dela; `pose.ts`, as poses que se repetem; `front.js`, a boneca de frente/costas (mesma pose, `look` no movimento). `flip` espelha o desenho para o lado esquerdo; `flow` tira a parada entre as etapas. Prancha, Ponte e Superman passaram de Postura para Musculação. Nada vai para o banco até ela pôr num treino (D301). O alongamento ela vai listar depois.

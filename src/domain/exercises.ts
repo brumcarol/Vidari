@@ -33,20 +33,26 @@ export function catalogRows(mine: FitExercise[]): CatalogRow[] {
 
 /** Os músculos do filtro e como eles aparecem escritos nos exercícios. */
 const MUSCLES: Record<string, RegExp> = {
-  Coxas: /coxa|quadriceps|posterior|perna|adutor/,
+  Abdômen: /abdom|barriga|obliquo|core/,
+  Quadríceps: /quadriceps|coxas \(frente/,
+  Posterior: /posterior|coxas \(atras/,
   Glúteos: /glute/,
   Panturrilhas: /panturrilha/,
-  Peito: /peito/,
-  Costas: /costas|lombar|dorsal|coluna/,
   Ombros: /ombro|deltoide/,
+  Tríceps: /triceps/,
+  Bíceps: /biceps/,
+  Costas: /costas|lombar|dorsal|coluna/,
+  Peito: /peito/,
+  Coxas: /coxa|quadriceps|posterior|perna|adutor/,
   Braços: /braco|biceps|triceps/,
-  Abdômen: /abdom|barriga|obliquo|core/,
   Quadril: /quadril/,
   Pescoço: /pescoco|trapezio/,
   'Corpo todo': /corpo todo|folego/,
 }
 export const MUSCLE_NAMES = Object.keys(MUSCLES)
-export const MAIN_MUSCLES = MUSCLE_NAMES.slice(0, 8)
+export const MAIN_MUSCLES = MUSCLE_NAMES.slice(0, 10)
+/** O músculo principal do exercício (e não um que só ajuda): estes vêm primeiro no filtro. */
+export const mainMuscle = (r: CatalogRow, muscle: string) => !!MUSCLES[muscle]?.test(fold(r.region))
 export const worksMuscle = (r: CatalogRow, muscle: string) => !!MUSCLES[muscle]?.test(fold(`${r.region} ${r.works}`))
 
 /** O exercício pronto, do jeito que ele fica guardado no catálogo dela. */

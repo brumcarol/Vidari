@@ -6,7 +6,7 @@ describe('exercícios em movimento', () => {
   it('reconhece pelo nome, com acento, plural e nome comprido', () => {
     const id = (n: string) => guessMovement(n)?.id
     expect(id('Agachamento livre com barra')).toBe('agachamento')
-    expect(id('AGACHAMENTO BÚLGARO')).toBe('avanco')
+    expect(id('AGACHAMENTO BÚLGARO')).toBe('bulgaro')
     expect(id('Flexões')).toBe('flexao')
     expect(id('Flexão de joelho deitada')).toBe('mesa-flexora')
     expect(id('Abdominal bicicleta')).toBe('bicicleta-abdominal')
@@ -14,6 +14,28 @@ describe('exercícios em movimento', () => {
     expect(id('Tríceps no banco')).toBe('triceps-banco')
     expect(id('Saudação ao sol A')).toBe('saudacao-sol')
     expect(id('Natação')).toBeUndefined()
+  })
+  it('os exercícios de musculação que ela pediu (30/12): cada nome no seu, sem repetir, com o músculo certo', () => {
+    const asked: Record<string, string[]> = {
+      Abdômen: ['Abdominal bicicleta', 'Abdominal com os braços estendidos', 'Abdominal infra', 'Abdominal inverso', 'Abdominal lateral', 'Abdominal russo', 'Prancha', 'Curva lateral em pé', 'Elevação das pernas deitado', 'Elevação de joelhos deitado', 'Toque de calcanhar', 'Abdominal cruzado', 'Chutes alternados', 'Abdominal bicicleta em pé', 'Abdominal sentado com palmas'],
+      Quadríceps: ['Agachamento', 'Afundo', 'Búlgaro', 'Subida na cadeira', 'Afundo alternado', 'Agachamento sumô', 'Sentar na parede', 'Estocada lateral', 'Joelhos elevados'],
+      'Posteriores de coxa': ['Stiff'],
+      Glúteos: ['Ponte de glúteos', 'Elevação pélvica unilateral', 'Coice de glúteo', 'Afundo reverência', 'Pontapé de burro para a direita', 'Pontapé de burro para a esquerda', 'Boca de incêndio para a direita', 'Boca de incêndio para a esquerda', 'Glúteos em pé lado direito', 'Glúteos em pé lado esquerdo', 'Glúteos no chão', 'Elevação lateral das pernas deitada', 'Ponte com elevação de perna direita', 'Ponte com elevação de perna esquerda'],
+      Panturrilhas: ['Levantamento de panturrilha', 'Panturrilha unilateral'],
+      Ombros: ['Elevação lateral', 'Elevação frontal', 'Desenvolvimento de ombros', 'Remada alta', 'Crucifixo inverso', 'Círculo com os braços'],
+      Tríceps: ['Tríceps francês', 'Tríceps coice', 'Tríceps testa', 'Flexão fechada adaptada', 'Tríceps na cadeira'],
+      Bíceps: ['Rosca direta', 'Rosca martelo', 'Rosca concentrada', 'Rosca alternada'],
+      Costas: ['Remada curvada', 'Remada unilateral', 'Superman', 'Anjo invertido', 'Pullover'],
+      Peito: ['Supino vertical', 'Flexão inclinada', 'Flexão com os joelhos'],
+    }
+    const names = Object.values(asked).flat()
+    expect(new Set(names.map((n) => guessMovement(n)?.id)).size).toBe(names.length)
+    for (const [region, list] of Object.entries(asked)) for (const n of list) expect([n, guessMovement(n)?.region, guessMovement(n)?.modality]).toEqual([n, region, 'Musculação'])
+    expect(guessMovement('Levantamento lateral dos braços')?.id).toBe('elevacao-lateral')
+    expect(guessMovement('Afundar tríceps com a cadeira')?.id).toBe('triceps-banco')
+  })
+  it('todo nome pronto leva a ele mesmo', () => {
+    for (const m of MOVEMENTS) expect([m.name, guessMovement(m.name)?.id]).toEqual([m.name, m.id])
   })
   it('a escolha dela vale mais que o nome', () => {
     expect(movementOf({ name: 'Prancha', movement: 'nenhum' })).toBeUndefined()
@@ -28,7 +50,7 @@ describe('exercícios em movimento', () => {
       for (const [p, ms, text] of m.frames) {
         expect(ms).toBeGreaterThan(0)
         expect(text).not.toBe('')
-        expect(draw(p, m.muscles, m.prop, { cable: m.cable })).not.toMatch(/NaN|undefined/)
+        expect(draw(p, m.muscles, m.prop, { cable: m.cable, ...m.look })).not.toMatch(/NaN|undefined/)
       }
     }
   })

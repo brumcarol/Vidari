@@ -4,7 +4,7 @@ import { Button, Dialog, EmptyState } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useUpdate } from '@/data/hooks'
 import type { FitExercise } from '@/domain/entities'
-import { catalogRows, KINDS, MAIN_MUSCLES, MUSCLE_NAMES, worksMuscle, type CatalogRow } from '@/domain/exercises'
+import { catalogRows, KINDS, MAIN_MUSCLES, MUSCLE_NAMES, mainMuscle, worksMuscle, type CatalogRow } from '@/domain/exercises'
 import { modalityColor, prescription, prescriptionLabel } from '@/domain/health'
 import { isComposed, movementSteps, type MoveAim, type Movement } from '@/domain/movement/library'
 import { fold } from '@/lib/search'
@@ -53,6 +53,8 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
       (!onlyFav || r.ex?.favorite) &&
       (!fq || fold(`${r.name} ${r.region} ${r.works} ${r.kind} ${r.ex?.modality ?? ''}`).includes(fq)),
   )
+  const first = (r: CatalogRow) => (on.some((m) => mainMuscle(r, m)) ? 0 : 1)
+  if (on.length) list.sort((a, b) => first(a) - first(b))
   const again = <A,>(set: (a: A) => void) => (a: A) => (set(a), setLimit(STEP))
   const save = (m: Movement) => {
     const ex = keep(m)
