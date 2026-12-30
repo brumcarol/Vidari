@@ -37,7 +37,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
         </div>
         <div className="fd-prod-inf">
           <p className="fd-kind">
-            {stocky && it.kind === 'preparo' ? 'Ingrediente' : KIND_LABELS[it.kind]} · {c.label}
+            {stocky && it.kind === 'preparo' ? 'Ingrediente' : KIND_LABELS[it.kind]}{c.label !== KIND_LABELS[it.kind] && ` · ${c.label}`}
           </p>
           <h2 className="fd-title">{it.name}</h2>
           <div className="flex flex-wrap gap-1">
@@ -56,7 +56,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
                 <Utensils aria-hidden className="h-4 w-4" /> Pôr no cardápio
               </Button>
             )}
-            {eats && (
+            {eats && food.catIdsOf(it).some((id) => { const r = food.catOf(id)?.role; return !!r && r !== 'tempero' }) && (
               <Button onClick={() => setDish(true)}>
                 <ChefHat aria-hidden className="h-4 w-4" /> Criar prato
               </Button>
@@ -121,7 +121,7 @@ function StockSide({ food, it, children }: { food: Food; it: FoodItem; children?
             <b>{stockText(it)}</b>
             <StockStepper food={food} it={it} />
           </span>
-          <Cap text={STOCK_STATE_LABELS[st]} color={STOCK_STATE_COLORS[st]} />
+          {!isLoose(it) && <Cap text={STOCK_STATE_LABELS[st]} color={STOCK_STATE_COLORS[st]} />}
         </div>
         {!isLoose(it) && <div>
           <small>Quero ter</small>
@@ -231,13 +231,13 @@ function RecipeSide({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (i
       </div>
       {it.kind === 'montagem' && (
         <section className="fd-sec">
-          <h3>Componentes</h3>
+          <h3>O que vai no prato</h3>
           <div className="flex flex-wrap gap-1">
             {it.parts.map((p) => {
               const part = food.byId.get(p.id)
               if (!part) return null
               const pc = catInfo(food, part)
-              return <Cap key={p.id + p.role} text={part.name} color={pc.color} onClick={() => onOpen(part.id)} />
+              return <Cap key={p.id + p.role} text={it.parts.some((x) => x.id === p.id && x.role !== p.role) ? `${part.name} (${p.role})` : part.name} color={pc.color} onClick={() => onOpen(part.id)} />
             })}
           </div>
         </section>
@@ -444,7 +444,7 @@ function IngChips({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id:
         const miss = lacks(ing, r.need, r.unit)
         return (
           <button key={r.itemId + (r.unit ?? '')} type="button" className={miss ? 'is-miss' : undefined} onClick={() => onOpen(ing.id)} title={miss ? 'Falta no estoque' : undefined}>
-            <Photo src={ing.photo} alt="" className="fd-ing-ph" fallback={<span className="fd-ing-ph is-empty">{ing.name.slice(0, 1)}</span>} />
+            <Photo src={ing.photo} alt="" className="fd-ing-ph" fallback={<span className="fd-ing-ph is-empty">{foodEmoji(ing.name, ing.name.slice(0, 1))}</span>} />
             {miss && <span className="sr-only">Falta: </span>}
             {ing.name} {r.need ? <small>{fmtQty(r.need, r.unit)}</small> : null}
           </button>

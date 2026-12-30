@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { unitWord, foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
 import { CAT_EXAMPLES, guessCats, guessMarket, looseByName } from '@/domain/kitchen'
 import { PLACES } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
@@ -39,7 +39,7 @@ export function Cap({ text, color, onClick, title, className }: { text: ReactNod
   )
 }
 
-export const KIND_LABELS: Record<FoodKind, string> = { ingrediente: 'Ingrediente', preparo: 'Receita / preparo', montagem: 'Montagem de prato', produto: 'Produto de casa' }
+export const KIND_LABELS: Record<FoodKind, string> = { ingrediente: 'Ingrediente', preparo: 'Receita / preparo', montagem: 'Prato montado', produto: 'Produto de casa' }
 
 /** A cor e o nome da categoria de uma coisa (Biblioteca para receitas; Mercado para ingredientes e produtos). */
 export function catInfo(food: Food, it: FoodItem) {
@@ -47,7 +47,7 @@ export function catInfo(food: Food, it: FoodItem) {
   if (c) return { label: c.label, color: c.color }
   const m = food.marketCatOf(it.marketCat)
   if (m) return { label: m.label, color: m.group === 'casa' ? '#3f8f8f' : '#5a6fa0' }
-  if (it.kind === 'montagem') return { label: 'Montagem', color: '#b0703a' }
+  if (it.kind === 'montagem') return { label: 'Prato montado', color: '#b0703a' }
   return { label: KIND_LABELS[it.kind], color: '#8a8399' }
 }
 
@@ -567,7 +567,7 @@ export function outRow(food: Food, r: { itemId: string; qty: number; unit: strin
 }
 /** “Deu quantas porções?”: é com isso que o app aprende quanto cada produto rende. */
 export const PortionsInput = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-  <label className="fd-ing-row fd-gave">
+  <label className="fd-use fd-gave">
     <span>
       <b>Deu quantas porções?</b> <small className="text-muted">Assim o app aprende quanto rende.</small>
     </span>
@@ -585,12 +585,12 @@ function ConsumeForm({ food, rows, onClose, title, refId, note, portions, onDone
           vals.map((v, i) => {
             const it = food.byId.get(v.itemId)
             return (
-              <label key={v.itemId + i} className="fd-ing-row">
+              <label key={v.itemId + i} className="fd-use">
                 <input type="checkbox" checked={v.on} onChange={(e) => setVals((s) => s.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
                 <span className="truncate font-semibold">{it?.name}</span>
                 <input aria-label={`Quanto usou de ${it?.name ?? ''}`} value={v.txt} inputMode="decimal" onChange={(e) => setVals((s) => s.map((x, j) => (j === i ? { ...x, txt: e.target.value } : x)))} />
                 <span className="text-sm text-muted">
-                  {[v.unit, `tem ${it ? stockText(it) : '—'}`, v.hint].filter(Boolean).join(' · ')}
+                  {[v.unit && unitWord(num(v.txt) ?? 0, v.unit), `tem ${it ? stockText(it) : '—'}`, v.hint].filter(Boolean).join(', ')}
                 </span>
               </label>
             )
@@ -634,7 +634,7 @@ export function StockStepper({ food, it }: { food: Food; it: FoodItem }) {
           if (has && !food.toBuy.some((s) => s.itemId === it.id)) food.addToMarket([{ itemId: it.id, unit: it.unit ?? null, need: 0, buy: 1, sources: [{ t: 'estoque', id: it.id, label: 'Estoque' }] }], food.nextList?.id ?? null)
         }}
       >
-        {has ? 'Acabou' : 'Tem em casa'}
+        {has ? 'Acabou' : 'Já tem'}
       </button>
     )
   }

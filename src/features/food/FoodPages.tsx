@@ -52,7 +52,8 @@ export function FoodPage() {
   const item = search.item ? food.byId.get(search.item) : undefined
   return (
     <>
-      <PageHeader page={item ? { ...page, label: item.name } : page} />
+      {/* a coisa aberta não repete a frase da página; um prato montado é das Receitas, venha de onde vier */}
+      <PageHeader page={item ? { ...(item.kind === 'montagem' && key === 'alimentacao-biblioteca' ? pageByKey('alimentacao-receitas')! : page), label: item.name, summary: '' } : page} />
       <div className="mx-auto flex max-w-[1240px] flex-col gap-5 px-4 pb-48 pt-6 tablet:px-8 tablet:pb-36">
         {item && isRecipe(item) ? (
           <RecipePage key={item.id} food={food} it={item} vez={search.vez} onOpen={open} onBack={() => void navigate({ to: path as never, search: {} as never })} />
@@ -714,10 +715,10 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
   const [many, setMany] = useState(false)
   const [build, setBuild] = useState(false)
   const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-  const inCat = (it: FoodItem) => (cat === 'todas' ? true : cat === 'montagens' ? it.kind === 'montagem' : food.catIdsOf(it).includes(cat))
+  const inCat = (it: FoodItem) => (cat === 'todas' ? true : food.catIdsOf(it).includes(cat))
   // as receitas completas têm a página delas (23/12)
   // só o que é de comer e beber: produto da casa fica no Estoque da casa (27/12)
-  const lib = food.items.filter((it) => !isRecipe(it) && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria')
+  const lib = food.items.filter((it) => !isRecipe(it) && it.kind !== 'montagem' && (it.kind !== 'produto' || food.stockCatOf(it)?.group === 'alimentacao') && food.stockCatOf(it)?.group !== 'bruxaria')
   const countOf = (id: string) => lib.filter((i) => food.catIdsOf(i).includes(id)).length
   // só as que têm alguma coisa; “Ver todas” mostra as que estão esperando. As antigas, de coisas preparadas, só com alguma dentro
   const libCats = food.foodCats.filter((c) => c.id !== 'receitas' && (countOf(c.id) > 0 || (!OLD_CATS.includes(c.id) && (allCats || c.id === cat || !lib.length))))
@@ -767,7 +768,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           label="Categorias"
           value={cat}
           onChange={setCat}
-          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: countOf(c.id) })), ...(lib.some((i) => i.kind === 'montagem') || cat === 'montagens' ? [{ value: 'montagens', label: 'Montagens', n: lib.filter((i) => i.kind === 'montagem').length }] : [])]}
+          options={[{ value: 'todas', label: 'Todas', n: lib.length }, ...libCats.map((c) => ({ value: c.id, label: c.label, n: countOf(c.id) }))]}
         />
         {waiting && lib.length > 0 && (
           <button type="button" className="filter-pill" aria-expanded={allCats} onClick={() => setAllCats(!allCats)}>
@@ -979,7 +980,7 @@ export function StockView({ food, scope, onOpen }: { food: Food; scope: 'bruxari
   const restock = rows.filter((i) => restockQty(i) > 0)
   const est = restock.reduce((t, i) => t + (avgUnitPrice(food.moves, i.id) ?? (i.priceEst ?? 0)) * restockQty(i), 0)
   // as prateleiras: o lugar que ela pôs ou, sem lugar, o que combina com o tipo do produto
-  const placeOf = (it: FoodItem) => witch ? (food.stockCatOf(it)?.label ?? 'Outros') : it.location?.trim() || (['laticinios', 'frios', 'proteinas', 'verduras'].includes(it.marketCat ?? '') ? 'Geladeira' : it.marketCat === 'frutas' ? 'Fruteira' : food.stockCatOf(it)?.group === 'casa' || it.kind === 'produto' ? (food.stockCatOf(it)?.label ?? 'Casa') : 'Despensa')
+  const placeOf = (it: FoodItem) => witch ? (food.stockCatOf(it)?.label ?? 'Outros') : it.location?.trim() || (['laticinios', 'frios', 'proteinas', 'verduras'].includes(it.marketCat ?? '') && !/ em p[óo]$/i.test(it.name) ? 'Geladeira' : it.marketCat === 'frutas' ? 'Fruteira' : food.stockCatOf(it)?.group === 'casa' || it.kind === 'produto' ? (food.stockCatOf(it)?.label ?? 'Casa') : 'Despensa')
   const byPlace = new Map<string, FoodItem[]>()
   for (const it of rows) {
     const l = placeOf(it)

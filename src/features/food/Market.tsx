@@ -1122,7 +1122,10 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
   const lines = useMemo(() => {
     const meals: FoodMeal[] = mode === 'receita' || mode === 'reposicao' ? [] : food.meals.filter((m) => range.includes(m.day) && slots.includes(m.slot) && !m.done)
     const needs = mode === 'receita' ? recipes.flatMap((r) => { const it = food.byId.get(r.id); return it ? needsOf(it, r.servings, food.byId, { t: it.kind === 'montagem' ? 'montagem' : 'receita', id: it.id, label: it.name }) : [] }) : needsOfMeals(meals, food.byId)
-    const cons: Consolidated[] = consolidate(needs)
+    // o que é só “tem ou acabou” entra uma vez, sem conta de colheres
+    const seen = new Set<string>()
+    const loose = (id: string) => { const it = food.byId.get(id); return !!it && isLoose(it) }
+    const cons: Consolidated[] = consolidate(needs).filter((c) => !loose(c.itemId) || (!seen.has(c.itemId) && !!seen.add(c.itemId))).map((c) => (loose(c.itemId) ? { ...c, need: 1, unit: food.byId.get(c.itemId)?.unit ?? null } : c))
     if (restock || mode === 'reposicao')
       for (const it of food.items) {
         if ((it.kind === 'ingrediente' || it.kind === 'produto') && restockQty(it) > 0 && !cons.some((c) => c.itemId === it.id) && (mode === 'reposicao' ? withHouse || (food.stockCatOf(it)?.group ?? (it.kind === 'produto' ? 'casa' : 'alimentacao')) === 'alimentacao' : !['casa', 'bruxaria'].includes(food.marketCatOf(it.marketCat)?.group ?? ''))) cons.push({ itemId: it.id, unit: it.unit ?? null, need: 0, sources: [{ t: 'estoque', id: it.id, label: 'reposição do mínimo' }] })
@@ -1268,7 +1271,7 @@ function GenerateForm({ food, onClose, initial, listId, onCreated }: { food: Foo
                     <input type="checkbox" aria-label={`Pôr ${l.it.name}`} checked={st.on} onChange={(e) => setEdits((x) => ({ ...x, [key(l.c)]: { ...st, on: e.target.checked } }))} />
                     <span>
                       <b>{l.it.name}</b>
-                      <small>{[l.c.need ? `precisa ${fmtQty(l.c.need, l.c.unit)}` : null, l.it.stock == null ? null : `tem ${fmtQty(l.it.stock, l.it.unit)}`, l.c.sources.slice(0, 2).map((x) => x.label).join(', ')].filter(Boolean).join(' · ')}</small>
+                      <small>{[l.c.need && !isLoose(l.it) ? `precisa ${fmtQty(l.c.need, l.c.unit)}` : null, l.it.stock == null ? null : isLoose(l.it) ? (l.it.stock > 0 ? 'tem em casa' : 'acabou') : `tem ${fmtQty(l.it.stock, l.it.unit)}`, l.c.sources.slice(0, 2).map((x) => x.label).join(', ')].filter(Boolean).join(' · ')}</small>
                     </span>
                     <input className="fd-qty" aria-label={`Comprar de ${l.it.name}`} value={st.qty} inputMode="decimal" onChange={(e) => setEdits((x) => ({ ...x, [key(l.c)]: { on: true, qty: e.target.value } }))} />
                     <small>{l.c.unit ?? l.it.unit ?? 'un'}</small>

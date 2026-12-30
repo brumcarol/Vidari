@@ -40,7 +40,7 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
   const ask = yieldAsk(type)
   const home = type?.group === 'caseiro'
   // quem já sabe o tipo (editar, “nova receita de frango”) não precisa ver todos
-  const [open, setOpen] = useState(!item && !preset.ingredients?.length)
+  const [open, setOpen] = useState(!item && !typeOf(category))
   const [name, setName] = useState(base.name ?? '')
   const [rende, setRende] = useState<string | null>(item || base.servings ? numIn(base.servings ?? 2) : null)
   const [unit, setUnit] = useState(base.unit ?? 'colher')
@@ -55,6 +55,8 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }))
   const [picking, setPicking] = useState<'ingrediente' | 'tempero' | null>(null)
 
+  // em bebida, doce e feito em casa não existe “tempero”
+  const spices = !type || !(type.drink || ['caseiro', 'bolo', 'sobremesa'].includes(type.group))
   const part = recipeRole({ category })
   const meal = !!part && category.startsWith('receitas')
   const main = meal && part !== 'inteiro' ? (ings.find((g) => { const it = food.byId.get(g.id); return !!it && isProduct(it) && !food.isSpice(g) })?.id ?? '') : ''
@@ -124,9 +126,9 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
         </span>
         <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="a gosto" onChange={(e) => change({ qty: num(e.target.value) })} />
         <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.unit ?? it?.unit ?? ''} placeholder="un." onChange={(e) => change({ unit: e.target.value.slice(0, 20) || null })} />
-        <button type="button" className={cn('chip', food.isSpice(g) && 'is-on')} aria-pressed={food.isSpice(g)} aria-label={`${it?.name ?? ''} é tempero nesta receita`} onClick={() => change({ spice: !food.isSpice(g) })}>
+        {(spices || food.isSpice(g)) && <button type="button" className={cn('chip', food.isSpice(g) && 'is-on')} aria-pressed={food.isSpice(g)} aria-label={`${it?.name ?? ''} é tempero nesta receita`} onClick={() => change({ spice: !food.isSpice(g) })}>
           tempero
-        </button>
+        </button>}
         <button type="button" className="icon-btn" aria-label={`Tirar ${it?.name ?? ''}`} onClick={() => setIngs((s) => s.filter((_, j) => j !== i))}>
           <X aria-hidden className="h-4 w-4" />
         </button>
@@ -200,9 +202,11 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
             <Button variant="ghost" size="sm" onClick={() => setPicking('ingrediente')}>
               <Plus aria-hidden className="h-4 w-4" /> Da Biblioteca
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => setPicking('tempero')}>
-              <Plus aria-hidden className="h-4 w-4" /> Tempero
-            </Button>
+            {spices && (
+              <Button variant="ghost" size="sm" onClick={() => setPicking('tempero')}>
+                <Plus aria-hidden className="h-4 w-4" /> Tempero
+              </Button>
+            )}
           </div>
         </section>
         <TextArea label="Como fazer (um passo por linha)" value={steps} onChange={(e) => setSteps(e.target.value)} rows={4} />

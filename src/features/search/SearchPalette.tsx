@@ -109,7 +109,7 @@ function useDocs(): Doc[] {
   }, [all, diary, poems, fragments, tasks, events, habits, house, beauty, bills, incomes, studyNotes, foods, shop, people, trips, papers, marks, books, reviews, places, nodes, records, days, pages])
 }
 
-const FOOD_KIND: Record<string, string> = { ingrediente: 'Ingrediente', preparo: 'Receita', montagem: 'Montagem', produto: 'Produto' }
+const FOOD_KIND: Record<string, string> = { ingrediente: 'Ingrediente', preparo: 'Receita', montagem: 'Prato montado', produto: 'Produto' }
 
 /** O módulo de cada tipo (o título do grupo nos resultados). */
 const MODULE_OF: Record<string, string> = {

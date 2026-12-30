@@ -106,9 +106,11 @@ export function RecipePage({ food, it, onBack, onOpen, vez }: { food: Food; it: 
             <button type="button" className="rp-btn is-main" onClick={() => setMade('nova')}>
               {uses.length ? 'Fiz de novo' : 'Fiz'}
             </button>
-            <button type="button" className="rp-btn" onClick={() => setPut(true)}>
-              Pôr no cardápio
-            </button>
+            {!isHomemade(it) && (
+              <button type="button" className="rp-btn" onClick={() => setPut(true)}>
+                Pôr no cardápio
+              </button>
+            )}
           </div>
           {video && <Video v={video} name={it.name} />}
         </aside>
@@ -374,7 +376,7 @@ export function MadeDialog({ food, it, use, servings, onClose, onSaved }: { food
                     <>
                       <input aria-label={`Quanto usei de ${ing.name}`} value={r.txt} inputMode="decimal" onChange={(e) => setRows((s) => s.map((x, j) => (j === i ? { ...x, txt: e.target.value } : x)))} />
                       <small>
-                        {r.unit ?? ''} de {fmtQty(ing.stock, ing.unit)}
+                        {unitWord(num(r.txt) ?? 0, r.unit ?? '')} de {fmtQty(ing.stock, ing.unit)}
                       </small>
                       {r.hint && <small className="rp-hint">{r.hint}</small>}
                     </>

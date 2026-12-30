@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { ChefHat, CircleHelp, Clock, Heart, Plus, Tags, Users, Wand2 } from 'lucide-react'
 import { Button, Dialog } from '@/design-system/components'
 import type { FoodItem, MealSlot } from '@/domain/entities'
-import { addDays, canMake, consolidate, lacks, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart, yieldLabel } from '@/domain/food'
+import { addDays, isHomemade, canMake, consolidate, lacks, isRecipe, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, isBaseRecipeCat, recipeCats, recipeTypeOf, recipeTypes, slotsFor, weekStart, yieldLabel } from '@/domain/food'
 import { cn } from '@/lib/cn'
 import { matchesQuery, deepText } from '@/lib/search'
 import { dayMonth, todayISO } from '@/lib/format'
@@ -31,7 +31,7 @@ export function RecipeCard({ food, it, onClick, on, note }: { food: Food; it: Fo
     <button type="button" className={cn('rc-card', on && 'is-on')} aria-pressed={on} onClick={onClick}>
       <span className="rc-pic">
         <RecipeCover food={food} it={it} />
-        <span className="rc-type">{recipeTypeOf(it)?.groupLabel ?? food.catOf(it.category)?.label ?? 'Receita'}</span>
+        <span className="rc-type">{recipeTypeOf(it)?.groupLabel ?? food.catOf(it.category)?.label ?? (it.kind === 'montagem' ? 'Prato montado' : 'Receita')}</span>
         {it.favorite && (
           <i className="rc-heart" aria-label="favorita">
             <Heart aria-hidden fill="currentColor" />
@@ -84,7 +84,7 @@ function RecipeRows({ food, rows, onOpen }: { food: Food; rows: FoodItem[]; onOp
 }
 
 /** Quantas coisas dá para fazer agora, inteiras, com o que está no estoque. */
-export const makeNow = (food: Food) => food.items.filter((it) => (it.kind === 'preparo' || it.kind === 'montagem') && (it.ingredients.length > 0 || it.parts.length > 0) && canMake(consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name })), food.byId))
+export const makeNow = (food: Food) => food.items.filter((it) => (it.kind === 'preparo' || it.kind === 'montagem') && !isHomemade(it) && (it.ingredients.length > 0 || it.parts.length > 0) && canMake(consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name })), food.byId))
 
 /** Receitas: a galeria, com os tipos que ela pediu (Sobremesas e Cafés abrem em quentes e gelados). */
 export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string) => void }) {
@@ -99,11 +99,13 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
   const [help, setHelp] = useState(false)
   const v = useThingViews('comida-receitas', 'Receitas', 'cada receita num cartão, com a foto e a nota')
   const all = food.items.filter(isRecipe)
+  // os pratos montados ficam aqui, separados das receitas (30/12): a Biblioteca é só o que ela compra
+  const dishes = food.items.filter((it) => it.kind === 'montagem')
   const cats = recipeCats()
   const types = recipeTypes()
   const subs = types.filter((t) => t.group === group && t.sub)
-  const shown = all
-    .filter((r) => !group || recipeTypeOf(r)?.group === group)
+  const shown = (group === 'montagens' ? dishes : all)
+    .filter((r) => !group || group === 'montagens' || recipeTypeOf(r)?.group === group)
     .filter((r) => !sub || recipeTypeOf(r)?.id === sub)
     .filter((r) => made === 'todas' || (made === 'fiz' ? r.uses.length > 0 : !r.uses.length))
     .filter((r) => !fav || r.favorite)
@@ -125,7 +127,7 @@ export function RecipesView({ food, onOpen }: { food: Food; onOpen: (id: string)
         </Button>
       </ToolbarTop>
       <div className="wsh-bar">
-        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || ['cafe', 'caseiro'].includes(c.id) || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id) || !all.length).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length }))]} />
+        <CountChips label="Tipo de receita" value={group} onChange={(v) => (setGroup(v), setSub(''))} options={[{ value: '', label: 'Tudo', n: all.length }, ...cats.filter((c) => c.id === group || ['cafe', 'caseiro'].includes(c.id) || !isBaseRecipeCat(c.id) || all.some((r) => recipeTypeOf(r)?.group === c.id) || !all.length).map((c) => ({ value: c.id, label: c.label, n: all.filter((r) => recipeTypeOf(r)?.group === c.id).length })), ...(dishes.length || group === 'montagens' ? [{ value: 'montagens', label: 'Pratos montados', n: dishes.length }] : [])]} />
         <div className="wsh-filters">
           <PillSelect label="Mostrar" value={made} neutral="todas" onChange={setMade} options={[{ value: 'todas', label: 'todas' }, { value: 'fiz', label: 'já fiz' }, { value: 'quero', label: 'quero fazer' }]} />
           <FavFilter on={fav} onChange={setFav} />
@@ -206,7 +208,7 @@ export function StockIdeas({ food, onClose, onOpen }: { food: Food; onClose: () 
   const [edits, setEdits] = useState<Record<string, { day: string; slot: MealSlot }>>({})
   const [step, setStep] = useState<'escolher' | 'cardapio'>('escolher')
   const needs = (it: FoodItem) => consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name }))
-  const pool = useMemo(() => food.items.filter((it) => (it.kind === 'preparo' || it.kind === 'montagem') && (it.ingredients.length > 0 || it.parts.length > 0) && canMake(consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name })), food.byId)), [food.items, food.byId])
+  const pool = useMemo(() => food.items.filter((it) => (it.kind === 'preparo' || it.kind === 'montagem') && !isHomemade(it) && (it.ingredients.length > 0 || it.parts.length > 0) && canMake(consolidate(needsOf(it, it.servings || 2, food.byId, { t: 'receita', id: it.id, label: it.name })), food.byId)), [food.items, food.byId])
   const slotOf = (it: FoodItem) => slotsFor(it, food.catOf(it.category))
   const groups = MOMENTS.map((m) => ({ ...m, rows: pool.filter((it) => m.slots.includes(slotOf(it)[0]!)) })).filter((g) => g.rows.length)
   const withoutQty = food.items.filter((it) => isRecipe(it) && !needs(it).length).length

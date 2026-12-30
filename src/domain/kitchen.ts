@@ -63,6 +63,7 @@ export const guessMarket = (name: string, cats: string[]): string | null => {
   const n = plain(name)
   if (/^(presunto|mortadela|salame|peito de peru|blanquet|queijo|mussarela|mucarela)/.test(n)) return 'frios'
   if (/^(batata(?! (frita|palha))|aipim|mandioca|inhame|alho|cebola|cebolinha|salsinha|coentro|gengibre)/.test(n)) return 'verduras'
+  if (/^leite em po/.test(n)) return 'mercearia'
   return MARKET[cats[0] ?? ''] ?? null
 }
 /** Sal, açúcar, fermento: não vale a pena medir cada colher. */

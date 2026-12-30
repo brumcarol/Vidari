@@ -5,6 +5,7 @@ import type { FoodItem, MealSlot } from '@/domain/entities'
 import { consolidate, dishAsRecipe, fmtQty, isHomemade, isProduct, isRecipe, lacks, madeWith, MEAL_SLOT_LABELS, needsOf, PLAN_SLOTS, prepCategory, recipeRole, round, slotsFor } from '@/domain/food'
 import { autoName, BUILDS, defaultMeasure, DRINK_CATS, DRINK_COLORS, FILLINGS, measureStart, MEASURES, measureStep, partsFor, sidesOf, typesOf, type BuildSide, type Measure } from '@/domain/meal-build'
 import { cn } from '@/lib/cn'
+import { toast } from '@/design-system/components/Toaster'
 import { todayISO } from '@/lib/format'
 import { matchesQuery } from '@/lib/search'
 import { DayPicker } from '../common/DayPicker'
@@ -120,7 +121,7 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
   /** O que aparece numa parte. A que não tem nada vira um botão pequeno no fim, sem ocupar a tela. */
   const stepPool = (role: string) => food.items.filter((it) => it.kind !== 'montagem' && it.kind !== 'produto' && (fits(it, role) || !!picks[role]?.includes(it.id)) && (from === 'tudo' || isRecipe(it) === (from === 'receitas')) && matchesQuery(it.name, q))
   const empty = steps.filter((s) => !stepPool(s.role).length)
-  const thing = asRecipe ? 'receita' : 'montagem'
+  const thing = asRecipe ? 'receita' : 'prato'
   const plate = [...new Map(full.filter((b) => b.s !== 'beber').flatMap((b) => b.chosen).map((c) => [c.id, c])).values()]
   const glass = built.find((b) => b.s === 'beber')
   const inGlass = (glass?.chosen ?? []).filter((c) => !['b-base', 'b-leite'].includes(c.role)).slice(0, 3)
@@ -323,7 +324,7 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
             {missing.length > 0 && <p className="m-0 text-sm text-muted">Falta no estoque: {[...new Set(missing.map((m) => food.byId.get(m.itemId)?.name))].join(', ')}</p>}
             {full.filter((b) => !b.alone).map((b) => (
               <label key={b.s} className="pill-f">
-                {b.s === 'prato' ? 'Nome da montagem' : b.s === 'comer' ? 'Nome da comida' : 'Nome da bebida'}
+                {b.s === 'prato' ? 'Nome do prato' : b.s === 'comer' ? 'Nome da comida' : 'Nome da bebida'}
                 <input value={names[b.s]} maxLength={200} onChange={(e) => setNames((x) => ({ ...x, [b.s]: e.target.value }))} placeholder={b.auto} />
               </label>
             ))}
@@ -334,7 +335,7 @@ export function Builder({ food, onClose, onOpen, start }: { food: Food; onClose:
             <Button className="w-full" disabled={!ok} onClick={plan}>
               Salvar e pôr no planejamento
             </Button>
-            <Button variant="secondary" className="w-full" disabled={!ok || full.every((b) => b.alone)} onClick={() => (full.filter((b) => !b.alone).forEach(save), onClose())}>
+            <Button variant="secondary" className="w-full" disabled={!ok || full.every((b) => b.alone)} onClick={() => (full.filter((b) => !b.alone).forEach(save), toast({ message: asRecipe ? 'Guardado em Receitas.' : 'Guardado em Receitas, Pratos montados.' }), onClose())}>
               Salvar {thing}
             </Button>
             {!ok && <p className="m-0 text-center text-xs text-muted">Escolha o que quiser. Nada é obrigatório.</p>}

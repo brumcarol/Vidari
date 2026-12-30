@@ -97,7 +97,7 @@ export function PageHeader({ page, children, bare }: { page: PageDef; children?:
         {inStudies && !bare && <StudyMenuButton />}
         {spirit && !bare && <SpiritMenuButton />}
       </div>
-      {!bare && level < 3 && <p className="topo-sum">{page.summary}</p>}
+      {!bare && level < 3 && page.summary && <p className="topo-sum">{page.summary}</p>}
       {!bare && hasCity && WITH_TIP.includes(page.key) && (
         <Suspense fallback={null}>
           <WeatherTip pageKey={page.key} />

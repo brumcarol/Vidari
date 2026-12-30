@@ -135,7 +135,7 @@ export const stockText = (it: Pick<FoodItem, 'stock' | 'unit' | 'yieldText'>) =>
 export function yieldLabel(it: Pick<FoodItem, 'kind' | 'category' | 'servings' | 'unit'>) {
   const n = it.servings || 2
   const t = recipeTypeOf(it as FoodItem)
-  if (isHomemade(it)) return (it.servings ?? 0) > 1 ? `rende ${fmtQty(n, it.unit)}` : 'falta pôr quanto rende'
+  if (isHomemade(it)) return (it.servings ?? 0) > 1 ? `rende ${fmtQty(n, it.unit === 'un' ? 'unidades' : it.unit)}` : 'falta pôr quanto rende'
   const [one, many] = t?.drink ? ['copo', 'copos'] : t?.group === 'bolo' ? ['unidade', 'unidades'] : ['pessoa', 'pessoas']
   return `${fmtQty(n)} ${n === 1 ? one : many}`
 }
@@ -229,7 +229,7 @@ export function yieldOf(per: number | null, unit: string | null | undefined, lea
 /** “compro por kg” ou “compro saco de 5 kg”. */
 export function buyText(it: Pick<FoodItem, 'yieldText' | 'unit'>): string | null {
   const pack = packInfo(it)
-  return pack ? `compro ${pack.name} de ${fmtQty(pack.size, it.unit)}` : it.unit ? `compro por ${it.unit}` : null
+  return pack ? `compro ${pack.name} de ${fmtQty(pack.size, it.unit)}` : it.unit ? `compro por ${{ un: 'unidade', g: 'grama', L: 'litro' }[it.unit] ?? it.unit}` : null
 }
 /** Para quantas porções foi a refeição: a maior conta entre as coisas dela. */
 export const mealPortions = (m: Pick<FoodMeal, 'items'>, byId: Map<string, FoodItem>) =>
@@ -395,13 +395,14 @@ const FOOD_EMOJI: [RegExp, string][] = [
   [/suco|limonada/, '🧃'], [/vitamina|smoothie|milk ?shake/, '🥤'], [/bolo de caneca|cupcake|muffin/, '🧁'], [/bolo|torta doce|cheesecake|brownie/, '🍰'], [/sorvete|gelato|picole/, '🍨'], [/pudim|flan|mousse|gelatina/, '🍮'],
   [/panqueca|crepioca|waffle/, '🥞'], [/pizza/, '🍕'], [/hamburguer|burger/, '🍔'], [/cachorro.quente|hot ?dog/, '🌭'], [/sanduiche|misto|toast/, '🥪'], [/wrap|burrito/, '🌯'], [/taco/, '🌮'], [/sopa|caldo de|caldo\b|canja|creme de abobora/, '🍲'],
   [/salada/, '🥗'], [/macarrao|espaguete|massa|lasanha|nhoque|rondelli|penne|talharim/, '🍝'], [/tapioca/, '🫓'], [/omelete|ovo mexido|ovos mexidos|ovo frito/, '🍳'], [/ovo/, '🥚'], [/iogurte|coalhada/, '🥣'], [/aveia|granola|cereal|mingau|chia|linhaca/, '🥣'],
+  [/gelo de cafe|^gelos?\b|pedras? de cafe/, '🧊'], [/cafe gelado|iced coffee|frappe/, '🧋'], [/chantill?y/, '🍦'], [/calda|cobertura|caramelo/, '🍯'],
   [/cafe|cappuccino|capuccino|expresso|espresso|mocha|latte/, '☕'], [/\bcha\b|matcha|\bmate\b/, '🍵'], [/leite condensado|leite em po/, '🥫'], [/leite|creme de leite|nata/, '🥛'], [/manteiga|margarina/, '🧈'], [/queijo|mucarela|mussarela|parmesao|ricota|requeijao|cream cheese/, '🧀'],
   [/frango|peru|galinha|coxa/, '🍗'], [/bacon|presunto|linguica|calabresa|salame|peito de peru/, '🥓'], [/carne|bife|patinho|alcatra|costela|picanha|acem/, '🥩'], [/camarao/, '🦐'], [/peixe|atum|salmao|tilapia|sardinha|bacalhau/, '🐟'],
   [/batata.doce/, '🍠'], [/batata frita|batata palha/, '🍟'], [/batata/, '🥔'], [/arroz/, '🍚'], [/feijao|lentilha|grao.de.bico|ervilha/, '🫘'], [/pao|torrada|baguete/, '🍞'], [/farinha|fuba|amido|maizena|fermento|trigo/, '🌾'], [/biscoito|bolacha|cookie/, '🍪'],
   [/tomate/, '🍅'], [/cebola/, '🧅'], [/alho/, '🧄'], [/cenoura/, '🥕'], [/brocolis|couve.flor/, '🥦'], [/abobora|moranga/, '🎃'], [/abobrinha|pepino/, '🥒'], [/berinjela/, '🍆'], [/milho|pipoca/, '🌽'], [/pimentao/, '🫑'], [/pimenta/, '🌶️'], [/cogumelo|champignon/, '🍄'],
   [/alface|couve|espinafre|rucula|repolho|agriao|folha/, '🥬'], [/salsinha|cebolinha|coentro|manjericao|oregano|alecrim|hortela|tempero|louro|tomilho/, '🌿'], [/gengibre/, '🫚'], [/aipim|mandioca|inhame|beterraba|chuchu/, '🥔'], [/azeitona/, '🫒'], [/abacate/, '🥑'],
   [/banana/, '🍌'], [/maca\b|macas\b/, '🍎'], [/morango|frutas vermelhas|framboesa/, '🍓'], [/mirtilo|blueberry|acai/, '🫐'], [/limao/, '🍋'], [/laranja|tangerina|mexerica/, '🍊'], [/uva|passas/, '🍇'], [/manga|mamao/, '🥭'], [/abacaxi/, '🍍'], [/melancia/, '🍉'], [/melao/, '🍈'], [/pera\b/, '🍐'], [/pessego/, '🍑'], [/kiwi/, '🥝'], [/coco/, '🥥'], [/cereja/, '🍒'],
-  [/chocolate|cacau|nutella/, '🍫'], [/\bmel\b/, '🍯'], [/acucar|adocante/, '🍚'], [/\bsal\b/, '🧂'], [/azeite|oleo|vinagre/, '🫙'], [/amendoim|castanha|nozes|amendoa/, '🥜'], [/molho|extrato|ketchup|mostarda|maionese/, '🥫'], [/agua/, '💧'], [/vinho/, '🍷'], [/gelo/, '🧊'],
+  [/chocolate|cacau|nutella/, '🍫'], [/\bmel\b/, '🍯'], [/acucar|adocante/, '🥄'], [/\bsal\b/, '🧂'], [/azeite|oleo|vinagre/, '🫙'], [/amendoim|castanha|nozes|amendoa/, '🥜'], [/molho|extrato|ketchup|mostarda|maionese/, '🥫'], [/agua/, '💧'], [/vinho/, '🍷'], [/gelo/, '🧊'],
 ]
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 export function foodEmoji(name: string, fallback = '🍽️') {
@@ -523,7 +524,7 @@ export const daysBetween = (from: string, to: string) => {
 }
 
 /** A página de um item: as receitas ficam em Receitas; o resto, na Biblioteca. */
-export const foodPath = (it: Pick<FoodItem, 'kind' | 'category'>) => (isRecipe(it) ? '/corpo/alimentacao/receitas' : '/corpo/alimentacao/biblioteca')
+export const foodPath = (it: Pick<FoodItem, 'kind' | 'category'>) => (isRecipe(it) || it.kind === 'montagem' ? '/corpo/alimentacao/receitas' : '/corpo/alimentacao/biblioteca')
 
 const LITTLE = new Set(['com', 'para', 'dos', 'das', 'pro', 'uma', 'por'])
 const words = (n: string) => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !LITTLE.has(w))

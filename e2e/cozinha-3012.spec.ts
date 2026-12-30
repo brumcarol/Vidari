@@ -69,7 +69,7 @@ test('Receita: o tipo primeiro, o ingrediente escrito do jeito dela, e a escolha
   await m.getByRole('region', { name: 'Legumes e vegetais' }).getByRole('button', { name: /^Cebola/ }).click()
   await m.getByRole('region', { name: 'Temperos' }).getByRole('button', { name: /^Cebola/ }).click()
   await expect(m.getByRole('button', { name: 'Escolher outro em Molhos' })).toBeVisible()
-  await m.getByRole('button', { name: 'Salvar montagem' }).click()
+  await m.getByRole('button', { name: 'Salvar prato' }).click()
   await expect(m).toHaveCount(0)
   const dish = (await items(page)).find((i) => i.kind === 'montagem')!
   expect(dish.parts.map((p) => p.role)).toEqual(['proteina', 'legume', 'tempero'])
