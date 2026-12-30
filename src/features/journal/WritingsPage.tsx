@@ -59,7 +59,7 @@ function useWritings() {
   return { list, loading: loading.some(Boolean) }
 }
 
-/** Diário › Tudo que escrevi (31/12): um caderno com o que ela escreveu em qualquer parte do app, para folhear ou abrir pelo calendário. */
+/** Palavras › Tudo que escrevi (31/12): um caderno com o que ela escreveu em qualquer parte do app, para folhear ou abrir pelo calendário. */
 export function WritingsPage() {
   const search = useSearch({ strict: false }) as WritingsSearch
   const navigate = useNavigate()
@@ -71,7 +71,7 @@ export function WritingsPage() {
   const days = useMemo(() => [...new Set(shown.map((w) => w.day))], [shown])
   // sem dia escolhido, abre no último em que ela escreveu
   const day = search.d ?? days.filter((d) => d <= today).at(-1) ?? today
-  const go = (p: WritingsSearch) => void navigate({ to: '/palavras/meu-diario/tudo' as never, search: { ...(search.d ? { d: search.d } : {}), ...(search.v ? { v: search.v } : {}), ...(src ? { de: src } : {}), ...p } as never, replace: true })
+  const go = (p: WritingsSearch) => void navigate({ to: '/palavras/tudo-que-escrevi' as never, search: { ...(search.d ? { d: search.d } : {}), ...(search.v ? { v: search.v } : {}), ...(src ? { de: src } : {}), ...p } as never, replace: true })
   const used = new Set(list.map((w) => w.src))
   const options = (Object.keys(WRITING_SOURCES) as WritingSource[]).filter((s) => used.has(s) || s === src).map((s) => ({ value: s as string, label: WRITING_SOURCES[s].label, color: WRITING_SOURCES[s].color }))
   return (

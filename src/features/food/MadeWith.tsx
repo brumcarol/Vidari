@@ -29,7 +29,7 @@ export function MadeWith({ food, it, onOpen }: { food: Food; it: FoodItem; onOpe
             </Button>
           )}
           <Button size="sm" variant="secondary" onClick={() => setAdd('receita')}>
-            <Plus aria-hidden /> {roles.length > 0 ? 'Prato completo' : 'Receita'}
+            <Plus aria-hidden /> {roles.length > 0 ? 'Prato principal' : 'Receita'}
           </Button>
         </span>
       </div>

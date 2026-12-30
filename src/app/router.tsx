@@ -292,6 +292,16 @@ const oldDiaryPrivacyRoute = createRoute({
   },
 })
 
+/** “Tudo que escrevi” saiu de dentro do Diário e virou página de Palavras (31/12). */
+const oldWritingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/palavras/meu-diario/tudo',
+  validateSearch: validateWritingsSearch,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: '/palavras/tudo-que-escrevi', search, replace: true } as never)
+  },
+})
+
 /** A antiga Biblioteca › Avaliações (22/12): virou o Diário de leitura (a mesma página, as mesmas avaliações). */
 const oldBookReviewsRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -351,7 +361,7 @@ const diarySessionRoute = createRoute({ getParentRoute: () => rootRoute, path: '
 const StudyNotebookPage = lazyRouteComponent(() => import('@/features/studies/NotebookPage'), 'NotebookRoutePage')
 const validateNotebookSearch = (s: Record<string, unknown>): { p?: string } => (typeof s.p === 'string' && /^[\w-]{1,40}$/.test(s.p) ? { p: s.p } : {})
 const notebookRoute = createRoute({ getParentRoute: () => rootRoute, path: '/pilares/estudos/caderno/$id', component: StudyNotebookPage, validateSearch: validateNotebookSearch, staticData: { pageKey: 'estudos' } })
-const routeTree = rootRoute.addChildren([notebookRoute, oldJournalNotebookRoute, dashboardRoute, ...oldSystemRoutes, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldMarketRoute, oldFinMarketRoute, oldBookReviewsRoute, ...oldReadingRoutes, ...oldBodyRoutes, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
+const routeTree = rootRoute.addChildren([notebookRoute, oldJournalNotebookRoute, dashboardRoute, ...oldSystemRoutes, oldMusicRoute, oldWishRoute, oldDiaryPrivacyRoute, oldWritingsRoute, oldMarketRoute, oldFinMarketRoute, oldBookReviewsRoute, ...oldReadingRoutes, ...oldBodyRoutes, itemRoute, minisRoute, poemRoute, diarySessionRoute, ...pageRoutes])
 
 /**
  * Navegação sem piscar (D203): se a página nova demora (o arquivo dela ainda está chegando), em vez de

@@ -94,8 +94,8 @@ export const round = (n: number, d = 2) => Math.round(n * 10 ** d) / 10 ** d
 /** A quantidade para outro número de porções (a receita guardada não muda). */
 export const scaleQty = (qty: number | null | undefined, base: number, servings: number) => (qty == null ? null : round((qty * servings) / (base > 0 ? base : 1), 3))
 
-const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções', dente: 'dentes', xícara: 'xícaras', copo: 'copos' }
-/** 2 fatias, 1 fatia: só as medidas de porção mudam; kg, pacote e as outras ficam como ela escolheu. */
+const PLURALS: Record<string, string> = { fatia: 'fatias', colher: 'colheres', folha: 'folhas', pitada: 'pitadas', porção: 'porções', dente: 'dentes', xícara: 'xícaras', copo: 'copos', pacote: 'pacotes', saco: 'sacos', bandeja: 'bandejas', caixa: 'caixas', pote: 'potes', lata: 'latas', garrafa: 'garrafas', dúzia: 'dúzias', maço: 'maços' }
+/** 2 fatias, 3 sacos, 1 lata: kg, g, ml, L e un ficam como estão. */
 export const unitWord = (n: number, unit: string) => (n > 1 ? (PLURALS[unit] ?? unit) : unit)
 export function fmtQty(n: number | null | undefined, unit?: string | null) {
   if (n == null) return '—'
@@ -185,6 +185,8 @@ export const UNITS = ['un', 'g', 'kg', 'ml', 'L', 'pacote', 'saco', 'bandeja', '
 
 /** As medidas que são embalagem fechada: dá para dizer quanto vem dentro (saco de 5 kg). */
 export const PACK_UNITS = ['pacote', 'saco', 'bandeja', 'caixa', 'pote', 'lata', 'garrafa']
+/** A medida ao entrar numa receita: a da compra, menos no tempero comprado em saco ou pote, que vai em colher (ela troca se quiser). */
+export const cookUnit = (unit: string | null | undefined, spice: boolean) => (spice && unit && PACK_UNITS.includes(unit) ? 'colher' : (unit ?? null))
 export interface PackInfo { name: string; size: number }
 /** A embalagem em que ele é comprado (30/12). O estoque conta pelo que vem dentro (kg); fica escrita no fim do rendimento: “… · saco de 5 kg”. */
 export function packInfo(it: Pick<FoodItem, 'yieldText'>): PackInfo | null {
@@ -411,7 +413,7 @@ const FOOD_EMOJI: [RegExp, string][] = [
   [/frango|peru|galinha|coxa/, '🍗'], [/bacon|presunto|linguica|calabresa|salame|peito de peru/, '🥓'], [/carne|bife|patinho|alcatra|costela|picanha|acem/, '🥩'], [/camarao/, '🦐'], [/peixe|atum|salmao|tilapia|sardinha|bacalhau/, '🐟'],
   [/batata.doce/, '🍠'], [/batata frita|batata palha/, '🍟'], [/batata/, '🥔'], [/arroz/, '🍚'], [/feijao|lentilha|grao.de.bico|ervilha/, '🫘'], [/pao|torrada|baguete/, '🍞'], [/farinha|fuba|amido|maizena|fermento|trigo/, '🌾'], [/biscoito|bolacha|cookie/, '🍪'],
   [/tomate/, '🍅'], [/cebola/, '🧅'], [/alho/, '🧄'], [/cenoura/, '🥕'], [/brocolis|couve.flor/, '🥦'], [/abobora|moranga/, '🎃'], [/abobrinha|pepino/, '🥒'], [/berinjela/, '🍆'], [/milho|pipoca/, '🌽'], [/pimentao/, '🫑'], [/pimenta/, '🌶️'], [/cogumelo|champignon/, '🍄'],
-  [/alface|couve|espinafre|rucula|repolho|agriao|folha/, '🥬'], [/salsinha|cebolinha|coentro|manjericao|oregano|alecrim|hortela|tempero|louro|tomilho/, '🌿'], [/gengibre/, '🫚'], [/aipim|mandioca|inhame|beterraba|chuchu/, '🥔'], [/azeitona/, '🫒'], [/abacate/, '🥑'],
+  [/alface|couve|espinafre|rucula|repolho|agriao|folha/, '🥬'], [/salsinha|cebolinha|coentro|manjericao|oregano|alecrim|hortela|tempero|louro|tomilho|chimichurri|lemon pepper|moscada|colorau|paprica|cominho|acafrao|curry|orega/, '🌿'], [/gengibre/, '🫚'], [/aipim|mandioca|inhame|beterraba|chuchu/, '🥔'], [/azeitona/, '🫒'], [/abacate/, '🥑'],
   [/banana/, '🍌'], [/maca\b|macas\b/, '🍎'], [/morango|frutas vermelhas|framboesa/, '🍓'], [/mirtilo|blueberry|acai/, '🫐'], [/limao/, '🍋'], [/laranja|tangerina|mexerica/, '🍊'], [/uva|passas/, '🍇'], [/manga|mamao/, '🥭'], [/abacaxi/, '🍍'], [/melancia/, '🍉'], [/melao/, '🍈'], [/pera\b/, '🍐'], [/pessego/, '🍑'], [/kiwi/, '🥝'], [/coco/, '🥥'], [/cereja/, '🍒'],
   [/chocolate|cacau|nutella/, '🍫'], [/\bmel\b/, '🍯'], [/acucar|adocante/, '🥄'], [/\bsal\b/, '🧂'], [/azeite|oleo|vinagre/, '🫙'], [/amendoim|castanha|nozes|amendoa/, '🥜'], [/molho|extrato|ketchup|mostarda|maionese/, '🥫'], [/agua/, '💧'], [/vinho/, '🍷'], [/gelo/, '🧊'],
 ]

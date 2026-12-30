@@ -39,6 +39,8 @@ test('Tomate é tempero e acompanhamento, e na receita entra em Temperos', async
   const r = page.getByRole('dialog', { name: /^Editar Molho/ })
   await r.getByRole('button', { name: 'Tempero', exact: true }).click()
   const p = page.getByRole('dialog', { name: 'Temperos da Biblioteca' })
+  // só temperos (e o tomate, que também é): o arroz fica em Ingrediente
+  await expect(p.getByRole('button', { name: /Arroz \(teste\)/ })).toHaveCount(0)
   await p.getByRole('button', { name: /Alho \(teste\)/ }).click()
   await p.getByRole('button', { name: /Tomate \(teste\)/ }).click()
   await p.getByRole('button', { name: /^Adicionar/ }).click()
@@ -48,6 +50,12 @@ test('Tomate é tempero e acompanhamento, e na receita entra em Temperos', async
   await r.getByRole('button', { name: 'Tomate (teste) é tempero nesta receita' }).click()
   await expect(g).not.toContainText('Tomate (teste)')
   await r.getByRole('button', { name: 'Tomate (teste) é tempero nesta receita' }).click()
+  // em Ingrediente aparece o resto, e entra como ingrediente
+  await r.getByRole('button', { name: 'Ingrediente', exact: true }).click()
+  const q = page.getByRole('dialog', { name: 'Ingredientes da Biblioteca' })
+  await expect(q.getByRole('button', { name: /Arroz \(teste\)/ })).toBeVisible()
+  await expect(q.getByRole('button', { name: /Alho \(teste\)/ })).toHaveCount(0)
+  await q.getByRole('button', { name: 'Cancelar' }).click()
   await r.getByRole('button', { name: 'Salvar', exact: true }).click()
   const l = page.getByRole('list', { name: 'Temperos' })
   await expect(l.getByRole('listitem')).toHaveCount(2)

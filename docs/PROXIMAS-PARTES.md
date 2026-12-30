@@ -4,6 +4,7 @@
 **22/12 (6) — ESTADO ATUAL:** ajustes da 1ª leva feitos (D265).
 31/12 (2): cartão de crédito, remédios e vacinas, consulta única e botão de adicionar feitos (D370–D373), com o SQL `20270117000000_cartao_remedios_consulta.sql` (já rodado por ela; publicado e conferido no ar). **Próximo:** ela preenche os dados e manda melhorias; no final, **LEMBRAR** de instalar no PC, tablet e celular e ligar os avisos.
 31/12: consertos do diagnóstico (D368), Tudo que escrevi e vínculo da Conexão com o livro (D369) feitos, sem SQL. **Próximo:** prévias para ela aprovar: cartão de crédito com fatura, remédios e vacinas, consulta única entre Calendário e Saúde, o “+” que decide o tipo e um botão flutuante só no celular. No final, **LEMBRAR** de instalar nos aparelhos e ligar os avisos.
+31/12: receita e Biblioteca revistas (D374), Tudo que escrevi em Palavras (D375), página inicial protegida (D376), sem SQL. **Falta:** recuperar a arrumação da página inicial dela.
 29/12 (5): páginas principais no mesmo padrão (D358), sem SQL. **Próximo:** ela preenche os dados e manda melhorias por página; no final, **LEMBRAR** de instalar no PC, tablet e celular e ligar os avisos.
 29/12 (4): Altar de hoje novo, vela com folha dos livros e ordem dos botões do canto (D352) e a segunda leva de Espiritualidade (D353), sem SQL. **Próximo:** as melhorias de Favoritos do Mês e Planejamento, se ela mandar; ver se vale trazer as ligações do Notion; **lembrar** de instalar o Vidari no computador, tablet e celular e ligar os avisos em cada um.
 

@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { Button, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem } from '@/domain/entities'
-import { fmtQty, isBaseRecipeCat, isProduct, prepCategory, recipeRole, recipeTypes, videoOf, type RecipeType } from '@/domain/food'
+import { cookUnit, fmtQty, isBaseRecipeCat, isProduct, prepCategory, recipeRole, recipeTypes, videoOf, type RecipeType } from '@/domain/food'
 import { findNamed, guessCats, parseIngredient } from '@/domain/kitchen'
 import { cn } from '@/lib/cn'
 import { FlowAnother, useCreateFlow } from '../common/createFlow'
 import { PhotoField } from '../explore/PhotoField'
-import { ItemPicker, num, numIn } from './parts'
+import { forRecipe, ItemPicker, num, numIn, putInRecipe } from './parts'
 import { symbolOf } from './Shapes'
 import type { Food } from './useFood'
 
@@ -80,7 +80,7 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
     if (found.same) return put(found.same.id, found.same.name, food.isSpice({ id: found.same.id }))
     const cats = guessCats(said.name)
     const id = food.addProducts([{ name: said.name, cats }])[0]!
-    put(id, said.name, cats.includes('temperos'))
+    put(id, said.name, cats.length === 1 && cats[0] === 'temperos')
   }
   const save = () => {
     const n = num(rende ?? ask.start)
@@ -124,8 +124,8 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
           {it && <span aria-hidden>{symbolOf(food, it)} </span>}
           {it?.name ?? 'Item excluído'}
         </span>
-        <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="a gosto" onChange={(e) => change({ qty: num(e.target.value) })} />
-        <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.unit ?? it?.unit ?? ''} placeholder="un." onChange={(e) => change({ unit: e.target.value.slice(0, 20) || null })} />
+        <input aria-label={`Quantidade de ${it?.name ?? ''}`} value={numIn(g.qty)} inputMode="decimal" placeholder="a gosto" onChange={(e) => change({ qty: num(e.target.value), unit: cookUnit(g.unit ?? it?.unit, food.isSpice(g)) })} />
+        <input aria-label={`Unidade de ${it?.name ?? ''}`} value={g.qty == null && !g.unit ? '' : cookUnit(g.unit ?? it?.unit, food.isSpice(g)) ?? ''} placeholder="un." onChange={(e) => change({ unit: e.target.value.slice(0, 20) || null })} />
         {(spices || food.isSpice(g)) && <button type="button" className={cn('chip', food.isSpice(g) && 'is-on')} aria-pressed={food.isSpice(g)} aria-label={`${it?.name ?? ''} é tempero nesta receita`} onClick={() => change({ spice: !food.isSpice(g) })}>
           tempero
         </button>}
@@ -200,7 +200,7 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
           {told && <p className="m-0 text-sm text-muted" role="status">{told}</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" size="sm" onClick={() => setPicking('ingrediente')}>
-              <Plus aria-hidden className="h-4 w-4" /> Da Biblioteca
+              <Plus aria-hidden className="h-4 w-4" /> Ingrediente
             </Button>
             {spices && (
               <Button variant="ghost" size="sm" onClick={() => setPicking('tempero')}>
@@ -243,8 +243,10 @@ export function RecipeFormBody({ food, onClose, item, preset, onCreated }: { foo
         open={!!picking}
         onClose={() => setPicking(null)}
         title={picking === 'tempero' ? 'Temperos da Biblioteca' : 'Ingredientes da Biblioteca'}
-        filter={(i) => i.id !== item?.id && i.kind !== 'montagem'}
-        onPick={(ids) => setIngs((s) => [...s, ...ids.filter((id) => !s.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: food.byId.get(id)?.unit ?? null, ...(picking === 'tempero' ? { spice: true } : {}) }))])}
+        plain={picking === 'tempero'}
+        start="biblioteca"
+        filter={(i) => i.id !== item?.id && i.kind !== 'montagem' && (!spices || forRecipe(food, picking === 'tempero')(i))}
+        onPick={(ids) => setIngs((s) => putInRecipe(food, s, ids, picking === 'tempero'))}
       />
     </>
   )

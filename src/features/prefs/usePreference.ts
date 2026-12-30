@@ -42,5 +42,5 @@ export function usePreference<T extends Record<string, unknown>>(key: string, fa
     waiting.current = null
     save(w)
   }, [loaded, save])
-  return { value, save, loading: q.isLoading }
+  return { value, save, loading: q.isLoading, ready: loaded }
 }

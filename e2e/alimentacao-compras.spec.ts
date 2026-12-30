@@ -29,7 +29,7 @@ test('fluxo real: ingrediente → receita → refeição → gerar lista → com
   await d.getByLabel('Nome', { exact: true }).fill('Arroz soltinho')
   await d.getByText('Mais detalhes').click()
   await d.getByLabel(/^Vídeo/).fill('https://www.instagram.com/reel/ABC123/')
-  await d.getByRole('button', { name: 'Da Biblioteca' }).click()
+  await d.getByRole('button', { name: 'Ingrediente', exact: true }).click()
   const pick = dialog(page, 'Ingredientes da Biblioteca')
   await pick.getByRole('button', { name: /Arroz teste/ }).click()
   await pick.getByRole('button', { name: /^Adicionar/ }).click()

@@ -1561,3 +1561,17 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 ## D373. Botão de adicionar (31/12)
 - No celular a coluna do canto virou um **+** só: caixa de escrever, vela, música, gasto e Caixa de entrada dentro. No computador e no tablet a coluna continua igual.
 - “Escreva do seu jeito” entende também Pendência, Rotina (“toda segunda”), hábito novo (“todo dia”) e “em 3x” no cartão. Nada é guardado sem confirmar; o que não reconhece segue para a Caixa de entrada.
+
+## D374. Receita: ingrediente e tempero separados; revisão da Biblioteca e das Receitas (31/12)
+- **+ Ingrediente** mostra tudo o que não é só tempero e abre na Biblioteca; **+ Tempero** mostra só os temperos. Cada coisa entra onde ela escolheu, e o que já estava na receita troca de lugar. Manteiga, margarina e azeite aparecem nos dois.
+- Sem escolha guardada, só é tempero o que está **só** em Temperos e cujo nome não indica outra categoria (tomate, cebola e azeite viram ingrediente).
+- Tempero comprado em saco ou pote entra na receita em **colher**, e “a gosto” não mostra medida.
+- A receita diz sempre “para 5 pessoas” (copos nas bebidas, unidades nos bolos), nunca “porções” numa tela e “pessoas” na outra.
+- Mesmo nome para a mesma coisa: “Montar prato” (era também “Criar prato”), “Prato principal” (era também “Prato completo”), “Mercado”. Plural nas embalagens (3 sacos). O mesmo desenho nos cartões, na tabela e na ficha.
+
+## D375. Tudo que escrevi é página de Palavras (31/12)
+- **Muda o D369:** `/palavras/tudo-que-escrevi`, no menu de Palavras. O endereço antigo leva a ela.
+
+## D376. Página inicial: nunca mostrar nem gravar o padrão antes de ler o dela (31/12)
+- Enquanto a preferência não chega, a inicial diz “Buscando os seus blocos…” e não grava nada.
+- Na fila de gravação, a base da junção inclui o que ainda está sendo enviado: desfazer logo depois não se perde.

@@ -1652,3 +1652,8 @@ O app abre e atualiza mais rápido, funciona sem internet e não perde escrita f
 - **Consulta única:** a mesma consulta no Calendário e em Médicos; mudar num lado muda no outro (D372).
 - **Botão +** no celular e escrever rotina, hábito, pendência e parcelas do seu jeito (D373).
 - Migração `20270117000000_cartao_remedios_consulta.sql`.
+
+## Receita, Biblioteca, Tudo que escrevi e página inicial (31/12) ✔
+- Receita com **+ Ingrediente** e **+ Tempero** em listas separadas; revisão de nomes, medidas e desenhos da Biblioteca e das Receitas (D374).
+- **Tudo que escrevi** virou página de Palavras (D375).
+- Página inicial espera os blocos dela chegarem e nunca grava o padrão por cima (D376). Sem SQL.

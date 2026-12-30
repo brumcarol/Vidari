@@ -11,7 +11,7 @@ import type { FoodItem, FoodMeal, MealItem, MealSlot } from '@/domain/entities'
 import { PagePending, PendingLink } from '../common/PageBlocks'
 import { Block, Line } from '../common/Blocks'
 import { CatsButton } from '../common/CatsEditor'
-import { homeCatOf, isHomemade, isLoose, stockText, lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
+import { homeCatOf, isHomemade, isLoose, stockText, lacks, addDays, consolidate, isProduct, isRecipe, buyText, mealPortions, portionsText, yieldShown, yieldLabel, DEFAULT_FOOD_CATS, fmtMoney, fmtQty, MEAL_SLOT_ICONS, MEAL_SLOT_LABELS, needsOfMeals, PLAN_SLOTS, restockQty, SPLIT_SLOTS, STARTER_ITEMS, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, avgUnitPrice, unitPrice, purchasesOf, weekStart, type FoodCat } from '@/domain/food'
 import { OLD_CATS, withPantry } from '@/domain/kitchen'
 import { ManyDialog, WhereDialog } from './PantryHelp'
 import { todayISO } from '@/lib/format'
@@ -25,7 +25,7 @@ import { Builder } from './Builder'
 import { FoodItemPage } from './ItemPage'
 import { RecipePage } from './RecipePage'
 import { makeNow, RecipesView, StockIdeas, StockIdeasButton } from './Recipes'
-import { Dish, RecipeCover, stockLook, StockShape } from './Shapes'
+import { Dish, RecipeCover, stockLook, StockShape, symbolOf } from './Shapes'
 import { Photo } from '../explore/PhotoField'
 import { witchLook } from './WitchVessels'
 import { Shelf, ShelfItem, ShelfRow } from '../common/Shelf'
@@ -738,7 +738,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
     { key: 'name', label: 'Nome', fixed: true, cell: (it) => <button type="button" className="fd-link font-semibold" onClick={() => onOpen(it.id)}>{it.name}</button>, sort: (it) => it.name.toLowerCase() },
     textCol('cat', 'Categoria', (it) => catInfos(food, it).map((c) => c.label).join(', '), { chipColor: (it) => catInfo(food, it).color }),
     textCol('unit', 'Compro por', (it) => (isProduct(it) ? it.unit : null)),
-    textCol('rende', 'Rende', (it) => (isProduct(it) ? (yieldShown(it) ? portionsText(yieldShown(it)!.n, yieldShown(it)!.unit) : null) : `${it.servings} porções`)),
+    textCol('rende', 'Rende', (it) => (isProduct(it) ? (yieldShown(it) ? portionsText(yieldShown(it)!.n, yieldShown(it)!.unit) : null) : yieldLabel(it))),
     textCol('price', 'Preço', (it) => priceLine(food, it)),
     textCol('stock', 'Estoque', (it) => (it.stock != null ? stockText(it) : null)),
   ]
@@ -814,7 +814,7 @@ function Library({ food, onOpen }: { food: Food; onOpen: (id: string) => void })
           food.items.length > 0 && <p className="fd-empty">{lib.length ? 'Nada aqui com esses filtros.' : 'Nada aqui ainda. Toque em + Novo.'}</p>
         )
       ) : (
-        <NotionTable label="Biblioteca da Alimentação" rows={shown} columns={columns} rowKey={(it) => it.id} searchText={(it) => it.name} countLabel={(n) => `${n} na Biblioteca`} onNew={(name) => food.insertItem.mutate({ kind: 'ingrediente', name, category: cur?.id ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)} newLabel="Novo" />
+        <NotionTable label="Biblioteca da Alimentação" rows={shown} columns={columns} rowKey={(it) => it.id} icon={(it) => (it.photo ? <span className="stk-thumb"><Photo src={it.photo} alt="" /></span> : symbolOf(food, it))} searchText={(it) => it.name} countLabel={(n) => `${n} na Biblioteca`} onNew={(name) => food.insertItem.mutate({ kind: 'ingrediente', name, category: cur?.id ?? null, ingredients: [], parts: [], steps: [], servings: 2, links: [], uses: [], favorite: false, position: Date.now() } as never)} newLabel="Novo" />
       )}
       <FoodItemDialog food={food} open={!!adding} onClose={() => setAdding(null)} preset={adding ?? {}} />
       {help && <WhereDialog food={food} onClose={() => setHelp(false)} />}

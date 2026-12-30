@@ -82,7 +82,7 @@ export function DashboardPage() {
         <DashGrid dash={dash} editing={editing} counters={byId} />
         {dash.blocks.length === 0 && (
           <p className="text-center text-sm text-muted">
-            Nenhum bloco nesta arrumação. Abra a engrenagem (Personalizar) para escolher os blocos.
+            {dash.ready ? 'Nenhum bloco nesta arrumação. Abra a engrenagem (Personalizar) para escolher os blocos.' : 'Buscando os seus blocos…'}
           </p>
         )}
       </div>

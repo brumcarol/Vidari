@@ -38,7 +38,7 @@ export function RecipePage({ food, it, onBack, onOpen, vez }: { food: Food; it: 
     ['Primeira vez', uses[0] ? shortDate(uses[0].day) : 'ainda não fiz'],
     ['Já fiz', uses.length === 1 ? '1 vez' : `${uses.length} vezes`],
     ...(it.minutes != null ? ([['Tempo', it.minutes >= 60 ? `${Math.floor(it.minutes / 60)} h${it.minutes % 60 ? ` ${it.minutes % 60}` : ''}` : `${it.minutes} min`]] as [string, string][]) : []),
-    ['Rende', it.yieldText || (isHomemade(it) ? ((it.servings ?? 0) > 1 ? fmtQty(it.servings, it.unit) : 'falta pôr') : type?.drink || type?.group === 'bolo' ? yieldLabel(it) : `${it.servings || 2} ${(it.servings || 2) === 1 ? 'porção' : 'porções'}`)],
+    ['Rende', it.yieldText || (isHomemade(it) ? ((it.servings ?? 0) > 1 ? fmtQty(it.servings, it.unit) : 'falta pôr') : yieldLabel(it))],
     ...(isHomemade(it) ? ([['Pronto em casa', it.stock ? fmtQty(it.stock, it.unit) : 'nada ainda']] as [string, string][]) : []),
     ...(it.glasses != null ? ([['Copos', String(it.glasses)]] as [string, string][]) : []),
     ...(it.difficulty ? ([['Dificuldade', it.difficulty.toLowerCase()]] as [string, string][]) : []),
@@ -260,14 +260,14 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
     <section>
       <div className="rp-h">
         <h3>Ingredientes</h3>
-        <span className="rp-serv" role="group" aria-label="Porções">
-          <button type="button" aria-label="Menos porções" disabled={servings <= step} onClick={() => onServings(Math.max(step, servings - step))}>
+        <span className="rp-serv" role="group" aria-label="Para quantos">
+          <button type="button" aria-label="Menos" disabled={servings <= step} onClick={() => onServings(Math.max(step, servings - step))}>
             −
           </button>
           <span>
-            {isHomemade(it) ? fmtQty(servings, it.unit) : `${servings} ${servings === 1 ? 'porção' : 'porções'}`}
+            {isHomemade(it) ? fmtQty(servings, it.unit) : yieldLabel({ ...it, servings })}
           </span>
-          <button type="button" aria-label="Mais porções" onClick={() => onServings(servings + step)}>
+          <button type="button" aria-label="Mais" onClick={() => onServings(servings + step)}>
             +
           </button>
         </span>
@@ -294,7 +294,7 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
                   <small className="rp-in">já está no Mercado</small>
                 ) : (
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => send([m])} aria-label={`Pôr ${ing.name} no mercado`}>
-                    <ShoppingBasket aria-hidden /> Pôr no mercado
+                    <ShoppingBasket aria-hidden /> Pôr no Mercado
                   </button>
                 )
               ) : isHomemade(ing) ? (
@@ -312,7 +312,7 @@ function Ingredients({ food, it, servings, onServings, onOpen, onEdit }: { food:
       ))}
       {toSend.length > 1 && (
         <Button size="sm" onClick={() => send(toSend)}>
-          <ShoppingBasket aria-hidden /> Pôr os {toSend.length} que faltam no mercado
+          <ShoppingBasket aria-hidden /> Pôr os {toSend.length} que faltam no Mercado
         </Button>
       )}
       {base !== servings && <small className="text-muted">A receita guardada é para {base}.</small>}

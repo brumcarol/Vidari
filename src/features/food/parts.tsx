@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Check, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FoodIngredient, FoodItem, FoodKind } from '@/domain/entities'
-import { homeCatOf, witchCatOf, unitWord, foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
+import { cookUnit, homeCatOf, witchCatOf, unitWord, foodEmoji, isLoose, stockText, avgUnitPrice, itemQty, learnedPer, packInfo, PACK_UNITS, purchasesOf, fmtMoney, portionsPer, unitFactor, yieldLearned, yieldOf, fmtQty, intoStock, isProduct, isRecipe, prepCategory, recipeRole, recipeTypes, round, videoOf } from '@/domain/food'
 import { CAT_EXAMPLES, guessCats, guessMarket, looseByName } from '@/domain/kitchen'
 import { PLACES } from '@/domain/meal-build'
 import { todayISO } from '@/lib/format'
@@ -63,7 +63,15 @@ export function Thumb({ it, className }: { it: Pick<FoodItem, 'photo' | 'name'>;
 }
 
 /** Escolher coisas da Biblioteca (busca + categorias + fotos). Marca várias e devolve os ids. */
-export function ItemPicker({ food, open, onClose, title, filter, onPick, multi = true, chosen = [] }: { food: Food; open: boolean; onClose: () => void; title: string; filter?: (it: FoodItem) => boolean; onPick: (ids: string[]) => void; multi?: boolean; chosen?: string[] }) {
+/** O que aparece ao pôr na receita: em Temperos, o que é tempero; em Ingredientes, todo o resto (o tomate e a cebola aparecem nos dois). */
+export const forRecipe = (food: Food, spice: boolean) => (i: FoodItem) => (spice ? food.catIdsOf(i).some((c) => food.catOf(c)?.role === 'tempero') || food.isSpice({ id: i.id }) : !food.isSpice({ id: i.id }))
+/** Põe na receita onde ela escolheu; o que já estava só troca de lugar. */
+export const putInRecipe = (food: Food, list: FoodIngredient[], ids: string[], spice: boolean): FoodIngredient[] => [
+  ...list.map((x) => (ids.includes(x.id) ? { ...x, spice } : x)),
+  ...ids.filter((id) => !list.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: cookUnit(food.byId.get(id)?.unit, spice), spice })),
+]
+
+export function ItemPicker({ food, open, onClose, title, filter, onPick, multi = true, chosen = [], plain, start = 'receitas' }: { /** qual lado abre primeiro */ start?: 'receitas' | 'biblioteca'; /** sem os filtros de categoria: a lista já é de uma coisa só */ plain?: boolean; food: Food; open: boolean; onClose: () => void; title: string; filter?: (it: FoodItem) => boolean; onPick: (ids: string[]) => void; multi?: boolean; chosen?: string[] }) {
   const [q, setQ] = useState('')
   const [cat, setCat] = useState<string | null>(null)
   const [sel, setSel] = useState<string[]>([])
@@ -72,7 +80,7 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
   // escolher das Receitas ou da Biblioteca (23/12); com um lado vazio, as abas nem aparecem
   const recipes = every.filter(isRecipe)
   const both = recipes.length > 0 && recipes.length < every.length
-  const side = both ? (from ?? 'receitas') : null
+  const side = both ? (from ?? start) : null
   const pool = useMemo(() => (side ? every.filter((i) => isRecipe(i) === (side === 'receitas')) : every), [every, side])
   const cats = useMemo(() => {
     const seen = new Map<string, { label: string; color: string }>()
@@ -81,23 +89,25 @@ export function ItemPicker({ food, open, onClose, title, filter, onPick, multi =
     }
     return [...seen.values()]
   }, [pool, food])
-  const shown = pool.filter((i) => (!q || fold(i.name).includes(fold(q))) && (!cat || catInfos(food, i).some((c) => c.label === cat)))
+  const shown = pool.filter((i) => (!q || fold(i.name).includes(fold(q))) && (plain || !cat || catInfos(food, i).some((c) => c.label === cat)))
   const close = () => {
     setSel([])
     setQ('')
+    setCat(null)
+    setFrom(null)
     onClose()
   }
   return (
     <Dialog accent="#2f7a55" open={open} onOpenChange={(o) => !o && close()} title={title} wide>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          {side && <CountChips label="De onde" value={side} onChange={(v) => (setFrom(v), setCat(null))} options={[{ value: 'receitas', label: 'Receitas', n: recipes.length }, { value: 'biblioteca', label: 'Biblioteca', n: every.length - recipes.length }]} />}
+          {side && <CountChips label="De onde" value={side} onChange={(v) => (setFrom(v as 'receitas' | 'biblioteca'), setCat(null))} options={[{ value: 'receitas', label: 'Receitas', n: recipes.length }, { value: 'biblioteca', label: 'Biblioteca', n: every.length - recipes.length }].sort((a, b) => Number(b.value === start) - Number(a.value === start))} />}
           <label className="fd-search">
             <Search aria-hidden className="h-4 w-4" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar" aria-label={side === 'receitas' ? 'Buscar nas receitas' : 'Buscar na Biblioteca'} />
           </label>
         </div>
-        {cats.length > 1 && <CountChips label="Categorias" value={cat ?? ''} onChange={(v) => setCat(v || null)} options={[{ value: '', label: 'Todas' }, ...cats.map((c) => ({ value: c.label, label: c.label }))]} />}
+        {cats.length > 1 && !plain && <CountChips label="Categorias" value={cat ?? ''} onChange={(v) => setCat(v || null)} options={[{ value: '', label: 'Todas' }, ...cats.map((c) => ({ value: c.label, label: c.label }))]} />}
         {shown.length ? (
           <div className="fd-pick">
             {shown.map((i) => {
@@ -538,7 +548,7 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
               )}
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => (setAsSpice(false), setPicking(true))}>
-                  <Plus aria-hidden className="h-4 w-4" /> Da Biblioteca
+                  <Plus aria-hidden className="h-4 w-4" /> Ingrediente
                 </Button>
                 <Button variant="secondary" size="sm" onClick={() => (setAsSpice(true), setPicking(true))}>
                   <Plus aria-hidden className="h-4 w-4" /> Tempero
@@ -566,7 +576,7 @@ function FoodItemFormBody({ food, onClose, item, preset, onCreated }: Parameters
           </Button>
         </div>
       </form>
-      <ItemPicker food={food} open={picking} onClose={() => setPicking(false)} title={asSpice ? 'Temperos da Biblioteca' : 'Ingredientes da Biblioteca'} filter={(i) => i.id !== item?.id && i.kind !== 'montagem'} onPick={(ids) => setIngs((s) => [...s, ...ids.filter((id) => !s.some((x) => x.id === id)).map((id) => ({ id, qty: null, unit: food.byId.get(id)?.unit ?? null, ...(asSpice ? { spice: true } : {}) }))])} />
+      <ItemPicker food={food} open={picking} onClose={() => setPicking(false)} title={asSpice ? 'Temperos da Biblioteca' : 'Ingredientes da Biblioteca'} filter={(i) => i.id !== item?.id && i.kind !== 'montagem' && forRecipe(food, asSpice)(i)} start="biblioteca" onPick={(ids) => setIngs((s) => putInRecipe(food, s, ids, asSpice))} />
     </>
   )
 }

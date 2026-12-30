@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { FoodItem, FoodMeal, ShopItem, ShopList, ShopSource, StockMove } from '@/domain/entities'
 import { consolidate, lacks, needsOf, withSpices, isHomemade, isLoose, isRecipe, recipeRole, slotsFor, buyAs, itemQty, learnedPer, packInfo, portionsPer, withPortions, yieldLearned, yieldOf, applyRecipeCats, DEFAULT_FOOD_CATS, DEFAULT_MARKET_CATS, withWitchCats, homeCatOf, DEFAULT_SHOP_CATS, SHOP_CAT_EMOJI, round, RECIPE_COLOR, recipeTypeOf, type Consolidated, type RecipeCat, type FoodCat, type MarketCat } from '@/domain/food'
-import { CAT_PLACES, guessMarket, looseByName, withPantry } from '@/domain/kitchen'
+import { CAT_PLACES, guessCats, guessMarket, looseByName, withPantry } from '@/domain/kitchen'
 import { suggestPlaces } from '@/domain/meal-build'
 import { occurrenceId } from '@/domain/finance'
 import { storedSession } from '@/data/supabase-client'
@@ -297,8 +297,12 @@ export function useFood() {
     },
     insertItem, updateItem, removeItem, insertMeal, updateMeal, removeMeal, insertList, updateList, removeList, insertShop, updateShop, removeShop,
     roleOf, makeHomemade, addProducts,
-    /** entra na receita como tempero? Vale o que ela marcou nesta receita; sem marcar, o cadastro do produto */
-    isSpice: (g: { id: string; spice?: boolean | null }) => g.spice ?? (byId.has(g.id) && placesOf(byId.get(g.id)!).includes('tempero')),
+    /** entra na receita como tempero? Vale onde ela pôs nesta receita; sem isso, só o que é tempero e mais nada (tomate, cebola, azeite e margarina são ingredientes) */
+    isSpice: (g: { id: string; spice?: boolean | null }) => {
+      if (g.spice != null) return g.spice
+      const it = byId.get(g.id)
+      return !!it && placesOf(it).includes('tempero') && !catIdsOf(it).some((c) => catOf(c)?.role && catOf(c)!.role !== 'tempero') && !guessCats(it.name).some((c) => c !== 'temperos')
+    },
     catIdsOf, saveAlso, hasPlaces: (id: string) => !!places.value.map[id], suggested, placesOf, savePlaces, addPlace, moveStock, rescaleMoves, stockItemOf, stockCatOf, consume, addToMarket, addToMeal, addManyToMeals, nextList, setMealDone, mealHabitId: mealHabit.value.habitId, saveRecipeCats: (list: RecipeCat[]) => rcats.save({ list }), saveMealHabit: (habitId: string | null) => mealHabit.save({ habitId }), launchExpense, listTotals,
   }
 }

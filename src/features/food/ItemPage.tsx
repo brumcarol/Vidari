@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ChefHat, ChevronLeft, Clock, ExternalLink, Heart, Pencil, Plus, Repeat, ShoppingBasket, Star, Users, Utensils, Wallet } from 'lucide-react'
 import { Button, Dialog, TextArea, TextField } from '@/design-system/components'
 import { MEAL_SLOTS, type FoodItem, type MealSlot } from '@/domain/entities'
-import { isLoose, stockText, foodEmoji, isProduct, itemQty, lacks, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
+import { isLoose, stockText, isProduct, itemQty, lacks, packInfo, portionsPer, yieldLearned, yieldShown, unitPrice, consolidate, dishAsRecipe, MEAL_SLOT_LABELS, fmtMoney, fmtQty, needsOf, purchasesOf, restockQty, round, slotsFor, stockState, STOCK_STATE_COLORS, STOCK_STATE_LABELS, toBuy } from '@/domain/food'
 import { longDate } from '../reading/BookArea'
 import { cn } from '@/lib/cn'
 import { todayISO } from '@/lib/format'
@@ -11,6 +11,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Photo, PhotoField } from '../explore/PhotoField'
 import { Cap, catInfo, ConsumeDialog, DeleteButton, FoodItemDialog, KIND_LABELS, PurchaseDialog, StockStepper } from './parts'
 import { MadeWith } from './MadeWith'
+import { symbolOf } from './Shapes'
 import type { Food } from './useFood'
 
 /** A página de cada coisa da Biblioteca: ingrediente/produto (estoque e compras) ou receita/montagem (porções × estoque). */
@@ -30,7 +31,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
       </button>
       <header className="fd-prod" style={{ '--c': c.color } as React.CSSProperties}>
         <div className="fd-prod-pic">
-          <Photo src={it.photo} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">{foodEmoji(it.name, it.name.slice(0, 1).toUpperCase())}</span>} />
+          <Photo src={it.photo} alt="" className="fd-prod-img" fallback={<span className="fd-prod-img is-empty">{symbolOf(food, it)}</span>} />
           <button type="button" className="fd-heart" aria-pressed={it.favorite} aria-label={it.favorite ? 'Tirar dos favoritos' : 'Pôr nos favoritos'} onClick={() => food.updateItem.mutate({ id: it.id, patch: { favorite: !it.favorite } })}>
             <Heart aria-hidden className="h-4 w-4" fill={it.favorite ? 'currentColor' : 'none'} />
           </button>
@@ -58,7 +59,7 @@ export function FoodItemPage({ food, it, onBack, onOpen }: { food: Food; it: Foo
             )}
             {eats && food.catIdsOf(it).some((id) => { const r = food.catOf(id)?.role; return !!r && r !== 'tempero' }) && (
               <Button onClick={() => setDish(true)}>
-                <ChefHat aria-hidden className="h-4 w-4" /> Criar prato
+                <ChefHat aria-hidden className="h-4 w-4" /> Montar prato
               </Button>
             )}
             <button type="button" className="fd-pen" aria-label={`Editar ${it.name}`} title="Editar" onClick={() => setEdit(true)}>
@@ -444,7 +445,7 @@ function IngChips({ food, it, onOpen }: { food: Food; it: FoodItem; onOpen: (id:
         const miss = lacks(ing, r.need, r.unit)
         return (
           <button key={r.itemId + (r.unit ?? '')} type="button" className={miss ? 'is-miss' : undefined} onClick={() => onOpen(ing.id)} title={miss ? 'Falta no estoque' : undefined}>
-            <Photo src={ing.photo} alt="" className="fd-ing-ph" fallback={<span className="fd-ing-ph is-empty">{foodEmoji(ing.name, ing.name.slice(0, 1))}</span>} />
+            <Photo src={ing.photo} alt="" className="fd-ing-ph" fallback={<span className="fd-ing-ph is-empty">{symbolOf(food, ing)}</span>} />
             {miss && <span className="sr-only">Falta: </span>}
             {ing.name} {r.need ? <small>{fmtQty(r.need, r.unit)}</small> : null}
           </button>

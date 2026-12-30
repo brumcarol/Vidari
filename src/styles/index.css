@@ -12474,7 +12474,7 @@ a.jn-write { text-decoration: none; display: block; } .is-book .jn-summary { mar
 .hs-rooms a em { grid-column: 1 / -1; margin-top: .3rem; color: var(--v-status-atrasado); font-style: normal; font-weight: 600; font-size: .82rem; }
 @media (max-width: 760px) { .hs-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Alimentação */
-.fd-pick, .fd-parts { gap: .5rem; } .fd-pc { padding: .35rem; font-size: .76rem; border-radius: 10px; } .fd-pc .fd-thumb { width: 3.2rem; height: 3.2rem; } :has(> .fd-pc) { grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)) !important; }
+.fd-pick, .fd-parts { gap: .5rem; } .fd-pc { padding: .35rem; font-size: .76rem; border-radius: 10px; } .fd-pc .fd-thumb { width: 3.2rem; height: 3.2rem; } :has(> .fd-pc) { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)) !important; } .fd-pc > :is(b, small) { max-width: 100%; overflow-wrap: anywhere; }
 .fd-sel.is-pill { padding: .5rem 1rem; border: 0; border-radius: 99px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--v-line); }
 .wm-one { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .7rem; } .wm-one .wm-cell { display: flex; flex-direction: column; justify-content: flex-start; min-height: 10rem; padding: .9rem .7rem 1rem; text-align: center; font-size: .92rem; } .wm-one .wm-cell > small { color: var(--v-muted); font-weight: 600; } .wm-one .wm-cell .dish { width: 5rem; } .wm-one .wm-ok { top: .5rem; right: .5rem; translate: none; }
 @media (max-width: 760px) { .wm-one { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -110,7 +110,9 @@ export function enqueue(collection: CollectionName, kind: OpKind, recordId: stri
 /** O que este aparelho via antes da mudança, só das listas e dos blocos. */
 function baseOf(c: CollectionName, id: string, data: Record<string, unknown>): Record<string, unknown> | undefined {
   const keys = Object.keys(data).filter((k) => isMergeable(data[k]))
-  const row = keys.length ? queryClient?.getQueryData<Rec[]>([c])?.find((r) => r.id === id) : undefined
+  // o que já está na fila também conta: sem isso, desfazer logo em seguida parecia mudança de outro aparelho
+  const seen = keys.length ? queryClient?.getQueryData<Rec[]>([c])?.find((r) => r.id === id) : undefined
+  const row = seen && applyOps([seen], useWriteQueue.getState().queue.filter((o) => o.collection === c && o.recordId === id && o.kind === 'update'))[0]
   return row ? Object.fromEntries(keys.map((k) => [k, row[k] ?? null])) : undefined
 }
 /** Junta com o que está guardado agora: o celular e o computador não apagam mais as mudanças um do outro. */

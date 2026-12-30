@@ -1,14 +1,15 @@
 import { expect, test } from '@playwright/test'
 
-test('Tudo que escrevi: abre pelo Diário, folheia, vai pelo calendário e filtra', async ({ page }) => {
+test('Tudo que escrevi: página de Palavras (o endereço antigo leva a ela), folheia, vai pelo calendário e filtra', async ({ page }) => {
   await page.goto('/palavras/meu-diario/dia')
   const paper = page.getByRole('article', { name: /^Meu dia:/ })
   await paper.getByRole('button', { name: 'Como foi meu dia?' }).click()
   await paper.getByLabel('Como foi meu dia?').fill('Um dia de teste.')
   await paper.getByLabel('Como foi meu dia?').blur()
   await page.waitForTimeout(1200)
-  await page.goto('/palavras/meu-diario')
-  await page.getByRole('navigation', { name: 'Partes do Diário' }).getByRole('link', { name: /Tudo que escrevi/ }).click()
+  await page.goto('/palavras/meu-diario/tudo')
+  await expect(page).toHaveURL(/\/palavras\/tudo-que-escrevi/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Tudo que escrevi' })).toBeVisible()
   await page.getByRole('tab', { name: 'Calendário' }).or(page.getByRole('button', { name: 'Calendário', exact: true })).first().click()
   const cal = page.getByRole('region', { name: /^Calendário de/ })
   await cal.locator('button.is-today').click()
