@@ -1541,3 +1541,23 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 ## D369. Tudo que escrevi e vínculo da Conexão com o livro (31/12)
 - **Tudo que escrevi** (`/palavras/meu-diario/tudo`, cartão dentro do Diário, fora do menu): caderno para folhear pelos dias com texto e calendário com bolinhas por origem. Prévia aprovada por ela, com Diário de leitura e Avaliações a pedido. `journal/writings.ts` só lê; nada é copiado, e “Abrir” leva à origem. Cada texto fica no dia que ela marcou; avaliação, poema, folha dos livros e caderno de estudo, que não têm dia próprio, ficam no dia em que foram criados. As folhas que já vêm com o app não contam.
 - **Conexão espiritual e Livro das Sombras:** ela não quis que a Conexão abrisse folha no livro. Ela vincula, só se quiser, um momento a uma página que já existe (`spirit/PageLinks.tsx`), de qualquer um dos lados. Usa as Ligações (`entity_links`, tipo novo `conexao`), sem SQL. Desvincular não apaga nada.
+
+## D370. Cartão de crédito (31/12)
+- Página `/pilares/financas/cartoes` (no fim do hub, fora do menu), igual à prévia aprovada. Só apelido, cor e os dias de fechar e vencer; **o número nunca é guardado**.
+- Cada parcela é uma despesa (`fin_expenses` com `card_id`, `purchase_id`, `parcel`, `parcels`, `invoice`) no mês dela: categorias e limites contam aí. O dinheiro sai do saldo só quando a fatura é paga.
+- A fatura é uma conta (`fin_bills` com `card_id` e `invoice`) criada e somada sozinha (`FinSync`, `domain/credit-card.ts`, id fixo por cartão e mês): aparece em Para pagar e no Calendário e não conta de novo como gasto. Fatura que já tinha vencido quando a compra foi anotada entra como paga no vencimento.
+
+## D371. Remédios e vacinas (31/12)
+- Página `/pilares/saude/remedios` (no fim do hub, fora do menu). Tudo é escrito por ela: **o app não sugere remédio, dose nem vacina**.
+- Um registro por dose, com id fixo (`doseId`): marcar em dois aparelhos não conta duas vezes. A caixa é contada a partir da última vez que ela pôs o número.
+- O aviso toca na hora, mesmo no silêncio, só dos escolhidos. Os botões “Tomei” e “Daqui a pouco” (15 min) abrem o app, que é quem marca. Dá para esconder o nome na tela bloqueada.
+- A próxima dose da vacina aparece no dia dela no Calendário (marca “Vacina”).
+
+## D372. Consulta única entre Calendário e Médicos (31/12)
+- `health_items.event_id` liga a ficha ao compromisso; `ApptSync` (`domain/appointments.ts`) mantém os dois iguais: nome, data, hora, local e situação. As já marcadas são ligadas sozinhas, sem apagar nem duplicar.
+- Realizado = feito; Cancelado sai do dia; excluir um lado vale nos dois, e Desfazer traz os dois. A que se repete tem uma ficha só, na próxima vez; ao ser feita, a daquele dia fica guardada como realizada.
+- **Muda o D368:** o Retorno com data já entra em Agendados e no Calendário (antes nascia em “Preciso agendar”). “Repetir a cada” continua em “Preciso agendar”.
+
+## D373. Botão de adicionar (31/12)
+- No celular a coluna do canto virou um **+** só: caixa de escrever, vela, música, gasto e Caixa de entrada dentro. No computador e no tablet a coluna continua igual.
+- “Escreva do seu jeito” entende também Pendência, Rotina (“toda segunda”), hábito novo (“todo dia”) e “em 3x” no cartão. Nada é guardado sem confirmar; o que não reconhece segue para a Caixa de entrada.

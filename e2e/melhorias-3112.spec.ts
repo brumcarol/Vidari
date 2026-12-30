@@ -29,7 +29,7 @@ test('consulta realizada com “retorno em”: o retorno nasce sozinho, com praz
   await dlg.getByText('Motivo, preparo, resultado e retorno').click()
   await dlg.getByLabel('Retorno em').fill('2030-05-10')
   await dlg.getByRole('button', { name: 'Criar', exact: true }).click()
-  await expect(page.getByText(/O retorno já está em “Preciso agendar”, com prazo 10\/05\/2030/)).toBeVisible()
+  await expect(page.getByText(/O retorno já está em Agendados e no Calendário, em 10\/05\/2030/)).toBeVisible()
   const back = page.getByRole('listitem').filter({ hasText: 'Retorno: Consulta de teste' })
   await expect(back.first()).toBeVisible()
   await page.getByRole('button', { name: 'Desfazer' }).last().click()

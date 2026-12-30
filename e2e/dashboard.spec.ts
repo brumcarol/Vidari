@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { homeWith, OLD_BLOCKS } from './home'
+import { dock, homeWith, OLD_BLOCKS } from './home'
 
 /** Testes do Dashboard no modo local, com os exemplos de demonstração (só existem no modo local). */
 async function withDemo(page: Page) {
@@ -61,18 +61,20 @@ test('filtros da rotina e das pendências', async ({ page }) => {
   await expect(pend.getByText(/Caixa/)).toHaveCount(0)
 })
 
-test('a vela aparece em todas as páginas, mesmo apagada', async ({ page }) => {
+test('a vela aparece em todas as páginas, mesmo apagada', async ({ page }, info) => {
+  // no celular a vela mora dentro do + (31/12)
+  const phone = info.project.name === 'celular'
   for (const path of ['/', '/pendencias', '/ouvir', '/caixa-de-entrada']) {
     await page.goto(path)
-    await expect(page.getByRole('button', { name: 'Registrar conexão espiritual (vela apagada' })).toBeVisible()
+    if (phone) await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+    await expect(phone ? page.getByRole('group', { name: 'Outros botões' }).getByRole('button', { name: 'Vela' }) : page.getByRole('button', { name: 'Registrar conexão espiritual (vela apagada' })).toBeVisible()
   }
 })
 
 test('registrar conexão espiritual atualiza o indicador e aparece no dia', async ({ page }) => {
   await withDemo(page)
   // a vela no canto, acima dos botões redondos, abre o registro (o indicador não tem mais "+")
-  await expect(page.getByRole('button', { name: 'Registrar conexão espiritual' })).toHaveCount(1)
-  await page.locator('.candle').click()
+  await dock(page, 'Vela')
   const dlg = page.getByRole('dialog', { name: 'Acender a vela' })
   await dlg.getByRole('button', { name: 'Momento de conexão' }).click()
   await dlg.getByRole('button', { name: 'Mais detalhes' }).click()
@@ -97,7 +99,7 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
   await expect(page.getByRole('dialog').getByText('15 min')).toBeVisible()
   // o novo tipo continua disponível
   await page.keyboard.press('Escape')
-  await page.locator('.candle').click()
+  await dock(page, 'Vela')
   await dlg.getByRole('button', { name: 'Momento de conexão' }).click()
   await dlg.getByRole('button', { name: 'Mais detalhes' }).click()
   await expect(page.getByRole('dialog').getByRole('option', { name: 'Banho de ervas' })).toHaveCount(1)
@@ -105,7 +107,7 @@ test('registrar conexão espiritual atualiza o indicador e aparece no dia', asyn
 
 test('gasto rápido: escreve do seu jeito e vai para Despesas variáveis', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Gasto rápido' }).click()
+  await dock(page, 'Gasto')
   const d = page.getByRole('dialog', { name: 'Gasto rápido' })
   await d.getByLabel('Escreva o gasto').fill('mercado da esquina, pão e leite, 23,50 pix')
   await expect(d.getByText('Onde: Mercado da esquina')).toBeVisible()
@@ -118,14 +120,14 @@ test('gasto rápido: escreve do seu jeito e vai para Despesas variáveis', async
 
 test('captura rápida em formato de chat salva na Caixa de entrada', async ({ page }) => {
   await withDemo(page)
-  const fab = page.getByRole('button', { name: 'Captura rápida' })
+  const fab = page.getByRole('button', { name: /^(Captura rápida|Adicionar)$/ })
   const nav = page.getByRole('navigation', { name: 'Atalhos' })
   if (await nav.isVisible()) {
     const f = (await fab.boundingBox())!
     const n = (await nav.boundingBox())!
     expect(f.y + f.height).toBeLessThanOrEqual(n.y)
   }
-  await fab.click()
+  await dock(page, 'Caixa')
   const chat = page.getByRole('dialog', { name: 'Captura rápida' })
   await expect(chat.getByText('A caixa de entrada está vazia')).toBeVisible()
   const input = chat.getByLabel('O que você não quer esquecer?')
@@ -144,7 +146,7 @@ test('captura rápida em formato de chat salva na Caixa de entrada', async ({ pa
   expect(inbox).toEqual([expect.objectContaining({ title: 'Ligar para a costureira', notes: 'Ajustar o vestido' }), expect.objectContaining({ title: 'Comprar velas', notes: null })])
   // as mensagens continuam lá ao reabrir
   await page.keyboard.press('Escape')
-  await fab.click()
+  await dock(page, 'Caixa')
   await expect(page.getByRole('dialog', { name: 'Captura rápida' }).getByText('Comprar velas')).toBeVisible()
   await page.keyboard.press('Escape')
   // não entra em Pendências

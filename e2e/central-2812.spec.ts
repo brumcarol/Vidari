@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dock } from './home'
 import { readFileSync } from 'node:fs'
 import { PDFDocument } from 'pdf-lib'
 
@@ -35,7 +36,7 @@ test('Viagens: o gasto anotado no botão de Finanças durante a viagem entra nel
   await save(page)
   await expect(page.getByRole('heading', { name: 'Praia (exemplo)' }).first()).toBeVisible()
   await noSide(page)
-  await page.getByRole('button', { name: 'Escreva do seu jeito' }).click()
+  await dock(page, 'Escrever')
   await page.getByRole('textbox', { name: 'Escreva do seu jeito' }).fill('gastei 60 no almoço')
   await page.getByRole('button', { name: /^Guardar/ }).click()
   const trips = await page.evaluate(() => (JSON.parse(localStorage.getItem('vidari:dev:fin_expenses') ?? '[]') as { amount: number; tripId?: string }[]).map((e) => [e.amount, !!e.tripId]))

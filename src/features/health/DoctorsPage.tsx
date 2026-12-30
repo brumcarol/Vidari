@@ -5,9 +5,9 @@ import { checkups, type CheckupStatus } from '@/domain/health-progress'
 import { Clock, Eye, Pencil, Phone, Plus } from 'lucide-react'
 import { pageByKey } from '@/config/navigation'
 import { Button, EmptyState } from '@/design-system/components'
-import { useCollection, useInsert, useUpdate } from '@/data/hooks'
+import { useInsert, useUpdate } from '@/data/hooks'
 import type { HealthItem, HealthPro, HealthStatus } from '@/domain/entities'
-import { calendarAppointments, healthGroup, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, isOverdue, nextAppointments, sortHealthItems, totalPaid, type HealthGroup, type Specialty } from '@/domain/health'
+import { healthGroup, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, isOverdue, nextAppointments, sortHealthItems, totalPaid, type HealthGroup, type Specialty } from '@/domain/health'
 import { HEALTH_STATUSES } from '@/domain/entities'
 import { dateShort, dateWithWeekday, formatCurrency, relativeDay, todayISO, formatHM } from '@/lib/format'
 import { fold } from '@/lib/search'
@@ -47,16 +47,11 @@ function Items({ data, items, spec, extra }: { data: HealthData; items: HealthIt
   const views = usePageViews<DocView>('saude-medicos', 'health_items', DOC_VIEW_OPTIONS, [...DOC_VIEW_IDS])
   const [picked, setPicked] = useState<DocView | null>(null)
   const view: DocView = picked && views.enabled.includes(picked) ? picked : (views.enabled[0] ?? 'list')
-  const openItem = useOpenItem()
-  const today = todayISO()
-  const events = useCollection('events').data
-  // o compromisso do tipo Consulta marcado direto no Calendário também aparece aqui (30/12)
-  const cal = spec ? [] : calendarAppointments(events ?? [], today)
-  const n = (g: HealthGroup) => items.filter((i) => healthGroup(i.status) === g).length + (g === 'agendados' ? cal.length : 0)
+  const n = (g: HealthGroup) => items.filter((i) => healthGroup(i.status) === g).length
   const [own, setTab] = useState<HealthGroup | null>(null)
   // abre já na parte que tem alguma coisa e fica nela (marcar como feito não troca de parte sozinho)
   const tab = own ?? (n('agendados') && !spec ? 'agendados' : n('afazer') ? 'afazer' : n('agendados') ? 'agendados' : n('historico') ? 'historico' : 'afazer')
-  if (!own && (items.length || cal.length)) setTab(tab)
+  if (!own && (items.length)) setTab(tab)
   const [q, setQ] = useState('')
   const [dlg, setDlg] = useState<Dlg>(null)
   const all = view === 'kanban' || view === 'month'
@@ -87,21 +82,7 @@ function Items({ data, items, spec, extra }: { data: HealthData; items: HealthIt
       ) : (
         <CountChips label="Partes de Médicos" value={tab} onChange={setTab} options={GROUPS.map((g) => ({ value: g.id, label: g.label, n: n(g.id) }))} />
       )}
-      {!all && tab === 'agendados' && cal.length > 0 && (
-        <section className="card flex flex-col gap-1" aria-label="Marcadas no Calendário">
-          <h2 className="m-0 mb-1 font-display text-lg">Marcadas no Calendário</h2>
-          {cal.filter(({ event: e }) => !fq || fold(`${e.title} ${e.location ?? ''}`).includes(fq)).map(({ event: e, date }) => (
-            <button key={e.id} type="button" className="flex items-center justify-between gap-3 py-1.5 text-left" onClick={() => openItem('compromisso', e.id)}>
-              <span className="font-semibold">{e.title}</span>
-              <span className="text-sm text-muted">
-                {relativeDay(date, today) ?? dateWithWeekday(date)}
-                {e.startTime ? ` ${formatHM(e.startTime)}` : ''}
-              </span>
-            </button>
-          ))}
-        </section>
-      )}
-      {!all && tab === 'agendados' && cal.length > 0 && !shown.length ? null : view === 'list' || (!shown.length && !all) ? (
+      {view === 'list' || (!shown.length && !all) ? (
         <ItemsList data={data} group={tab} items={shown} showSpec={!spec} onEdit={(i) => setDlg({ item: i, draft: null })} />
       ) : (
         <>

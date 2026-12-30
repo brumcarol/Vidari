@@ -1016,6 +1016,9 @@ export const finBillSchema = baseSchema.extend({
   paidDate: isoDate.nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
   favorite: z.boolean().optional(),
+  /** fatura de um cartão (AAAA-MM do vencimento): o valor é a soma das parcelas dela */
+  cardId: z.string().uuid().nullable().optional(),
+  invoice: z.string().max(7).nullable().optional(),
 })
 export type FinBill = z.infer<typeof finBillSchema>
 export const finExpenseSchema = baseSchema.extend({
@@ -1031,8 +1034,25 @@ export const finExpenseSchema = baseSchema.extend({
   /** a viagem deste gasto e a parte dela (Hospedagem, Comida…): o mesmo gasto aparece nos dois lugares */
   tripId: z.string().uuid().nullable().optional(),
   tripCat: z.string().max(60).nullable().optional(),
+  /** compra no cartão: uma linha por parcela, todas com o mesmo purchaseId. Só sai do saldo quando a fatura é paga */
+  cardId: z.string().uuid().nullable().optional(),
+  purchaseId: z.string().uuid().nullable().optional(),
+  parcel: z.number().int().min(1).max(60).nullable().optional(),
+  parcels: z.number().int().min(1).max(60).nullable().optional(),
+  invoice: z.string().max(7).nullable().optional(),
 })
 export type FinExpense = z.infer<typeof finExpenseSchema>
+/** Cartão de crédito: só o apelido e os dias. O número nunca é guardado. */
+export const finCardSchema = baseSchema.extend({
+  name: z.string().min(1).max(60),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  closingDay: z.number().int().min(1).max(31),
+  dueDay: z.number().int().min(1).max(31),
+  notes: z.string().max(2000).nullable().optional(),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type FinCard = z.infer<typeof finCardSchema>
 export const finAttachmentSchema = z.object({ id: z.string().min(1).max(40), label: z.string().max(120).default(''), url: z.string().max(2000).default('') })
 export type FinAttachment = z.infer<typeof finAttachmentSchema>
 export const finInvestmentSchema = baseSchema.extend({
@@ -1683,10 +1703,51 @@ export const healthItemSchema = baseSchema.extend({
   place: z.string().max(400).nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   status: z.enum(HEALTH_STATUSES).catch('preciso_agendar'),
+  /** o compromisso do Calendário que é esta mesma consulta */
+  eventId: z.string().uuid().nullable().optional(),
   files: strArr(30, 3000000),
   position: z.number().default(0),
 })
 export type HealthItem = z.infer<typeof healthItemSchema>
+
+/** Remédio: tudo escrito por ela (o app não sugere remédio nem dose). */
+export const healthMedSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  dose: z.string().max(120).nullable().optional(),
+  times: z.array(hhmm).max(12).default([]),
+  /** 0 = domingo; vazio = todos os dias */
+  weekdays: z.array(z.number().int().min(0).max(6)).default([]),
+  startsOn: isoDate,
+  endsOn: isoDate.nullable().optional(),
+  /** quantos havia na caixa em `stockAt`; o que foi tomado depois é descontado na hora */
+  stock: z.number().min(0).nullable().optional(),
+  stockAt: z.string().nullable().optional(),
+  perDose: z.number().positive().default(1),
+  notify: z.boolean().default(true),
+  notes: z.string().max(4000).nullable().optional(),
+  archived: z.boolean().default(false),
+  position: z.number().default(0),
+})
+export type HealthMed = z.infer<typeof healthMedSchema>
+export const healthMedLogSchema = baseSchema.extend({
+  medId: z.string().uuid(),
+  date: isoDate,
+  time: hhmm,
+  taken: z.boolean().default(true),
+  takenAt: z.string().nullable().optional(),
+})
+export type HealthMedLog = z.infer<typeof healthMedLogSchema>
+export const healthVaccineSchema = baseSchema.extend({
+  name: z.string().min(1).max(120),
+  dose: z.string().max(80).nullable().optional(),
+  date: isoDate.nullable().optional(),
+  nextOn: isoDate.nullable().optional(),
+  place: z.string().max(200).nullable().optional(),
+  notes: z.string().max(4000).nullable().optional(),
+  files: strArr(10, 3000000),
+  position: z.number().default(0),
+})
+export type HealthVaccine = z.infer<typeof healthVaccineSchema>
 
 export const fitMediaSchema = z.object({ ref: z.string().max(3000000), type: z.enum(['gif', 'video', 'imagem']).catch('imagem'), caption: z.string().max(200).nullable().optional() })
 export type FitMedia = z.infer<typeof fitMediaSchema>

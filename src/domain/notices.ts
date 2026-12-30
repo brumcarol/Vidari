@@ -1,5 +1,6 @@
-import type { FinBill, LifeDocument, Person } from './entities'
+import type { FinBill, HealthMed, HealthMedLog, LifeDocument, Person } from './entities'
 import type { CalendarItem } from './calendar'
+import { dosesOn } from './meds'
 import { birthdayIn, dm } from './central'
 import { addDaysISO } from '@/lib/format'
 
@@ -13,6 +14,8 @@ export interface NoticePrefs extends Record<string, unknown> {
   birthdays: { on: boolean; time: string }
   close: { on: boolean; time: string }
   habits: { on: boolean; time: string; ids: string[] }
+  /** remédios (31/12): só os que ela escolheu; `name` = pode mostrar o nome e a dose na tela bloqueada */
+  meds: { on: boolean; name: boolean }
   quiet: { from: string; to: string }
 }
 export const NOTICE_PREFS: NoticePrefs = {
@@ -23,6 +26,7 @@ export const NOTICE_PREFS: NoticePrefs = {
   birthdays: { on: true, time: '09:00' },
   close: { on: true, time: '21:00' },
   habits: { on: false, time: '19:00', ids: [] },
+  meds: { on: true, name: true },
   quiet: { from: '22:30', to: '07:30' },
 }
 export interface Notice { key: string; at: string; title: string; body: string; url: string }
@@ -48,12 +52,22 @@ export interface NoticeSource {
   now: Date
   today: string
   itemsOn: (iso: string) => CalendarItem[]
-  bills: Pick<FinBill, 'id' | 'name' | 'dueDate' | 'status' | 'deletedAt'>[]
+  bills: Pick<FinBill, 'cardId' | 'id' | 'name' | 'dueDate' | 'status' | 'deletedAt'>[]
   documents: LifeDocument[]
   people: Person[]
   habits: { id: string; name: string }[]
+  meds?: HealthMed[]
+  medLogs?: HealthMedLog[]
+  /** “Daqui a pouco”: a hora de avisar de novo, por dose */
+  medLater?: Record<string, string>
   /** o dia de hoje já foi fechado */
   closed: boolean
+}
+/** A chave do aviso de uma dose: os botões “Tomei” e “Daqui a pouco” voltam com ela. */
+export const medKey = (medId: string, day: string, time: string) => `remedio:${medId}:${day}:${time}`
+export function parseMedKey(key: string) {
+  const m = key.match(/^remedio:([0-9a-f-]{36}):(\d{4}-\d{2}-\d{2}):(\d{2}:\d{2})/)
+  return m ? { medId: m[1]!, day: m[2]!, time: m[3]! } : null
 }
 export function buildNotices(p: NoticePrefs, s: NoticeSource, days = 30): Notice[] {
   const out: Notice[] = []
@@ -76,9 +90,18 @@ export function buildNotices(p: NoticePrefs, s: NoticeSource, days = 30): Notice
     if (p.close.on && !(day === s.today && s.closed)) add(`fechar:${day}`, stamp(day, p.close.time), 'Fechar o dia', 'Uma pergunta por vez, só o que faltou hoje', '/?abrir=fechar')
     if (names.length) add(`habitos:${day}`, stamp(day, p.habits.time), 'Hábitos de hoje', names.join(', '), '/habitos')
   }
+  // o remédio toca na hora dele, sem adiantar e mesmo no silêncio
+  if (p.meds.on) for (let day = s.today; day <= last; day = addDaysISO(day, 1))
+    for (const d of dosesOn((s.meds ?? []).filter((m) => m.notify), s.medLogs ?? [], day)) {
+      if (d.taken) continue
+      const key = medKey(d.med.id, day, d.time)
+      const later = s.medLater?.[key]
+      for (const [k, at] of [[key, stamp(day, d.time)], ...(later ? [[`${key}:de-novo`, new Date(later)] as const] : [])] as [string, Date][])
+        if (at.getTime() > s.now.getTime()) out.push({ key: k, at: at.toISOString(), title: 'Hora do remédio', body: p.meds.name ? `${d.time} · ${[d.med.name, d.med.dose].filter(Boolean).join(', ')}`.slice(0, 240) : d.time, url: '/pilares/saude/remedios' })
+    }
   if (p.bills.on) for (const b of s.bills) {
     if (b.deletedAt || b.status === 'paga' || b.dueDate > last) continue
-    const say = (n: number, title: string) => add(`conta:${b.id}:${b.dueDate}${n < 0 ? '' : `:${n}`}`, stamp(addDaysISO(b.dueDate, n), p.bills.time), title, b.name, '/pilares/financas/despesas-fixas')
+    const say = (n: number, title: string) => add(`conta:${b.id}:${b.dueDate}${n < 0 ? '' : `:${n}`}`, stamp(addDaysISO(b.dueDate, n), p.bills.time), title, b.name, b.cardId ? '/pilares/financas/cartoes' : '/pilares/financas/despesas-fixas')
     say(-1, 'Conta vence amanhã')
     say(0, 'Conta vence hoje')
     // some sozinho quando ela marca como paga: a lista de avisos é refeita

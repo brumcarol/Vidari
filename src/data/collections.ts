@@ -1,4 +1,4 @@
-import type { Book, BookAuthor, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicArtist, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord, ReadingEntry, HealthSituation, HealthEpisode, JournalDay, JournalPage, FoodItem, FoodMeal, StockMove, ShopList, ShopItem, SpiritNode, SpiritRecord, SpiritVersion, FavCategory, FavEdition, FavItem, FavQuestion, PlanCycle, Person, Trip, LifeDocument, LifeMark } from '@/domain/entities'
+import type { FinCard, HealthMed, HealthMedLog, HealthVaccine, Book, BookAuthor, CalendarEvent, EntityLink, EventLog, Franchise, Genre, Goal, Habit, HabitLog, HouseRoom, HouseTask, Inspiration, MiniRoutine, MusicAlbum, MusicArtist, MusicLink, MusicTrack, Place, PlaceItem, Project, RoutineBlock, RoutineLog, SpiritualConnection, SpiritualType, Task, TaskLog, Review, Saga, ShelfItem, Title, WishlistItem, Hobby, Draw, Preference, FinRecurrence, FinIncome, FinBill, FinExpense, FinInvestment, FinInvestmentMove, FinReserve, FinReserveMove, Poem, PoemVersion, PoemCollection, PoemFragment, TherapyJourney, TherapySession, TherapyEntry, BeautyArea, BeautyProduct, BeautyCare, BeautyCareLog, BeautyPack, BeautyUse, BeautyTask, VisualCategory, VisualRef, VisualPalette, VisualLook, VisualPanel, VisualPanelVersion, VisualAnswer, VisualTrait, VisualLibraryEntry, VisualSnapshot, WardrobeOption, WardrobeItem, WardrobeLook, WardrobePlan, WardrobeWear, HealthSpecialty, HealthPro, HealthItem, FitExercise, FitSession, FitLog, BodyCheckin, StudyGroup, StudyTopic, StudyNote, StudyMaterial, CheckRecord, ReadingEntry, HealthSituation, HealthEpisode, JournalDay, JournalPage, FoodItem, FoodMeal, StockMove, ShopList, ShopItem, SpiritNode, SpiritRecord, SpiritVersion, FavCategory, FavEdition, FavItem, FavQuestion, PlanCycle, Person, Trip, LifeDocument, LifeMark } from '@/domain/entities'
 import type { Palette } from '@/design-system/theme/types'
 import type { AppearanceLayer, CustomOrnament } from '@/design-system/theme/types'
 import type { SavedView } from '@/views/types'
@@ -53,6 +53,7 @@ export interface CollectionMap {
   fin_incomes: FinIncome
   fin_bills: FinBill
   fin_expenses: FinExpense
+  fin_cards: FinCard
   fin_investments: FinInvestment
   fin_investment_moves: FinInvestmentMove
   fin_reserves: FinReserve
@@ -89,6 +90,9 @@ export interface CollectionMap {
   health_specialties: HealthSpecialty
   health_pros: HealthPro
   health_items: HealthItem
+  health_meds: HealthMed
+  health_med_logs: HealthMedLog
+  health_vaccines: HealthVaccine
   fit_exercises: FitExercise
   fit_sessions: FitSession
   fit_logs: FitLog
@@ -173,6 +177,7 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   fin_incomes: 'fin_incomes',
   fin_bills: 'fin_bills',
   fin_expenses: 'fin_expenses',
+  fin_cards: 'fin_cards',
   fin_investments: 'fin_investments',
   fin_investment_moves: 'fin_investment_moves',
   fin_reserves: 'fin_reserves',
@@ -209,6 +214,9 @@ export const COLLECTION_TABLES: Record<CollectionName, string> = {
   health_specialties: 'health_specialties',
   health_pros: 'health_pros',
   health_items: 'health_items',
+  health_meds: 'health_meds',
+  health_med_logs: 'health_med_logs',
+  health_vaccines: 'health_vaccines',
   fit_exercises: 'fit_exercises',
   fit_sessions: 'fit_sessions',
   fit_logs: 'fit_logs',

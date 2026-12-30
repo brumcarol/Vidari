@@ -1,5 +1,5 @@
 import { toISODateInTZ } from '@/lib/format'
-import type { BeautyProduct, BeautyUse, BodyCheckin, Book, CalendarEvent, FinBill, FinExpense, FinIncome, FitLog, FoodItem, FoodMeal, HealthEpisode, HealthItem, HealthSituation, Hobby, JournalDay, JournalPage, Place, PlaceItem, Poem, ReadingEntry, ShopList, SpiritualConnection, TherapyEntry, TherapySession, Title, WardrobeLook, WardrobePlan, WishlistItem } from './entities'
+import type { BeautyProduct, BeautyUse, BodyCheckin, Book, CalendarEvent, FinBill, FinExpense, FinIncome, FitLog, FoodItem, FoodMeal, HealthEpisode, HealthItem, HealthVaccine, HealthSituation, Hobby, JournalDay, JournalPage, Place, PlaceItem, Poem, ReadingEntry, ShopList, SpiritualConnection, TherapyEntry, TherapySession, Title, WardrobeLook, WardrobePlan, WishlistItem } from './entities'
 import { eventsOn } from './day'
 
 /**
@@ -7,7 +7,7 @@ import { eventsOn } from './day'
  * Nada é copiado: é só a leitura do que já existe em cada lugar. Vira os iconezinhos do Calendário e a parte “Também neste dia”.
  */
 export type MarkKind =
-  | 'look' | 'diario' | 'terapeutico' | 'filme' | 'serie' | 'leitura' | 'hobby' | 'treino' | 'lugar' | 'provei' | 'mercado' | 'consulta' | 'saude'
+  | 'look' | 'diario' | 'terapeutico' | 'filme' | 'serie' | 'leitura' | 'hobby' | 'treino' | 'lugar' | 'provei' | 'mercado' | 'consulta' | 'vacina' | 'saude'
   | 'conta' | 'entrada' | 'gasto' | 'estudo' | 'poema' | 'beleza' | 'refeicao' | 'medidas' | 'encomenda' | 'espiritual'
 
 /** O nome, o ícone e a cor de cada um, na ordem em que aparecem no dia. */
@@ -33,6 +33,7 @@ export const MARKS: Record<MarkKind, { label: string; icon: string; color: strin
   conta: { label: 'Conta', icon: 'receipt-text', color: '#2f7f79' },
   entrada: { label: 'Entrada', icon: 'banknote', color: '#2e8b57' },
   gasto: { label: 'Gasto', icon: 'wallet', color: '#6f7a3a' },
+  vacina: { label: 'Vacina', icon: 'syringe', color: '#b5533c' },
   saude: { label: 'Ocorrência', icon: 'activity', color: '#b5533c' },
   medidas: { label: 'Medidas', icon: 'ruler', color: '#4f7f9a' },
 }
@@ -44,7 +45,7 @@ export interface DayMark { kind: MarkKind; items: MarkEntry[] }
 
 export interface MarkSources {
   looks: WardrobeLook[]; plans: WardrobePlan[]; journalDays: JournalDay[]; journalPages: JournalPage[]; therapy: TherapyEntry[]; sessions: TherapySession[]
-  titles: Title[]; books: Book[]; readings: ReadingEntry[]; hobbies: Hobby[]; fitLogs: FitLog[]; places: Place[]; placeItems: PlaceItem[]; shopLists: ShopList[]; health: HealthItem[]
+  titles: Title[]; books: Book[]; readings: ReadingEntry[]; hobbies: Hobby[]; fitLogs: FitLog[]; places: Place[]; placeItems: PlaceItem[]; shopLists: ShopList[]; health: HealthItem[]; vaccines?: HealthVaccine[]
   episodes: HealthEpisode[]; situations: HealthSituation[]; bills: FinBill[]; incomes: FinIncome[]; expenses: FinExpense[]; poems: Poem[]; uses: BeautyUse[]; products: BeautyProduct[]
   meals: FoodMeal[]; foodItems: FoodItem[]; body: BodyCheckin[]; wishes: WishlistItem[]; spiritual: SpiritualConnection[]
 }
@@ -123,13 +124,18 @@ export function buildDayMarks(s: MarkSources): Map<string, DayMark[]> {
     if (l.status === 'concluida') add(l.doneOn, 'mercado', { title: l.name, note: 'comprada', to })
     else add(l.plannedFor, 'mercado', { title: l.name, note: 'para comprar', to })
   }
-  for (const h of alive(s.health)) if (h.status !== 'cancelado') add(h.date, 'consulta', { title: h.name, note: [h.time?.replace(':', 'h'), h.status === 'realizado' ? 'feito' : null].filter(Boolean).join(' · ') || undefined, open: { tipo: 'consulta', id: h.id } })
+  for (const h of alive(s.health)) if (h.status !== 'cancelado' && !h.eventId) add(h.date, 'consulta', { title: h.name, note: [h.time?.replace(':', 'h'), h.status === 'realizado' ? 'feito' : null].filter(Boolean).join(' · ') || undefined, open: { tipo: 'consulta', id: h.id } })
+  for (const v of alive(s.vaccines ?? [])) {
+    const to = { to: '/pilares/saude/remedios' }
+    add(v.nextOn, 'vacina', { title: v.name, note: 'próxima dose', to })
+    add(v.date, 'vacina', { title: v.name, note: v.dose || undefined, to })
+  }
   const sit = new Map(s.situations.map((x) => [x.id, x.name]))
   for (const e of alive(s.episodes)) add(e.startDate, 'saude', { title: sit.get(e.situationId) ?? 'Ocorrência', note: e.intensity ? `intensidade ${e.intensity}` : undefined, open: { tipo: 'episodio', id: e.id } })
 
   for (const b of alive(s.bills)) add(b.dueDate, 'conta', { title: b.name, note: `${brl(b.amount)} · ${b.status === 'paga' ? 'paga' : 'vence'}`, open: { tipo: 'conta', id: b.id } })
   for (const i of alive(s.incomes)) add(i.status === 'recebido' ? (i.receivedDate ?? i.expectedDate) : i.expectedDate, 'entrada', { title: i.description, note: `${brl(i.amount)} · ${i.status === 'recebido' ? 'recebido' : 'previsto'}`, open: { tipo: 'entrada', id: i.id } })
-  for (const e of alive(s.expenses)) add(e.date, 'gasto', { title: e.description, note: brl(e.amount), open: { tipo: 'gasto', id: e.id } })
+  for (const e of alive(s.expenses)) add(e.date, 'gasto', { title: e.description, note: [brl(e.amount), (e.parcels ?? 1) > 1 ? `parcela ${e.parcel} de ${e.parcels}` : null].filter(Boolean).join(' · '), open: { tipo: 'gasto', id: e.id } })
 
   for (const p of alive(s.poems)) if (!p.archived) add(toISODateInTZ(new Date(p.createdAt)), 'poema', { title: p.title?.trim() || 'Sem título', note: 'escrito', to: { to: '/palavras/poemas/poema/$id', params: { id: p.id } } })
   const products = new Map(s.products.map((p) => [p.id, p]))

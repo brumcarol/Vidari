@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { TrendingUp, ShoppingBag, ReceiptText, Wallet, ArrowDownLeft, ArrowUpRight, Check, LineChart, Pencil, Undo2 } from 'lucide-react'
 import { Button } from '@/design-system/components'
 import { useUpdate } from '@/data/hooks'
-import { billStatus, BILL_STATUS_LABEL, fmtBRL, incomeStatus, INCOME_STATUS_LABEL, investStateAt, describeFrequency } from '@/domain/finance'
+import { billStatus, BILL_STATUS_LABEL, fmtBRL, incomeStatus, monthLabel, INCOME_STATUS_LABEL, investStateAt, describeFrequency } from '@/domain/finance'
 import { relativeDay, todayISO } from '@/lib/format'
 import { useOpenItem } from '../item/useOpenItem'
 import { FavStar } from '../common/FavStar'
@@ -122,6 +122,7 @@ export function BillItemPage({ id }: { id: string }) {
   const { data, loading } = useFinData()
   const { settings } = useFinSettings()
   const update = useUpdate('fin_bills')
+  const navigate = useNavigate()
   const back = useBack('conta')
   const peek = useInPeek()
   const side = useInSide()
@@ -141,10 +142,10 @@ export function BillItemPage({ id }: { id: string }) {
   const lastPaid = past.find((x) => x.status === 'paga')
   const rows = [...facts, { k: 'Quando', v: b.status === 'paga' ? null : relativeDay(b.dueDate, today) }, { k: 'Da última vez', v: lastPaid ? `${fmtBRL(lastPaid.amount)} em ${brDate(lastPaid.dueDate)}` : null }, { k: 'Paga em', v: b.paidDate ? brDate(b.paidDate) : null }, { k: 'Categoria', v: b.category ? c.name : null }, { k: 'Forma', v: b.paymentMethod ?? null }, { k: 'Repete', v: rec ? describeFrequency(rec) : null }]
   return (
-    <ItemPage color={c.color} label={`Conta fixa: ${b.name}`}>
+    <ItemPage color={c.color} label={`${b.cardId ? 'Fatura' : 'Conta fixa'}: ${b.name}`}>
       <ItemHero
         back={{ label: 'Voltar', onClick: back }}
-        kind="Finanças · Conta fixa"
+        kind={b.cardId ? 'Finanças · Fatura do cartão' : 'Finanças · Conta fixa'}
         title={b.name}
         subtitle={b.category ? c.name : undefined}
         media={<ItemBadge><ReceiptText /></ItemBadge>}
@@ -152,7 +153,13 @@ export function BillItemPage({ id }: { id: string }) {
         peekInfo={{ facts: rows, text: b.notes }}
         actions={
           <>
-            <EditButton onClick={() => setEditing(true)} />
+            {b.cardId ? (
+              <Button size="sm" variant="secondary" onClick={() => void navigate({ to: '/pilares/financas/cartoes', search: { cartao: b.cardId, fatura: b.invoice } } as never)}>
+                Ver as compras
+              </Button>
+            ) : (
+              <EditButton onClick={() => setEditing(true)} />
+            )}
             {b.status !== 'paga' ? (
               <Button size="sm" onClick={() => update.mutate({ id: b.id, patch: { status: 'paga', paidDate: today } })}>
                 <Check /> Paguei
@@ -189,8 +196,8 @@ export function ExpenseItemPage({ id }: { id: string }) {
     { k: 'Categoria', v: e.category ? c.name : null },
   ]
   const same = data.expenses.filter((x) => !x.deletedAt && x.date.slice(0, 7) === e.date.slice(0, 7) && x.category === e.category)
-  const past = data.expenses.filter((x) => !x.deletedAt && x.id !== e.id && x.description.toLowerCase() === e.description.toLowerCase()).sort((x, y) => y.date.localeCompare(x.date))
-  const rows = [...facts, { k: 'Na categoria, no mês', v: same.length > 1 ? `${fmtBRL(same.reduce((t, x) => t + x.amount, 0))} em ${same.length} gastos` : null }, { k: 'Forma', v: e.paymentMethod ?? null }, { k: 'Comprovante', v: e.receipt ? 'anexado' : null }]
+  const past = data.expenses.filter((x) => !x.deletedAt && x.id !== e.id && (!e.purchaseId || x.purchaseId !== e.purchaseId) && x.description.toLowerCase() === e.description.toLowerCase()).sort((x, y) => y.date.localeCompare(x.date))
+  const rows = [...facts, { k: 'Na categoria, no mês', v: same.length > 1 ? `${fmtBRL(same.reduce((t, x) => t + x.amount, 0))} em ${same.length} gastos` : null }, { k: 'Forma', v: e.paymentMethod ?? null }, { k: 'Parcela', v: (e.parcels ?? 1) > 1 ? `${e.parcel} de ${e.parcels}` : null }, { k: 'Fatura', v: e.invoice ? monthLabel(e.invoice) : null }, { k: 'Comprovante', v: e.receipt ? 'anexado' : null }]
   return (
     <ItemPage color={c.color} label={`Gasto: ${e.description}`}>
       <ItemHero

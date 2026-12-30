@@ -1,7 +1,6 @@
-import type { BodyCheckin, CalendarEvent, FitExercise, FitLog, FitSession, FitSessionItem, HabitLog, HealthItem, HealthItemKind, HealthSpecialty, HealthStatus } from './entities'
+import type { BodyCheckin, FitExercise, FitLog, FitSession, FitSessionItem, HabitLog, HealthItem, HealthItemKind, HealthSpecialty, HealthStatus } from './entities'
 import { addDaysISO, startOfWeekISO, weekdayOfISO } from '@/lib/format'
 import { fold } from '@/lib/search'
-import { nextEventDate } from './catalog'
 
 /**
  * Pilar Saúde: regras de Médicos, Treinos e Progresso.
@@ -77,18 +76,6 @@ export const isOverdue = (i: HealthItem, today: string) => healthGroup(i.status)
 /** O próximo agendado (de hoje em diante). */
 export function nextAppointments(items: HealthItem[], today: string): HealthItem[] {
   return items.filter((i) => i.status === 'agendado' && i.date && i.date >= today).sort((a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`))
-}
-
-export interface CalendarAppt { event: CalendarEvent; date: string }
-/** Compromissos do tipo Consulta que ela marcou direto no Calendário (30/12): a próxima vez de cada um, em ordem. */
-export function calendarAppointments(events: CalendarEvent[], today: string): CalendarAppt[] {
-  return events
-    .filter((e) => e.kind === 'consulta' && !e.deletedAt)
-    .flatMap((e) => {
-      const date = nextEventDate(e, today)
-      return date ? [{ event: e, date }] : []
-    })
-    .sort((a, b) => `${a.date}${a.event.startTime ?? ''}`.localeCompare(`${b.date}${b.event.startTime ?? ''}`))
 }
 
 /* ================= Treinos ================= */

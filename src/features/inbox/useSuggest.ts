@@ -70,7 +70,7 @@ export function useSuggest() {
       p.buy.forEach((name, i) => {
         const it = food.items.find((x) => !x.deletedAt && x.kind === 'produto' && fold(x.name) === fold(name))
         const c = it ? food.marketCatOf(it.marketCat) : null
-        const data = { kind: c?.gerais ? 'geral' : 'mercado', listId: null, itemId: it?.id ?? null, name, category: c?.gerais ? c.label : (it?.marketCat ?? null), image: it?.photo ?? null, qty: 1, unit: it?.unit ?? 'un', status: 'comprar', origin: 'avulso', position: Date.now() + i }
+        const data = { kind: c?.gerais ? 'geral' : 'mercado', listId: null, itemId: it?.id ?? null, name, category: c?.gerais ? c.label : (it?.marketCat ?? null), image: it?.photo ?? null, qty: 1, unit: it?.unit ?? 'un', status: 'pendente', origin: 'avulso', position: Date.now() + i }
         made('shop_items', data, shop.mutate(data as never))
       })
     if (s.to === 'assistir') {

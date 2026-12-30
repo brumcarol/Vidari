@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { dock } from './home'
 
 /** Escreva do seu jeito, Fechar o dia, Continuar, hábitos da semana e hábitos que se marcam sozinhos (28/12). */
 test.beforeEach(async ({ page }) => {
@@ -10,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test('escrever do jeito dela guarda no lugar certo e o que não reconhece vai para a Caixa de entrada', async ({ page }) => {
   await page.goto('/')
   const write = async (text: string, save: string) => {
-    await page.getByRole('button', { name: 'Escreva do seu jeito' }).click()
+    await dock(page, 'Escrever')
     await page.getByRole('textbox', { name: 'Escreva do seu jeito' }).fill(text)
     await page.getByRole('button', { name: save }).click()
   }

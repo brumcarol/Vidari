@@ -6,7 +6,7 @@ export function usualExpenses(list: FinExpense[], max = 5) {
   const cats = new Map<string, number>()
   const by = new Map<string, { n: number; last: FinExpense }>()
   for (const e of list) {
-    if (e.deletedAt) continue
+    if (e.deletedAt || (e.parcel ?? 1) > 1) continue
     if (e.category) cats.set(e.category, (cats.get(e.category) ?? 0) + 1)
     const k = fold(e.description.trim())
     const cur = by.get(k)

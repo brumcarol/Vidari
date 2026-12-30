@@ -396,7 +396,7 @@ export function OverviewPanel({ data, settings, ym, today, summary, available, r
   }
   // “ainda posso gastar” (28/12): o dinheiro que ela tem agora menos as contas do mês que faltam pagar (e as atrasadas).
   // O limite das variáveis só segura para menos: nunca mostra mais do que existe. Em outro mês, vale só o que entrou menos o que saiu.
-  const fixed = sum(data.bills.filter((b) => !b.deletedAt && b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)).map((b) => b.amount))
+  const fixed = sum(data.bills.filter((b) => !b.deletedAt && !b.cardId && b.dueDate >= firstDay(ym) && b.dueDate <= lastDay(ym)).map((b) => b.amount))
   const toPay = sum(data.bills.filter((b) => !b.deletedAt && b.status !== 'paga' && b.dueDate <= lastDay(ym)).map((b) => b.amount))
   const cash = isNow ? sum([available, -toPay]) : sum([summary.received, -fixed, -summary.variable])
   const byLimit = !!gen && gen.left < cash

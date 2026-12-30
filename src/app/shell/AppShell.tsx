@@ -32,6 +32,7 @@ import { AltarHost } from '@/features/spirituality/AltarHost'
 import { PlanReturn } from '@/features/planning/PlanReturn'
 import { PeekDialog } from '@/features/item/PeekDialog'
 import { MiniDialog } from '@/features/routine/MiniDialog'
+import { AddButton } from '@/features/inbox/AddButton'
 import { QuickCapture } from '@/features/inbox/QuickCapture'
 import { QuickExpense } from '@/features/finance/QuickExpense'
 import { PageFabs } from '@/features/dashboard/PageFabs'
@@ -77,6 +78,7 @@ function RecordAsk() {
   return ask ? <RecordPrompt /> : null
 }
 // A busca geral: a janela só carrega quando abre (lupa ou Ctrl+K)
+const ApptSync = lazy(() => import('@/features/calendar/ApptSync'))
 const FinSync = lazy(() => import('@/features/finance/FinSync'))
 const MealDone = lazy(() => import('@/features/food/MealDone').then((m) => ({ default: m.MealDone })))
 function MealAsk() {
@@ -197,6 +199,7 @@ export function AppShell() {
       </div>
       {!isTablet && <MobileNav />}
       {/* botões flutuantes em todas as páginas: captura rápida embaixo, música logo acima, os das páginas por cima (ou do lado esquerdo) */}
+      {!isTablet && <AddButton />}
       <QuickCapture />
       <QuickWrite />
       <QuickExpense />
@@ -206,6 +209,7 @@ export function AppShell() {
       <OpenFromIcon />
       <Suspense fallback={null}>
         <FinSync />
+        <ApptSync />
         <NoticeSync />
         <CopyReminder />
       </Suspense>

@@ -92,6 +92,7 @@ export function ExpensesPage() {
           <>
             <CatTag cat={c} />
             {e.paymentMethod && <span>{e.paymentMethod}</span>}
+            {(e.parcels ?? 1) > 1 && <span>parcela {e.parcel} de {e.parcels}</span>}
             {e.receipt && (
               <span className="fin-repeat">
                 <Paperclip aria-hidden /> comprovante

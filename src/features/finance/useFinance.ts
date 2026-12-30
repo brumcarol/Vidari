@@ -3,6 +3,8 @@ import { useCollection, useInsert, useUpdate } from '@/data/hooks'
 import { enqueue } from '@/data/write-queue'
 import type { FinBill, FinIncome, FinRecurrence } from '@/domain/entities'
 import { DEFAULT_SETTINGS, datesToGenerate, occurrenceId, type FinCat, type FinCatKind, type FinData, type FinSettings } from '@/domain/finance'
+import { syncInvoices } from '@/domain/credit-card'
+import { nowISO } from '@/lib/id'
 import { todayISO } from '@/lib/format'
 import { usePreference } from '../prefs/usePreference'
 
@@ -71,6 +73,27 @@ export function useFinSync() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recs.data, recs.isLoading, bills.isLoading, incomes.isLoading])
+}
+
+/** As faturas dos cartões são contas a pagar feitas das compras: o valor acompanha as parcelas sozinho (31/12). */
+export function useInvoiceSync() {
+  const cards = useCollection('fin_cards')
+  const bills = useCollection('fin_bills')
+  const expenses = useCollection('fin_expenses')
+  // só com as três listas completas e em dia: uma lista pela metade mudaria o valor à toa
+  const ready = !!cards.data && !!bills.data && !!expenses.data && !cards.isFetching && !bills.isFetching && !expenses.isFetching
+  useEffect(() => {
+    if (!ready) return
+    const t = window.setTimeout(() => {
+      const now = nowISO()
+      for (const op of syncInvoices(cards.data!, expenses.data!, bills.data!, todayISO())) {
+        if (op.kind === 'insert') enqueue('fin_bills', 'insert', op.data.id, { ...op.data, createdAt: now, updatedAt: now })
+        else if (op.kind === 'update') enqueue('fin_bills', 'update', op.id, { ...op.patch, updatedAt: now })
+        else enqueue('fin_bills', 'remove', op.bill.id, { ...op.bill })
+      }
+    }, 700)
+    return () => window.clearTimeout(t)
+  }, [ready, cards.data, bills.data, expenses.data])
 }
 
 export function createOccurrence(r: FinRecurrence, d: string, insertBill: ReturnType<typeof useInsert<'fin_bills'>>, insertIncome: ReturnType<typeof useInsert<'fin_incomes'>>) {

@@ -245,12 +245,13 @@ export interface FinData {
 const alive = <T extends { deletedAt?: string | null }>(l: T[]) => l.filter((x) => !x.deletedAt)
 
 /** Cada movimento que mexe no saldo disponível, com o sinal. */
-export type Flow = { date: string; amount: number; kind: 'entrada' | 'fixa' | 'variavel' | 'para-reserva' | 'da-reserva' | 'aporte' | 'resgate' }
+export type Flow = { date: string; amount: number; kind: 'entrada' | 'fixa' | 'fatura' | 'variavel' | 'para-reserva' | 'da-reserva' | 'aporte' | 'resgate' }
 export function availableFlows(d: FinData): Flow[] {
   const out: Flow[] = []
   for (const i of alive(d.incomes)) if (i.status === 'recebido' && i.receivedDate) out.push({ date: i.receivedDate, amount: i.amount, kind: 'entrada' })
-  for (const b of alive(d.bills)) if (b.status === 'paga' && b.paidDate) out.push({ date: b.paidDate, amount: -b.amount, kind: 'fixa' })
-  for (const e of alive(d.expenses)) out.push({ date: e.date, amount: -e.amount, kind: 'variavel' })
+  for (const b of alive(d.bills)) if (b.status === 'paga' && b.paidDate) out.push({ date: b.paidDate, amount: -b.amount, kind: b.cardId ? 'fatura' : 'fixa' })
+  // compra no cartão não tira do saldo no dia: quem tira é a fatura, quando é paga
+  for (const e of alive(d.expenses)) if (!e.cardId) out.push({ date: e.date, amount: -e.amount, kind: 'variavel' })
   const reserves = new Set(alive(d.reserves).map((r) => r.id))
   for (const m of alive(d.reserveMoves)) {
     if (!reserves.has(m.reserveId)) continue
@@ -369,7 +370,8 @@ export function monthSummary(d: FinData, s: FinSettings, ym: YM, today: string, 
   const open = incomes.filter((i) => i.status !== 'recebido' && inRange(i.expectedDate, from, to))
   const expected = sum(open.map((i) => i.amount))
   const late = sum(open.filter((i) => i.expectedDate < today).map((i) => i.amount))
-  const bills = alive(d.bills)
+  // a fatura do cartão não é despesa fixa: as compras dela já contam nas variáveis, cada parcela no mês dela
+  const bills = alive(d.bills).filter((b) => !b.cardId)
   const due = bills.filter((b) => inRange(b.dueDate, from, to))
   const fixedDue = sum(due.map((b) => b.amount))
   const fixedDuePaid = sum(due.filter((b) => b.status === 'paga').map((b) => b.amount))
@@ -441,7 +443,7 @@ export function spendByCategory(d: FinData, s: FinSettings, from: string, to: st
     out.set(key, cur)
   }
   if (which !== 'fixa') for (const e of alive(d.expenses)) if (inRange(e.date, from, to)) add('variavel', e.category, e.amount)
-  if (which !== 'variavel') for (const b of alive(d.bills)) if (b.status === 'paga' && inRange(b.paidDate, from, to)) add('fixa', b.category, b.amount)
+  if (which !== 'variavel') for (const b of alive(d.bills)) if (!b.cardId && b.status === 'paga' && inRange(b.paidDate, from, to)) add('fixa', b.category, b.amount)
   return [...out.values()].sort((a, b) => b.amount - a.amount)
 }
 
@@ -482,7 +484,7 @@ export function essentialMonthlyAvg(d: FinData, s: FinSettings, categories: stri
     const from = firstDay(ym)
     const to = lastDay(ym)
     const v = alive(d.expenses).filter((e) => inRange(e.date, from, to) && (set.has(`variavel:${e.category ?? ''}`) || set.has(`variavel:${topCatId(catsOf(s, 'variavel'), e.category)}`)))
-    const f = alive(d.bills).filter((b) => b.status === 'paga' && inRange(b.paidDate, from, to) && (set.has(`fixa:${b.category ?? ''}`) || set.has(`fixa:${topCatId(catsOf(s, 'fixa'), b.category)}`)))
+    const f = alive(d.bills).filter((b) => !b.cardId && b.status === 'paga' && inRange(b.paidDate, from, to) && (set.has(`fixa:${b.category ?? ''}`) || set.has(`fixa:${topCatId(catsOf(s, 'fixa'), b.category)}`)))
     return { ym, has: v.length + f.length > 0, total: sum([...v.map((e) => e.amount), ...f.map((b) => b.amount)]) }
   })
   const used = totals.filter((t) => t.has)

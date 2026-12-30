@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react'
-import { Activity, Banknote, BookOpen, CakeSlice, Clapperboard, Dumbbell, Feather, GraduationCap, HeartHandshake, MapPin, MoonStar, NotebookPen, Package, Palette, ReceiptText, Ruler, Shirt, ShoppingBasket, Sparkles, Stethoscope, Tv, Utensils, Wallet, type LucideIcon } from 'lucide-react'
+import { Activity, Banknote, BookOpen, CakeSlice, Clapperboard, Dumbbell, Feather, GraduationCap, HeartHandshake, MapPin, MoonStar, NotebookPen, Package, Palette, ReceiptText, Ruler, Shirt, ShoppingBasket, Sparkles, Stethoscope, Syringe, Tv, Utensils, Wallet, type LucideIcon } from 'lucide-react'
 import { MARKS, type DayMark, type MarkKind } from '@/domain/day-marks'
 import { useDayMarks, useOpenMark } from './useDayMarks'
 
 const ICONS: Record<MarkKind, LucideIcon> = {
   consulta: Stethoscope, mercado: ShoppingBasket, look: Shirt, diario: NotebookPen, terapeutico: HeartHandshake, leitura: BookOpen, filme: Clapperboard, serie: Tv, hobby: Palette, treino: Dumbbell, lugar: MapPin, provei: CakeSlice,
-  estudo: GraduationCap, poema: Feather, espiritual: MoonStar, beleza: Sparkles, refeicao: Utensils, encomenda: Package, conta: ReceiptText, entrada: Banknote, gasto: Wallet, saude: Activity, medidas: Ruler,
+  estudo: GraduationCap, poema: Feather, espiritual: MoonStar, beleza: Sparkles, refeicao: Utensils, encomenda: Package, conta: ReceiptText, entrada: Banknote, gasto: Wallet, saude: Activity, vacina: Syringe, medidas: Ruler,
 }
 const tint = (k: MarkKind) => ({ '--mk': MARKS[k].color }) as CSSProperties
 

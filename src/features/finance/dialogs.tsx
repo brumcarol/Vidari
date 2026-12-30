@@ -1,12 +1,14 @@
 import { guessTripCat } from '@/domain/central'
 import { TripPills, useTripMoney } from '../trips/tripMoney'
+import { purchaseRows } from '@/domain/credit-card'
+import { useCardBuy, useCardChoice } from './cardBuy'
 import { usualExpenses } from '@/domain/usual'
 import { useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
 import type { FinBill, FinExpense, FinIncome, FinInvestment, FinInvestmentMove, FinInvestMoveKind, FinRecurrence, FinReserve, FinReserveMove, FinReserveMoveKind } from '@/domain/entities'
-import { catTree, catsOf, describeFrequency, fmtBRL, INCOME_TYPES, moneyInput, occurrenceId, parseMoney, type FinSettings } from '@/domain/finance'
+import { catTree, catsOf, describeFrequency, fmtBRL, INCOME_TYPES, moneyInput, occurrenceId, parseMoney, sum, type FinSettings } from '@/domain/finance'
 import { todayISO } from '@/lib/format'
 import { PhotoField } from '../explore/PhotoField'
 import { CatSelect, DeleteButton, MethodSelect, MoneyField } from './ui'
@@ -337,11 +339,13 @@ export function ExpenseDialog({ open, expense, onClose, defaultDate, seed, onSav
     </Dialog>
   )
 }
-function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense: FinExpense | null; onClose: () => void; defaultDate?: string; seed?: ExpenseSeed; onSaved?: (id: string) => void }) {
+function ExpenseForm({ expense: given, onClose, defaultDate, seed, onSaved }: { expense: FinExpense | null; onClose: () => void; defaultDate?: string; seed?: ExpenseSeed; onSaved?: (id: string) => void }) {
   const { settings } = useFinSettings()
-  const insert = useInsert('fin_expenses')
-  const update = useUpdate('fin_expenses')
-  const remove = useRemove('fin_expenses')
+  const past = useCollection('fin_expenses').data
+  const buy = useCardBuy()
+  // uma parcela abre a compra inteira: mudar ou excluir vale para todas
+  const [rows] = useState(() => (given?.cardId ? purchaseRows(past ?? [], given) : given ? [given] : []))
+  const expense = given ? { ...(rows[0] ?? given), amount: sum(rows.map((r) => r.amount)) || given.amount } : null
   const [description, setDescription] = useState(expense?.description ?? seed?.description ?? '')
   const [amount, setAmount] = useState(moneyInput(expense?.amount ?? seed?.amount ?? undefined))
   const [date, setDate] = useState(expense?.date ?? seed?.date ?? defaultDate ?? todayISO())
@@ -355,6 +359,7 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
   const [tripId, setTripId] = useState(expense?.tripId ?? seed?.tripId ?? '')
   const [tripCat, setTripCat] = useState(expense?.tripCat ?? '')
   const trip = money.trips.find((t) => t.id === tripId) ?? null
+  const card = useCardChoice(method, { cardId: expense?.cardId, parcels: expense?.parcels })
   const save = (again: boolean) => {
     const value = parseMoney(amount)
     if (!description.trim()) return setError('Escreva o que foi o gasto.')
@@ -362,12 +367,9 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
     if (!date) return setError('Informe a data.')
     const fields = { description: description.trim(), amount: value, date, category: category || null, paymentMethod: method || null, notes: notes.trim() || null, receipt: receipt[0] ?? null, ...(tripId || expense?.tripId ? { tripId: tripId || null, tripCat: tripId ? tripCat || guessTripCat(description, trip?.costs ?? []) : null } : {}) }
     money.ensure(fields.category)
-    if (expense) update.mutate({ id: expense.id, patch: fields })
-    else {
-      // gravar sempre; o aviso para quem abriu (ex.: ligar a peça ao gasto) vem depois
-      const id = insert.mutate(fields)
-      onSaved?.(id)
-    }
+    // gravar sempre; o aviso para quem abriu (ex.: ligar a peça ao gasto) vem depois
+    const id = buy.save(fields, card.choice, rows)
+    if (!expense) onSaved?.(id)
     if (!again) return onClose()
     // registrar outro no mesmo dia: fica a data e a forma de pagamento
     setSaved(saved + 1)
@@ -378,7 +380,6 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
     setError(null)
   }
   // “o de sempre” (28/12): as categorias mais usadas primeiro e os gastos que se repetem num toque
-  const past = useCollection('fin_expenses').data
   const [usual] = useState(() => usualExpenses(past ?? []))
   const rank = (id: string) => usual.cats.get(id) ?? 0
   const cats = catTree(catsOf(settings, 'variavel')).filter((t) => !t.depth).sort((a, b) => rank(b.cat.id) - rank(a.cat.id))
@@ -407,7 +408,7 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
       )}
       <div className="grid gap-3 tablet:grid-cols-[minmax(0,1fr)_10rem]">
         <TextField label="Descrição" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} autoFocus required />
-        <MoneyField label="Valor" value={amount} onChange={setAmount} required />
+        <MoneyField label={card.choice && card.choice.parcels > 1 ? 'Valor total' : 'Valor'} value={amount} onChange={setAmount} required />
       </div>
       <div className="fin-quick-cats" role="group" aria-label="Categoria rápida">
         {cats.map(({ cat }) => (
@@ -423,12 +424,14 @@ function ExpenseForm({ expense, onClose, defaultDate, seed, onSaved }: { expense
         {(catTree(catsOf(settings, 'variavel')).some((t) => t.depth > 0) || (!!category && !cats.some((t) => t.cat.id === category))) && <CatSelect label="Categoria" kind="variavel" settings={settings} value={category} onChange={setCategory} />}
         <MethodSelect settings={settings} value={method} onChange={setMethod} />
       </div>
+      {card.fields && <div className="grid gap-3 tablet:grid-cols-3">{card.fields}</div>}
+      {card.hint(parseMoney(amount), date)}
       <TripPills trips={money.trips} trip={trip} cat={tripCat || guessTripCat(description, trip?.costs ?? [])} onTrip={(id) => (setTripId(id), setTripCat(''), id && !category && setCategory(money.travel.id))} onCat={setTripCat} />
       <TextArea label="Observações" value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
       <PhotoField label="Comprovante (opcional)" value={receipt} onChange={(v) => setReceipt(v.slice(-1))} folder="financas" max={1} />
       <Err text={error} />
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {expense && <DeleteButton label="Excluir gasto" onDelete={() => (remove.mutate(expense, 'Gasto excluído'), onClose())} />}
+        {expense && <DeleteButton label={rows.length > 1 ? `Excluir a compra (${rows.length} parcelas)` : 'Excluir gasto'} onDelete={() => (buy.remove(rows), onClose())} />}
         <Button variant="secondary" onClick={onClose}>
           {saved ? 'Fechar' : 'Cancelar'}
         </Button>

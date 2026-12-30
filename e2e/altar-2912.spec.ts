@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dock } from './home'
 
 /** O Altar de hoje, a vela com uma folha dos Livros das Sombras e a ordem dos botões do canto (29/12). */
 const rows = (page: Page, t: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`vidari:dev:${k}`) ?? '[]') as Record<string, unknown>[], t)
@@ -15,7 +16,7 @@ test('acender a vela com uma folha: boa para hoje, fica no altar e no histórico
     localStorage.setItem(k, JSON.stringify(list))
   })
   await page.goto('/')
-  await page.getByRole('button', { name: /vela apagada/ }).click()
+  await dock(page, 'Vela')
   const vela = page.getByRole('dialog', { name: 'Acender a vela' })
   await vela.getByLabel('Buscar nos livros').fill('mabon')
   await expect(vela.getByRole('heading', { name: 'Boas para hoje' })).toBeVisible()
@@ -30,10 +31,12 @@ test('acender a vela com uma folha: boa para hoje, fica no altar e no histórico
   await altar.getByRole('button', { name: 'Livro das Sombras' }).click()
   await page.getByRole('dialog', { name: 'Livro das Sombras' }).getByRole('button', { name: 'Pombagira' }).click()
   await expect(page).toHaveURL(/pombagira\/livro-das-sombras/)
-  await expect(page.getByRole('button', { name: /vela acesa/ })).toBeVisible()
+  // no celular a vela mora dentro do + (31/12): ela está lá, acesa, fora da vista
+  await expect(page.locator('.candle[aria-label*="vela acesa"]')).toHaveCount(1)
 })
 
-test('a ordem dos botões do canto: ela escolhe, fica guardada e volta à de sempre', async ({ page }) => {
+test('a ordem dos botões do canto: ela escolhe, fica guardada e volta à de sempre', async ({ page }, info) => {
+  test.skip(info.project.name === 'celular', 'no celular a coluna virou um botão só (31/12)')
   await page.goto('/calendario')
   const y = async (l: ReturnType<Page['locator']>) => (await l.boundingBox())!.y
   const vela = page.locator('.floating-candle')

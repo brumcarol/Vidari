@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { BodyCheckin, CalendarEvent, FitExercise, FitLog, FitSession, HabitLog, HealthItem, HealthSpecialty } from './entities'
-import { calendarAppointments, allSpecialties, buildRun, exerciseEvolution, habitOnFinish, habitOnLogRemoved, healthGroup, measureSeries, nextAppointments, numberIn, parseNum, prescription, prescriptionLabel, reorderDay, runStatus, runToEntries, saturdayOf, seriesChange, sessionsOnWeekday, sortHealthItems, totalPaid, trainingStats, weekModalities, weekStart, weeklyCounts } from './health'
+import type { BodyCheckin, FitExercise, FitLog, FitSession, HabitLog, HealthItem, HealthSpecialty } from './entities'
+import { allSpecialties, buildRun, exerciseEvolution, habitOnFinish, habitOnLogRemoved, healthGroup, measureSeries, nextAppointments, numberIn, parseNum, prescription, prescriptionLabel, reorderDay, runStatus, runToEntries, saturdayOf, seriesChange, sessionsOnWeekday, sortHealthItems, totalPaid, trainingStats, weekModalities, weekStart, weeklyCounts } from './health'
 
 const base = { createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:00:00Z', deletedAt: null }
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -98,13 +98,5 @@ describe('Progresso', () => {
     expect(seriesChange(measureSeries(cs, 'cintura', 'semana'))).toBe(-2)
     expect(parseNum('70,5')).toBe(70.5)
     expect(parseNum('')).toBeNull()
-  })
-})
-
-describe('consultas marcadas direto no Calendário (30/12)', () => {
-  it('entram só as do tipo Consulta, na próxima data e em ordem', () => {
-    const e = (id: string, date: string, more: object = {}) => ({ id, title: id, date, allDay: false, kind: 'consulta', createdAt: '', updatedAt: '', ...more }) as unknown as CalendarEvent
-    const out = calendarAppointments([e('b', '2027-01-05'), e('a', '2026-12-16', { recurrence: 'FREQ=WEEKLY' }), e('foi', '2026-12-01'), e('aula', '2027-01-01', { kind: 'aula' })], '2026-12-30')
-    expect(out.map((x) => [x.event.id, x.date])).toEqual([['a', '2026-12-30'], ['b', '2027-01-05']])
   })
 })

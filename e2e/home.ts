@@ -19,3 +19,15 @@ export const OLD_BLOCKS: [string, number, number][] = [
   ['casa', 1, 2],
   ['minicalendario', 1, 2],
 ]
+/** Abre um botão do canto. No celular eles ficam dentro do + (31/12). */
+export async function dock(page: Page, which: 'Vela' | 'Escrever' | 'Música' | 'Gasto' | 'Caixa') {
+  const one = page.getByRole('button', { name: 'Adicionar', exact: true })
+  if ((page.viewportSize()?.width ?? 1440) < 768) {
+    await one.click()
+    if (which !== 'Escrever') await page.getByRole('group', { name: 'Outros botões' }).getByRole('button', { name: which === 'Música' ? /^(Música|Tocando)$/ : which }).click()
+    return
+  }
+  if (which === 'Vela') return page.locator('.floating-candle .candle, .candle').first().click()
+  const name = { Escrever: 'Escreva do seu jeito', Música: /^Música e sons de ambiente/, Gasto: 'Gasto rápido', Caixa: 'Captura rápida' }[which]
+  await page.getByRole('button', { name }).click()
+}

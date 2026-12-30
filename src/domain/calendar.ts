@@ -181,8 +181,10 @@ export function visitItemsOn(data: CalendarData, iso: string): CalendarItem[] {
 
 /** As consultas, exames e procedimentos marcados, no dia e na hora deles. */
 export function careItemsOn(data: CalendarData, iso: string): CalendarItem[] {
+  // a que é também um compromisso já aparece como compromisso: uma vez só no dia
+  const events = new Set(data.events.filter((e) => !e.deletedAt).map((e) => e.id))
   return (data.healthItems ?? [])
-    .filter((h) => !h.deletedAt && h.date === iso && h.status !== 'cancelado')
+    .filter((h) => !h.deletedAt && h.date === iso && h.status !== 'cancelado' && !(h.eventId && events.has(h.eventId)))
     .map((h) => ({ key: `c:${h.id}`, kind: 'care' as const, id: h.id, title: h.name, pillar: 'saude' as PillarKey, start: h.time || null, end: null, origin: ['Saúde', h.specialty, h.place].filter(Boolean).join(' · '), checkable: false, done: h.status === 'realizado', logId: null, color: originColor('saude', 'saude' as PillarKey) }))
 }
 

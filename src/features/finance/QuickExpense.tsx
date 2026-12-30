@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Wallet } from 'lucide-react'
 import { Button } from '@/design-system/components'
-import { useCollection, useInsert, useRemove } from '@/data/hooks'
+import { useCollection } from '@/data/hooks'
 import type { FinExpense } from '@/domain/entities'
 import { catsOf, DEFAULT_METHODS } from '@/domain/finance'
 import { guessExpenseCat, parseQuickExpense } from '@/domain/quick-expense'
@@ -10,6 +10,8 @@ import { toast } from '@/design-system/components/Toaster'
 import { PillSelect } from '../common/Toolbar'
 import { DockPanel, PurseArt } from '../inbox/DockPanel'
 import { useTripChoice } from '../trips/tripMoney'
+import { takeParcels } from '@/domain/credit-card'
+import { useCardBuy, useCardChoice } from './cardBuy'
 import { useFinSettings } from './useFinance'
 import { useOneDock } from '@/features/common/useOneDock'
 
@@ -44,11 +46,12 @@ function Form({ onDone }: { onDone: () => void }) {
   const today = todayISO()
   const { settings } = useFinSettings()
   const expenses = useCollection('fin_expenses').data ?? EMPTY
-  const insert = useInsert('fin_expenses')
-  const remove = useRemove('fin_expenses')
+  const buy = useCardBuy()
   const [text, setText] = useState('')
   const [picked, setPicked] = useState<string | null>(null)
-  const e = parseQuickExpense(text, settings.methods?.length ? settings.methods : DEFAULT_METHODS, today)
+  const inParcels = takeParcels(text)
+  const e = parseQuickExpense(inParcels.text, settings.methods?.length ? settings.methods : DEFAULT_METHODS, today)
+  const card = useCardChoice(e.method, { parcels: inParcels.n })
   const trip = useTripChoice(text, e.date)
   const cats = trip.trip ? trip.withTravel : catsOf(settings, 'variavel')
   const past = useMemo(() => [...(expenses as FinExpense[])].sort((a, b) => b.date.localeCompare(a.date)), [expenses])
@@ -59,8 +62,8 @@ function Form({ onDone }: { onDone: () => void }) {
     const description = (e.what ?? e.where ?? cats.find((c) => c.id === cat)?.name ?? 'Gasto').slice(0, 200)
     const data = { description, amount: e.amount, date: e.date, category: cat || null, paymentMethod: e.method, notes: e.what && e.where ? e.where : null, ...trip.fields }
     trip.ensure(data.category)
-    const id = insert.mutate(data)
-    toast({ message: `${money(e.amount)} em Despesas variáveis${trip.trip ? ` e na viagem ${trip.trip.name}` : ''}.`, action: { label: 'Desfazer', onClick: () => remove.mutate({ ...data, id } as unknown as FinExpense, 'Gasto desfeito') } })
+    const made = buy.add(data, card.choice)
+    toast({ message: `${money(e.amount)} em Despesas variáveis${trip.trip ? ` e na viagem ${trip.trip.name}` : ''}.`, action: { label: 'Desfazer', onClick: made.undo } })
     onDone()
   }
   return (
@@ -82,7 +85,9 @@ function Form({ onDone }: { onDone: () => void }) {
             ))}
           </ul>
           <PillSelect label="Categoria" value={cat} onChange={setPicked} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
+          {card.pills}
           {trip.pills}
+          {card.hint(e.amount, e.date)}
         </>
       ) : (
         <p className="m-0 text-sm text-muted">Pode ser só o valor. O dia é hoje, a não ser que você escreva outro (ontem, 05/01).</p>

@@ -37,7 +37,9 @@ const STATUSES = (['pendente', 'paga', 'atrasada'] as const).map((s) => ({ value
 export function BillsPage() {
   useFinSync()
   const page = pageByKey('financas-fixas')!
-  const { data, loading } = useFinData()
+  const { data: all, loading } = useFinData()
+  // a fatura do cartão mora em Cartões; aqui ficam só as contas que se repetem
+  const data = useMemo(() => ({ ...all, bills: all.bills.filter((b) => !b.cardId) }), [all])
   const { settings } = useFinSettings()
   const openItem = useOpenItem()
   const update = useUpdate('fin_bills')

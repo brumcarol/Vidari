@@ -73,7 +73,7 @@ function AllTab({ onTab }: { onTab: (t: Tab) => void }) {
   const saved = sum(reserves.map((x) => x.p.balance))
   const now = ymOf(today)
   const inOf = (m: string) => sum([...data.investMoves.filter((x) => x.kind === 'aporte' && ymOf(x.date) === m).map((x) => x.amount), ...data.reserveMoves.filter((x) => x.kind === 'deposito' && ymOf(x.date) === m).map((x) => x.amount)])
-  const fixed = sum(data.bills.filter((b) => ymOf(b.dueDate) === now).map((b) => b.amount))
+  const fixed = sum(data.bills.filter((b) => !b.cardId && ymOf(b.dueDate) === now).map((b) => b.amount))
   const list = data.investments.filter((i) => matchesQuery(`${i.name} ${i.institution ?? ''} ${catOf(settings, 'investimento', i.category).name}`, q)).map((inv) => ({ inv, st: investStateAt(inv, data.investMoves, today) }))
   // o ritmo da reserva: a média dos depósitos menos as retiradas nos últimos 3 meses
   const pace = (id: string) => sum(data.reserveMoves.filter((m) => m.reserveId === id && m.kind !== 'ajuste' && ymOf(m.date) >= addMonthsYM(now, -2)).map((m) => (m.kind === 'retirada' ? -m.amount : m.amount))) / 3

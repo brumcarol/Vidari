@@ -19,7 +19,7 @@ const KIND = { track: 'música', album: 'álbum', link: 'playlist' } as const
 export function MusicDock() {
   const { open, setOpen, sounds, tones, playing: ref, mixId, stopAll } = useMusic()
   const current = usePlaying(ref)
-  useOneDock('musica', open, () => setOpen(false))
+  useOneDock('musica', open, () => setOpen(false), () => setOpen(true))
   const mixes = useMixes()
   const infos = useSoundInfos()
   const freqs = useFrequencies()

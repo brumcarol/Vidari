@@ -93,7 +93,8 @@ export function FinanceOverviewPage() {
     const inMonth = (iso: string | null | undefined) => !!iso && iso >= from && iso <= to
     const incomes = alive(data.incomes)
     const got = incomes.filter((i) => i.status === 'recebido' && inMonth(i.receivedDate))
-    const bills = alive(data.bills).filter((b) => inMonth(b.dueDate))
+    const invoices = alive(data.bills).filter((b) => b.cardId && b.status !== 'paga').sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    const bills = alive(data.bills).filter((b) => !b.cardId && inMonth(b.dueDate))
     const toPay = bills.filter((b) => b.status !== 'paga').length
     const lateBills = bills.filter((b) => b.status !== 'paga' && b.dueDate < today).length
     const spent = alive(data.expenses).filter((e) => inMonth(e.date))
@@ -104,6 +105,7 @@ export function FinanceOverviewPage() {
       'financas-entradas': got.length ? `${total(got)} recebidos` : 'nada recebido ainda',
       'financas-fixas': `${toPay} a pagar${lateBills ? `, ${lateBills} ${lateBills === 1 ? 'atrasada' : 'atrasadas'}` : ''}`,
       'financas-variaveis': `${total(spent)} no mês`,
+      'financas-cartoes': invoices[0] ? `${fmtBRL(invoices[0].amount)} até ${invoices[0].dueDate.slice(8)}/${invoices[0].dueDate.slice(5, 7)}` : 'nenhuma fatura aberta',
       'financas-investimentos': `${fmtBRL(investTotalsAt(data, today).current + alive(data.reserves).reduce((s, r) => s + reserveProgress(r, data, settings, today).balance, 0))} guardados`,
       wishlist: `${wishes} ${wishes === 1 ? 'desejo' : 'desejos'}`,
       mercado: `${openLists} ${openLists === 1 ? 'lista aberta' : 'listas abertas'}`,
@@ -351,7 +353,7 @@ function movementItems(data: FinData, settings: FinSettings, ym: YM | null, open
       out.push({ key: `i:${i.id}`, title: i.description, color: c.color, status: { label: i.status === 'recebido' ? 'Recebido' : 'Previsto' }, facts: [{ label: 'Valor', value: `+${fmtBRL(i.amount)}` }, { label: 'Data', value: brDate(i.receivedDate ?? i.expectedDate) }, { label: 'Categoria', value: c.name }], group: grp('entradas', 'Entradas', 'var(--fin-s1)'), onOpen: () => open({ income: i }), onEdit: () => open({ income: i }) })
     }
   for (const b of data.bills)
-    if (inM(b.dueDate)) {
+    if (!b.cardId && inM(b.dueDate)) {
       const c = catOf(settings, 'fixa', b.category)
       out.push({ key: `b:${b.id}`, title: b.name, color: c.color, status: { label: b.status === 'paga' ? 'Paga' : 'Pendente' }, facts: [{ label: 'Valor', value: `−${fmtBRL(b.amount)}` }, { label: 'Vencimento', value: brDate(b.dueDate) }, { label: 'Categoria', value: c.name }], group: grp('fixas', 'Despesas fixas', 'var(--fin-s2)'), onOpen: () => open({ bill: b }), onEdit: () => open({ bill: b }) })
     }

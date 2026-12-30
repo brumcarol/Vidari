@@ -36,6 +36,7 @@ function useMarkIndex() {
   const placeItems = useList('place_items')
   const shopLists = useList('shop_lists')
   const health = useList('health_items')
+  const vaccines = useList('health_vaccines')
   const episodes = useList('health_episodes')
   const situations = useList('health_situations')
   const bills = useList('fin_bills')
@@ -50,8 +51,8 @@ function useMarkIndex() {
   const wishes = useList('wishlist_items')
   const spiritual = useList('spiritual_connections')
   return useMemo(
-    () => buildDayMarks({ looks, plans, journalDays, journalPages, therapy, sessions, titles, books, readings, hobbies, fitLogs, places, placeItems, shopLists, health, episodes, situations, bills, incomes, expenses, poems, uses, products, meals, foodItems, body, wishes, spiritual }),
-    [looks, plans, journalDays, journalPages, therapy, sessions, titles, books, readings, hobbies, fitLogs, places, placeItems, shopLists, health, episodes, situations, bills, incomes, expenses, poems, uses, products, meals, foodItems, body, wishes, spiritual],
+    () => buildDayMarks({ looks, plans, journalDays, journalPages, therapy, sessions, titles, books, readings, hobbies, fitLogs, places, placeItems, shopLists, health, vaccines, episodes, situations, bills, incomes, expenses, poems, uses, products, meals, foodItems, body, wishes, spiritual }),
+    [looks, plans, journalDays, journalPages, therapy, sessions, titles, books, readings, hobbies, fitLogs, places, placeItems, shopLists, health, vaccines, episodes, situations, bills, incomes, expenses, poems, uses, products, meals, foodItems, body, wishes, spiritual],
   )
 }
 

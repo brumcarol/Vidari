@@ -10,6 +10,7 @@ import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { HEALTH_ITEM_KINDS, HEALTH_STATUSES, type FitExercise, type FitMedia, type FitSession, type HealthItem, type HealthItemKind, type HealthPro, type HealthStatus } from '@/domain/entities'
 import { FOCUS_SUGGESTIONS, HEALTH_KIND_LABELS, HEALTH_STATUS_LABELS, MODALITY_SUGGESTIONS, parseNum, PERIODS, type Specialty } from '@/domain/health'
 import { addMonthsISO } from './dates'
+import { nowISO } from '@/lib/id'
 import { enqueue } from '@/data/write-queue'
 import { formatCurrency, todayISO } from '@/lib/format'
 import { WeekdayPicker } from '../common/WeekdayPicker'
@@ -265,6 +266,8 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
     repeatMonths: item?.repeatMonths ? String(item.repeatMonths) : '',
     notes: item?.notes ?? '',
   })
+  const event = useCollection('events').data?.find((e) => e.id === item?.eventId)
+  const series = !!event?.recurrence && item?.status !== 'realizado'
   const [files, setFiles] = useState<string[]>(item?.files ?? [])
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
@@ -292,6 +295,8 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
     if (item) update.mutate({ id: item.id, patch: rec })
     else id = insert.mutate({ ...rec, position: Date.now() })
     if (becameDone && id) afterDone({ ...rec, id }, data, insert.mutate)
+    // o retorno pode ser posto depois, na consulta já feita
+    else if (id && f.status === 'realizado' && rec.returnOn && rec.returnOn !== item?.returnOn) createNext({ ...rec, id, repeatMonths: null }, data.items, insert.mutate, item?.returnOn)
     if (!item) return flow.after(id, onDone, 'Criado')
     onDone()
   }
@@ -305,7 +310,7 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
       <div className="grid grid-cols-1 gap-3 tablet:grid-cols-2">
         <SelectField label="Especialidade" value={f.specialty} onChange={set('specialty')} options={[{ value: '', label: 'Sem especialidade' }, ...data.specialties.map((s) => ({ value: s.key, label: `${s.icon} ${s.name}` }))]} />
         <SelectField label="Profissional ou clínica" value={f.proId} onChange={(e) => pickPro(e.target.value)} options={[{ value: '', label: 'Nenhum' }, ...pros.map((p) => ({ value: p.id, label: p.name }))]} />
-        <TextField label={f.status === 'realizado' ? 'Data em que foi feito' : 'Data marcada'} type="date" value={f.date} onChange={set('date')} />
+        <TextField label={f.status === 'realizado' ? 'Data em que foi feito' : 'Data marcada'} type="date" value={f.date} onChange={set('date')} disabled={series} hint={series ? 'Ela se repete: o dia vem do Calendário.' : undefined} />
         <TextField label="Horário" type="time" value={f.time} onChange={set('time')} />
         <TextField label="Prazo (fazer até)" type="date" value={f.deadline} onChange={set('deadline')} />
         <SelectField label="Pelo" value={f.coverage} onChange={set('coverage')} options={[{ value: '', label: '—' }, { value: 'convenio', label: 'Convênio' }, { value: 'particular', label: 'Particular' }]} />
@@ -325,6 +330,7 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
       </MoreDetails>
       <TextArea label="Observações" value={f.notes} onChange={set('notes')} maxLength={4000} />
       <FilesField label="Fotos e documentos (pedidos, laudos, receitas)" value={files} onChange={setFiles} folder="saude" />
+      {event && <p className="m-0 text-sm text-muted">É a mesma do Calendário: mudar aqui muda lá.{series ? ' Excluir tira todas as vezes.' : ' Excluir tira dos dois.'}</p>}
       <Err msg={error} />
       <Actions
         flow={!item && flow}
@@ -345,20 +351,35 @@ function HealthItemForm({ data, item, draft, onDone }: { data: HealthData; item:
 
 /**
  * Depois de marcar como realizado: oferece lançar o valor pago em Finanças (ela confirma)
- * e, com “repetir a cada” ou “retorno em”, cria o próximo como “preciso agendar” com prazo (com um aviso para desfazer).
+ * e cria o próximo (com um aviso para desfazer).
  */
 export function afterDone(rec: Omit<HealthItem, 'createdAt' | 'updatedAt' | 'position'>, data: HealthData, insertItem: ReturnType<typeof useInsert<'health_items'>>['mutate']) {
   const pro = data.pros.find((p) => p.id === rec.proId)
   const spec = data.specialties.find((s) => s.key === rec.specialty)
   offerExpense(`${rec.name}: realizado${rec.paid ? ` (${formatCurrency(rec.paid)})` : ''}.`, { description: [rec.name, pro?.name ?? spec?.name].filter(Boolean).join(' · '), amount: rec.paid, kind: 'saude', from: { type: 'consulta', id: rec.id } })
-  // o próximo nasce sozinho, com prazo; se já existe um igual esperando, não cria outro (31/12)
-  const waiting = (kind?: string) => data.items.some((i) => !i.deletedAt && i.id !== rec.id && i.name === rec.name && (i.specialty ?? null) === (rec.specialty ?? null) && (!kind || i.kind === kind) && ['preciso_agendar', 'agendado'].includes(i.status))
-  const next = (kind: HealthItem['kind'], name: string, due: string, say: string) => {
-    const id = insertItem({ kind, name, specialty: rec.specialty, proId: rec.proId, status: 'preciso_agendar', description: rec.description ?? null, reason: null, prep: rec.prep ?? null, result: null, date: null, time: null, deadline: due, place: rec.place ?? null, coverage: rec.coverage ?? null, estimated: rec.paid ?? rec.estimated ?? null, paid: null, returnOn: null, repeatMonths: kind === 'retorno' ? null : rec.repeatMonths, notes: null, files: [], position: Date.now() })
-    window.setTimeout(() => toast({ message: `${say} já está em “Preciso agendar”, com prazo ${due.split('-').reverse().join('/')}.`, action: { label: 'Desfazer', onClick: () => enqueue('health_items', 'remove', id, {}) } }), 600)
+  createNext(rec, data.items, insertItem)
+}
+
+/** O próximo de uma consulta feita: “repetir a cada” vira “preciso agendar” com prazo; o retorno já entra em Agendados e no Calendário, no dia que ela pôs. Se já existe um igual esperando, não cria outro. */
+export function createNext(rec: Omit<HealthItem, 'createdAt' | 'updatedAt' | 'position'>, items: HealthItem[], insertItem: ReturnType<typeof useInsert<'health_items'>>['mutate'], before?: string | null) {
+  const open = (i: HealthItem) => !i.deletedAt && i.id !== rec.id && ['preciso_agendar', 'agendado'].includes(i.status)
+  const next = (kind: HealthItem['kind'], name: string, day: { date: string } | { deadline: string }, message: string) => {
+    const at = { date: null, deadline: null, ...day }
+    const id = insertItem({ kind, name, specialty: rec.specialty, proId: rec.proId, status: at.date ? 'agendado' : 'preciso_agendar', description: rec.description ?? null, reason: null, prep: rec.prep ?? null, result: null, time: null, ...at, place: rec.place ?? null, coverage: rec.coverage ?? null, estimated: rec.estimated ?? null, paid: null, returnOn: null, repeatMonths: kind === 'retorno' ? null : (rec.repeatMonths ?? null), notes: null, files: [], position: Date.now() })
+    window.setTimeout(() => toast({ message, action: { label: 'Desfazer', onClick: () => enqueue('health_items', 'remove', id, {}) } }), 600)
   }
-  if (rec.repeatMonths && !waiting()) next(rec.kind === 'retorno' ? 'consulta' : rec.kind, rec.name, addMonthsISO(rec.date ?? todayISO(), rec.repeatMonths), 'O próximo')
-  else if (rec.returnOn && rec.kind !== 'retorno' && !data.items.some((i) => !i.deletedAt && i.name === `Retorno: ${rec.name}`.slice(0, 200) && ['preciso_agendar', 'agendado'].includes(i.status))) next('retorno', `Retorno: ${rec.name}`.slice(0, 200), rec.returnOn, 'O retorno')
+  const br = (iso: string) => iso.split('-').reverse().join('/')
+  if (rec.repeatMonths && !before && !items.some((i) => open(i) && i.name === rec.name && (i.specialty ?? null) === (rec.specialty ?? null))) {
+    const due = addMonthsISO(rec.date ?? todayISO(), rec.repeatMonths)
+    next(rec.kind === 'retorno' ? 'consulta' : rec.kind, rec.name, { deadline: due }, `O próximo já está em “Preciso agendar”, com prazo ${br(due)}.`)
+  }
+  if (!rec.returnOn || rec.kind === 'retorno') return
+  const name = `Retorno: ${rec.name}`.slice(0, 200)
+  const old = items.find((i) => open(i) && i.name === name)
+  // mudou o dia do retorno na ficha: o que já estava marcado para aquele dia vai junto
+  if (old) return void (before && old.date === before && enqueue('health_items', 'update', old.id, { date: rec.returnOn, updatedAt: nowISO() }))
+  if (rec.returnOn < todayISO()) next('retorno', name, { deadline: rec.returnOn }, `O retorno já está em “Preciso agendar”, com prazo ${br(rec.returnOn)}.`)
+  else next('retorno', name, { date: rec.returnOn }, `O retorno já está em Agendados e no Calendário, em ${br(rec.returnOn)}.`)
 }
 
 /* ================= Exercício ================= */

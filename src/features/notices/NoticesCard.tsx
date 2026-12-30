@@ -17,10 +17,11 @@ const SAY: Record<PushState, string> = {
   desligado: 'Este aparelho ainda não recebe avisos.',
   ligado: 'Este aparelho recebe avisos, mesmo com o app fechado.',
 }
-type Key = 'events' | 'routine' | 'bills' | 'docs' | 'birthdays' | 'close' | 'habits'
+type Key = 'meds' | 'events' | 'routine' | 'bills' | 'docs' | 'birthdays' | 'close' | 'habits'
 const ROWS: [Key, string, string][] = [
   ['events', 'Compromissos', '30 minutos antes'],
   ['routine', 'Rotina e treinos', 'na hora de cada atividade com horário'],
+  ['meds', 'Remédios', 'na hora de cada um, mesmo no silêncio'],
   ['bills', 'Contas', 'na véspera, no dia e se atrasar'],
   ['docs', 'Documentos e garantias', 'com a antecedência de cada um, e no dia'],
   ['birthdays', 'Aniversários', 'uma semana antes e no dia'],
@@ -84,8 +85,13 @@ export function NoticesCard() {
                 <b>{label}</b>
                 <small>{sub}</small>
               </span>
-              {k !== 'events' && k !== 'routine' && <input type="time" className="ce-time" aria-label={`Hora de ${label}`} value={p[k].time} onChange={(e) => e.target.value && pref.save({ [k]: { ...p[k], time: e.target.value } })} />}
+              {k !== 'events' && k !== 'routine' && k !== 'meds' && <input type="time" className="ce-time" aria-label={`Hora de ${label}`} value={p[k].time} onChange={(e) => e.target.value && pref.save({ [k]: { ...p[k], time: e.target.value } })} />}
               <button type="button" role="switch" className="toggle" aria-checked={p[k].on} aria-label={label} onClick={() => pref.save({ [k]: { ...p[k], on: !p[k].on } })} />
+              {k === 'meds' && p.meds.on && (
+                <button type="button" className="chip chip-sm" aria-pressed={p.meds.name} onClick={() => pref.save({ meds: { ...p.meds, name: !p.meds.name } })}>
+                  Mostrar o nome e a dose
+                </button>
+              )}
               {k === 'habits' && p.habits.on && (
                 <div className="flex w-full flex-wrap gap-1.5" role="group" aria-label="Quais hábitos">
                   {habits.map((h) => (
@@ -111,7 +117,7 @@ export function NoticesCard() {
           <input type="time" className="ce-time" aria-label="Silêncio termina" value={p.quiet.to} onChange={(e) => e.target.value && pref.save({ quiet: { ...p.quiet, to: e.target.value } })} />
         </span>
       </div>
-      <p className="ce-sm pt-3">Diário, Espiritualidade e Saúde nunca mostram o assunto na tela bloqueada. Abra o app de vez em quando: é ele que prepara os avisos dos próximos 30 dias.</p>
+      <p className="ce-sm pt-3">Diário, Espiritualidade e Saúde nunca mostram o assunto na tela bloqueada, menos o nome do remédio, se você deixar. Abra o app de vez em quando: é ele que prepara os avisos dos próximos 30 dias.</p>
     </section>
   )
 }

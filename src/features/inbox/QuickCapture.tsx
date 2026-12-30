@@ -31,7 +31,7 @@ export function splitCapture(text: string): { title: string; notes: string | nul
  */
 export function QuickCapture() {
   const [open, setOpen] = useState(false)
-  useOneDock('captura', open, () => setOpen(false))
+  useOneDock('captura', open, () => setOpen(false), () => setOpen(true))
   const n = (useCollection('tasks').data ?? []).filter((t) => t.area === 'inbox' && isOpen(t)).length
   return (
     <DockPanel

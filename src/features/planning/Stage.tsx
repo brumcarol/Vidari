@@ -137,8 +137,8 @@ function MoneyStrip({ plan, period }: { plan: Planning; period: PlanPeriod }) {
   const live = <T extends { deletedAt?: string | null }>(xs: T[]) => xs.filter((x) => !x.deletedAt)
   const expected = sum(live(d.fin_incomes).filter((i) => inP(i.expectedDate)))
   const got = sum(live(d.fin_incomes).filter((i) => i.status === 'recebido' && inP(i.receivedDate)))
-  const bills = sum(live(d.fin_bills).filter((b) => inP(b.dueDate)))
-  const paid = sum(live(d.fin_bills).filter((b) => b.status === 'paga' && inP(b.paidDate)))
+  const bills = sum(live(d.fin_bills).filter((b) => !b.cardId && inP(b.dueDate)))
+  const paid = sum(live(d.fin_bills).filter((b) => !b.cardId && b.status === 'paga' && inP(b.paidDate)))
   const spent = sum(live(d.fin_expenses).filter((x) => inP(x.date)))
   const [limit, setLimit] = useState<string | null>(null)
   const saved = fin.settings.monthlyLimit

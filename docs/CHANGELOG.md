@@ -1645,3 +1645,10 @@ O app abre e atualiza mais rápido, funciona sem internet e não perde escrita f
 ## 31/12 — Tudo que escrevi e vínculo com o Livro das Sombras (D369) ✔
 - Diário › Tudo que escrevi: diários, leitura, avaliações, sonhos, conexão, livros, tiragens, poemas, hobbies e estudos, por dia, em caderno ou calendário, com filtro de origem.
 - Momento de conexão ↔ página do Livro das Sombras ou do Grimório, quando ela quiser. Sem SQL.
+
+## Cartão, remédios, consulta única e botão de adicionar (31/12) ✔
+- **Cartão de crédito** (Finanças): cartões por apelido, compras em até 12 vezes, fatura do mês, próximas faturas e “Paguei esta fatura” (D370).
+- **Remédios e vacinas** (Saúde): o que tomar hoje, quanto tem na caixa, a semana, aviso no celular com “Tomei” e “Daqui a pouco”, vacinas com a foto da carteirinha (D371).
+- **Consulta única:** a mesma consulta no Calendário e em Médicos; mudar num lado muda no outro (D372).
+- **Botão +** no celular e escrever rotina, hábito, pendência e parcelas do seu jeito (D373).
+- Migração `20270117000000_cartao_remedios_consulta.sql`.

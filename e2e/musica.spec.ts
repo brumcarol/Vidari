@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { dock } from './home'
 import { openFullPage } from './peek'
 
 async function newTrack(page: Page, title: string, artist: string, url?: string) {
@@ -48,7 +49,7 @@ test('Música: abas no topo (igual Sons), músicas com gênero e clima, tocar, f
   await expect(page.locator('iframe[title="Tocando: Música 1 (exemplo) · Artista A (exemplo)"]')).toHaveAttribute('src', 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
   // a pílula mostra a música tocando e abre o player de novo
-  await page.getByRole('button', { name: 'Música e sons de ambiente (tocando: Música 1 (exemplo))' }).click()
+  await dock(page, 'Música')
   await expect(page.locator('iframe[title="Tocando: Música 1 (exemplo) · Artista A (exemplo)"]')).toBeVisible()
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
 
@@ -173,7 +174,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   const mixes = page.getByRole('region', { name: 'Ambientes prontos' })
   await mixes.getByRole('listitem').filter({ hasText: 'Lua cheia' }).getByRole('button', { name: 'Tocar' }).click()
   // “Tocando agora” fica embaixo das abas do botão de sons
-  await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
+  await dock(page, 'Música')
   const now = aside.getByRole('list', { name: 'Tocando agora' })
   await expect(now).toContainText('Noite com grilos')
   await expect(now).toContainText('Lua 210,42 Hz')
@@ -214,7 +215,7 @@ test('Música: ambientes, volume de cada som, timer, salvar ambiente e frequênc
   await expect(grid).toContainText('Autoestima (exemplo)')
 
   // o botão de sons: Ambientes, Sons e Frequências (sem músicas)
-  await page.getByRole('button', { name: /^Música e sons de ambiente/ }).click()
+  await dock(page, 'Música')
   const panel = page.getByRole('region', { name: 'Música e sons de ambiente' })
   await expect(panel.getByRole('radio')).toHaveText(['Ambientes', 'Sons', 'Frequências'])
   await panel.getByRole('radio', { name: 'Frequências' }).click()
@@ -238,7 +239,7 @@ test('Ouvir: editar, favoritar, excluir e trazer de volta um ambiente; atalhos e
   await expect(card).toContainText('Pronto, do seu jeito')
   await card.getByRole('button', { name: 'Favoritar Estudo calmo (exemplo)', exact: true }).click()
   await card.getByRole('button', { name: 'Tocar' }).click()
-  await page.getByRole('button', { name: /^Música e sons de ambiente \(tocando/ }).click()
+  await dock(page, 'Música')
   await expect(page.getByRole('region', { name: 'Música e sons de ambiente' }).getByRole('list', { name: 'Tocando agora' })).not.toContainText('Teclado')
   await page.getByRole('button', { name: 'Fechar música', exact: true }).click()
   await card.getByRole('button', { name: 'Parar' }).click()

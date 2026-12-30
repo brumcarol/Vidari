@@ -11,6 +11,7 @@ import { buildRepeat, readRepeat, REPEAT_OPTIONS, type RepeatKind } from '@/doma
 import { CalendarViewsPicker } from '../common/CalendarViewsPicker'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { dayMonth as dm } from '@/lib/format'
+import { useOpenItem } from '../item/useOpenItem'
 import { kindIcon } from './shared'
 import { AndOpenButton, FlowAnother, useCreateFlow } from '../common/createFlow'
 
@@ -68,6 +69,8 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
   const types = useEventKinds()
   const [error, setError] = useState<string | null>(null)
   const past = useCollection('events').data
+  const ficha = useCollection('health_items').data?.find((i) => event && i.eventId === event.id && i.status !== 'realizado') ?? null
+  const openItem = useOpenItem()
   const [usual] = useState(() => (event ? [] : usualEvents(past ?? [])))
 
   const submit = (e: React.FormEvent) => {
@@ -165,6 +168,16 @@ function Form({ event, draft, occurrence, onDone }: { event: CalendarEvent | nul
       )}
       <TextField label="Local" value={location} onChange={(e) => setLocation(e.target.value)} />
       <TextArea label="Observações" value={notes} onChange={(e) => setNotes(e.target.value)} />
+      {kind === 'consulta' && (
+        <p className="m-0 text-sm text-muted">
+          É a mesma ficha de Saúde › Médicos: mudar aqui muda lá. Motivo, preparo, resultado e valor ficam na ficha.{' '}
+          {ficha && (
+            <button type="button" className="font-semibold text-brand underline" onClick={() => (onDone(), openItem('consulta', ficha.id))}>
+              Abrir a ficha
+            </button>
+          )}
+        </p>
+      )}
       {error && (
         <p role="alert" className="m-0 text-sm text-[color:var(--v-status-atrasado)]">
           {error}
