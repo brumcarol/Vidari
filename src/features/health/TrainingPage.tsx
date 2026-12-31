@@ -1,5 +1,8 @@
 import { movementOf } from '@/domain/movement/library'
-import { catalogRows } from '@/domain/exercises'
+import { catalogRows, mainMuscle } from '@/domain/exercises'
+import { modalityOf, withLoose } from '@/domain/modalities'
+import { ModalityFilters, NO_FILTER } from './ModalityFilters'
+import { sessionTypes, useFillFlows, useModalities } from './useModalities'
 import { MoveStill } from './MoveStage'
 import { ExercisesTab } from './ExercisesTab'
 import { useFitDays } from './fitDays'
@@ -44,6 +47,7 @@ const colorOf = (data: HealthData, s: FitSession) => s.color ?? toneAt(Math.max(
 /** Treinos (23/12): a principal, com o treino de hoje, a semana e a evolução. O resto fica nas subpáginas. */
 export function TrainingPage() {
   const page = pageByKey('saude-treinos')!
+  useFillFlows()
   const data = useHealthData()
   const active = data.sessions.filter((s) => !s.archived)
   const inWeek = active.reduce((n, s) => n + s.weekdays.length, 0)
@@ -162,6 +166,7 @@ export function TrainingRoutinePage() {
 
 /** Treinos › Catálogo de treinos: cada treino montado com os exercícios do outro catálogo. */
 export function WorkoutCatalogPage() {
+  useFillFlows()
   const data = useHealthData()
   const openFull = useOpenFullItem()
   const [draft, setDraft] = useState<SessionDraft | null>(null)
@@ -495,16 +500,21 @@ function DayPickDialog({ data, pick, onClose, onNew }: { data: HealthData; pick:
 
 function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft) => void }) {
   const [showArchived, setShowArchived] = useState(false)
-  const [mod, setMod] = useState('')
+  const [f, setF] = useState(NO_FILTER)
+  const { list: saved, chosen } = useModalities()
   const [picking, setPicking] = useState<FitSession | null>(null)
   const update = useUpdate('fit_sessions')
   const openItem = useOpenItem()
   const v = useThingViews('treinos-catalogo', 'Catálogo de treinos', 'cada treino num cartão, com os exercícios e os dias')
   const [q, setQ] = useState('')
   const pool = data.sessions.filter((s) => s.archived === showArchived)
-  const mods = weekModalities(data.sessions).filter((m) => pool.some((s) => sameModality(s.modality, m)))
+  const modOf = (s: FitSession) => modalityOf(saved, s.modality)
+  const mods = withLoose(saved, pool.map(modOf))
+  const mod = mods.find((m) => m.id === f.mod)
+  /** o treino trabalha aquela parte: no foco escrito ou como principal em algum exercício dele */
+  const works = (s: FitSession, part: string) => [s.focus ?? '', ...s.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)?.region ?? '')].some((region) => region && mainMuscle({ region }, part))
   const exNames = (s: FitSession) => s.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)?.name).filter((x): x is string => !!x)
-  const list = pool.filter((s) => (!mod || sameModality(s.modality, mod)) && (!q.trim() || fold(`${s.name} ${s.modality ?? ''} ${s.focus ?? ''} ${exNames(s).join(' ')}`).includes(fold(q.trim()))))
+  const list = pool.filter((s) => (!mod || modOf(s)?.id === mod.id) && (!f.type || sessionTypes(s, data.exercises, chosen).includes(f.type)) && (!f.parts.length || f.parts.some((p) => works(s, p))) && (!q.trim() || fold(`${s.name} ${s.modality ?? ''} ${s.focus ?? ''} ${exNames(s).join(' ')}`).includes(fold(q.trim()))))
   const archived = data.sessions.filter((s) => s.archived).length
   const pickingNow = picking ? data.sessions.find((s) => s.id === picking.id) : undefined
   const items = useSessionItems(pickingNow)
@@ -513,18 +523,18 @@ function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft)
       <ToolbarTop tabs={v.tabs}>
         <SearchBox className="tb-search" label="Buscar treino" value={q} onChange={setQ} />
         {v.menu}
-        <Button size="sm" onClick={() => onNew({ modality: mod || null })}>
+        <Button size="sm" onClick={() => onNew({ modality: mod?.name ?? null })}>
           <Plus /> Treino
         </Button>
       </ToolbarTop>
-      <ToolbarRow label="Filtros dos treinos">
-        <CountChips label="Modalidade" value={mod} options={[{ value: '', label: 'Todos', n: pool.length }, ...mods.map((m) => ({ value: m, label: m, n: pool.filter((s) => sameModality(s.modality, m)).length }))]} onChange={setMod} />
-        {(archived > 0 || showArchived) && (
+      <ModalityFilters data={data} mods={mods} value={f} onChange={setF} all={pool.length === 1 ? '1 treino' : `${pool.length} treinos`} count={(m) => ((n) => (n ? `${n} ${n === 1 ? 'treino' : 'treinos'}` : 'nenhum ainda'))(pool.filter((s) => modOf(s)?.id === m.id).length)} />
+      {(archived > 0 || showArchived) && (
+        <ToolbarRow label="Filtros dos treinos">
           <button type="button" className="chip" aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}>
             Arquivados {archived}
           </button>
-        )}
-      </ToolbarRow>
+        </ToolbarRow>
+      )}
       {list.length && v.view !== 'cards' ? (
         v.body(
           list.map((s) => ({
@@ -562,12 +572,20 @@ function SeriesTab({ data, onNew }: { data: HealthData; onNew: (d: SessionDraft)
 function SeriesCard({ data, session: s, onAdd }: { data: HealthData; session: FitSession; onAdd: () => void }) {
   const openItem = useOpenItem()
   const exs = s.items.map((it) => data.exercises.find((e) => e.id === it.exerciseId)).filter((e): e is FitExercise => !!e)
+  const stills = [...new Map(exs.map((e) => [e.id, e.media[0] ? undefined : movementOf(e)])).values()].filter((m) => !!m).slice(0, 4)
   return (
     <article className="tr-w" style={{ '--m': colorOf(data, s) } as CSSProperties}>
       <button type="button" className="tr-w-top" onClick={() => openItem('treino', s.id)}>
         <small>{[s.modality, s.focus, s.durationMin ? `${s.durationMin} min` : null].filter(Boolean).join(' · ') || 'Treino'}</small>
         <b>{s.name}</b>
       </button>
+      {stills.length > 0 && (
+        <span className="tr-w-strip">
+          {stills.map((m) => (
+            <MoveStill key={m.id} m={m} />
+          ))}
+        </span>
+      )}
       {exs.length ? (
         <ol>
           {exs.slice(0, 5).map((e, i) => (

@@ -1,6 +1,10 @@
 import type { Look, Muscle, Pose, Prop, Pt, TrailKey } from './figure'
 import { P, s, bench, mont, alto, dobra, prancha, mesa, costasChao, cao, cobra, ajoelhada, cintura, torcida } from './pose'
 import { STRENGTH } from './strength'
+import { YOGA, YOGA_ALSO } from './yoga'
+import { PILATES } from './pilates'
+import { POSTURA } from './postura'
+import { ALONGAMENTO } from './alongamento'
 
 /** Uma etapa: a pose, quanto demora para chegar nela (ms) e o que fazer, por escrito. */
 export type Frame = [Pose, number, string]
@@ -19,6 +23,8 @@ export interface Movement {
   frames: Frame[]
   care: string
   aims?: MoveAim[]
+  /** os tipos de yoga em que a postura entra (vale também para as de outra modalidade que o yoga usa) */
+  styles?: string[]
   /** nomes que apontam para este movimento (sem acento, em minúsculas) */
   words: string[]
   rx: { sets?: number; reps?: string; duration?: string }
@@ -338,7 +344,7 @@ const BASE: Movement[] = [
 
 /** Todos: os de musculação que ela pediu entram antes de Postura, Alongamento, Pilates e Yoga. */
 const cut = BASE.findIndex((m) => m.group !== 'Academia')
-export const MOVEMENTS: Movement[] = [...BASE.slice(0, cut), ...STRENGTH, ...BASE.slice(cut)]
+export const MOVEMENTS: Movement[] = [...BASE.slice(0, cut), ...STRENGTH, ...BASE.slice(cut), ...YOGA, ...PILATES, ...POSTURA, ...ALONGAMENTO].map((m) => (YOGA_ALSO[m.id] ? { ...m, styles: YOGA_ALSO[m.id] } : m))
 
 const BY_ID = new Map(MOVEMENTS.map((m) => [m.id, m]))
 export const movementById = (id: string | null | undefined) => (id ? BY_ID.get(id) : undefined)
@@ -349,6 +355,8 @@ const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 /** Reconhece o movimento pelo nome (vale a palavra mais comprida que aparecer nele). Sem certeza, não inventa: devolve nada. */
 export function guessMovement(name: string): Movement | undefined {
   const n = ` ${fold(name).replace(/[^a-z0-9]+/g, ' ')} `
+  const same = MOVEMENTS.find((m) => ` ${fold(m.name).replace(/[^a-z0-9]+/g, ' ').trim()} ` === n)
+  if (same) return same
   let best: { m: Movement; size: number } | undefined
   for (const m of MOVEMENTS)
     for (const w of m.words) {

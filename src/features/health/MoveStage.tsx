@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Pause, Play } from 'lucide-react'
 import { animate, DEFS, draw, shoulder, trail, type MoveClock, type Pose } from '@/domain/movement/figure'
-import { MOVEMENTS, type Movement } from '@/domain/movement/library'
+import type { Movement } from '@/domain/movement/library'
+import { modalityColor } from '@/domain/health'
+import { groupModality } from '@/domain/modalities'
 import { cn } from '@/lib/cn'
 
-const TONES = ['#c99316', '#3f6799', '#2f7a55', '#6b4c9a', '#1f6d73', '#a8335f']
-export const moveColor = (m: Movement) => TONES[MOVEMENTS.indexOf(m) % TONES.length]!
+/** O fundo do desenho é da cor da modalidade (31/12). */
+export const moveColor = (m: Movement) => modalityColor(groupModality(m))
 const VIEW = '18 -22 264 234'
 const bare = (m: Movement) => m.group !== 'Academia'
 /** Lado esquerdo e direito são o mesmo desenho, espelhado. */

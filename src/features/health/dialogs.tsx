@@ -1,6 +1,10 @@
 import { usePreference } from '../prefs/usePreference'
 import { MoveField } from './MoveField'
 import { useFitDays } from './fitDays'
+import { TypeChips } from './ModalityFilters'
+import { sessionTypes, useModalities } from './useModalities'
+import { modalityOf } from '@/domain/modalities'
+import { isComposed, movementOf } from '@/domain/movement/library'
 import { useCreateFlow } from '../common/createFlow'
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
@@ -419,6 +423,10 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
   })
   const [steps, setSteps] = useState<string[]>(x?.steps.length ? x.steps : [''])
   const [media, setMedia] = useState<FitMedia[]>(x?.media ?? [])
+  const mods = useModalities()
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const found = movementOf({ name: f.name, movement: f.movement || null, region: f.region, modality: f.modality })
+  const types = picked ?? (x && mods.chosen[x.id]) ?? (found && !isComposed(found) ? found.styles : undefined) ?? []
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const submit = (e: React.FormEvent) => {
@@ -430,9 +438,12 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
     if ((sets !== null && (!Number.isInteger(sets) || sets < 0 || sets > 100)) || (rest !== null && (!Number.isInteger(rest) || rest < 0 || rest > 3600))) return setError('Séries e descanso precisam ser números inteiros (descanso em segundos).')
     const t = (s: string) => s.trim() || null
     const rec = { name, movement: t(f.movement), modality: t(f.modality), region: t(f.region), description: t(f.description), objective: t(f.objective), startPosition: t(f.startPosition), guidance: t(f.guidance), steps: steps.map((s) => s.trim()).filter(Boolean), sets, reps: t(f.reps), load: t(f.load), duration: t(f.duration), distance: t(f.distance), restSec: rest, notes: t(f.notes), adaptations: t(f.adaptations), media }
-    if (x) update.mutate({ id: x.id, patch: rec })
-    else {
+    if (x) {
+      update.mutate({ id: x.id, patch: rec })
+      if (picked) mods.choose(x.id, picked)
+    } else {
       const id = insert.mutate({ ...rec, favorite: false, position: Date.now() })
+      if (picked) mods.choose(id, picked)
       return flow.after(id, () => (onCreated?.(id), onDone()), 'Exercício criado')
     }
     onDone()
@@ -444,6 +455,7 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
         <TextField label="Modalidade" value={f.modality} onChange={set('modality')} maxLength={60} list="fit-modalities" />
         <TextField label="Grupo muscular ou região" value={f.region} onChange={set('region')} maxLength={80} list="fit-focus" />
       </div>
+      <TypeChips mod={modalityOf(mods.list, f.modality)} value={types} onChange={setPicked} />
       <MoveField name={f.name} region={f.region} modality={f.modality} value={f.movement} onChange={(movement) => setF({ ...f, movement })} />
       <MediaField value={media} onChange={setMedia} folder="treinos" />
       <TextArea label="Descrição" value={f.description} onChange={set('description')} maxLength={4000} />
@@ -502,10 +514,12 @@ function ExerciseForm({ exercise, draft, onDone, onCreated }: { exercise: FitExe
 }
 
 export function Datalists() {
+  const { list } = useModalities()
+  const names = [...list.map((m) => m.name), ...MODALITY_SUGGESTIONS.filter((m) => !list.some((x) => x.id === m || x.name === m))]
   return (
     <>
       <datalist id="fit-modalities">
-        {MODALITY_SUGGESTIONS.map((m) => (
+        {names.map((m) => (
           <option key={m} value={m} />
         ))}
       </datalist>
@@ -550,6 +564,8 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
     notes: s?.notes ?? '',
     habitId: s?.habitId ?? '',
   })
+  const mods = useModalities()
+  const [picked, setPicked] = useState<string[] | null>(null)
   const setDays = useFitDays()
   const [weekdays, setWeekdays] = useState<number[]>(s?.weekdays ?? (draft.weekday !== undefined ? [draft.weekday] : []))
   const [error, setError] = useState<string | null>(null)
@@ -571,9 +587,11 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
     const rec = { name, modality: t(f.modality), focus: t(f.focus), objective: t(f.objective), description: t(f.description), weekdays: [...weekdays].sort(), period: t(f.period), time: f.time || null, durationMin: dur, notes: t(f.notes), habitId }
     if (s) {
       update.mutate({ id: s.id, patch: rec })
+      if (picked) mods.choose(s.id, picked)
       if (habitId && String(rec.weekdays) !== String(s.weekdays)) setDays({ id: s.id, habitId }, rec.weekdays)
     } else {
       const id = insert.mutate({ ...rec, items: [], planOrder: {}, color: null, archived: false, position: Date.now() })
+      if (picked) mods.choose(id, picked)
       return flow.after(id, () => (onCreated?.(id), onDone()), 'Série criada')
     }
     onDone()
@@ -585,6 +603,7 @@ function SessionForm({ data, session, draft, onDone, onCreated }: { data: Health
         <TextField label="Modalidade" value={f.modality} onChange={set('modality')} maxLength={60} list="fit-modalities" />
         <TextField label="Foco do dia" value={f.focus} onChange={set('focus')} maxLength={80} list="fit-focus" placeholder="ex.: Abdômen, Quadríceps" />
       </div>
+      <TypeChips mod={modalityOf(mods.list, f.modality)} value={picked ?? (s ? sessionTypes(s, data.exercises, mods.chosen) : [])} onChange={setPicked} />
       <WeekdayPicker label="Dias da semana" value={weekdays} onChange={setWeekdays} hint="Em quais dias este treino se repete toda semana. Dá para mudar depois tocando nos dias." />
       <MoreDetails summary="horário, duração, objetivo, hábito, observações" filled={!!s && filled}>
         <div className="flex flex-col gap-3">

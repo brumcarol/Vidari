@@ -1575,3 +1575,17 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 ## D376. Página inicial: nunca mostrar nem gravar o padrão antes de ler o dela (31/12)
 - Enquanto a preferência não chega, a inicial diz “Buscando os seus blocos…” e não grava nada.
 - Na fila de gravação, a base da junção inclui o que ainda está sendo enviado: desfazer logo depois não se perde.
+
+## D377. Modalidades cadastráveis (31/12)
+- Preferência `treinos-modalidades` (`domain/modalities.ts`); vazia, valem as cinco de fábrica. O `id` não muda com o nome: é ele que liga os exercícios prontos. Trocar o nome atualiza exercícios, treinos e histórico.
+- Tipos só no Yoga de fábrica (a pedido dela); Pilates, Postura, Alongamento e Musculação só por músculo. Os tipos marcados à mão ficam em `treinos-tipos`.
+- Excluir: só modalidade criada por ela e vazia. Modalidade escrita num item e sem cadastro aparece como cartão e pode ser editada.
+- Cor da modalidade é uma só no app inteiro, inclusive o fundo do desenho.
+
+## D378. Exercícios prontos por pose nomeada (31/12)
+- `domain/movement/kit.ts` guarda as poses; cada modalidade tem o seu arquivo. O nome exato vale antes do reconhecimento por palavra.
+- Postura que o yoga usa e mora em outra modalidade (gato e vaca, perdigueiro…) aparece nas duas.
+
+## D379. Posturas dos treinos de yoga dela (31/12)
+- `domain/movement/flows.ts` e `useFillFlows`: preenche pelo nome, só treino vazio, uma vez (`treinos-yoga-posturas`), depois de ler do servidor. Ids fixos, para dois aparelhos não duplicarem. Se ela esvaziar, fica vazio.
+- Uma série só não escreve mais “1 ×” na frente.

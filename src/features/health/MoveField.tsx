@@ -1,4 +1,5 @@
 import { isComposed, movementById, MOVEMENTS, movementOf, similarMovements } from '@/domain/movement/library'
+import { BASE_IDS, groupModality } from '@/domain/modalities'
 import { MoveStage, MoveStill, MuscleLine } from './MoveStage'
 
 /** No cadastro do exercício: o movimento reconhecido pelo nome já aparece; se não reconhecer, os parecidos para tocar. '' = automático, 'nenhum' = sem animação. */
@@ -34,10 +35,14 @@ export function MoveField({ name, region, modality, value, onChange }: { name: s
       <select className="input" aria-label="Escolher o movimento" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Reconhecer pelo nome</option>
         <option value="nenhum">Sem animação</option>
-        {MOVEMENTS.map((x) => (
-          <option key={x.id} value={x.id}>
-            {x.name}
-          </option>
+        {BASE_IDS.map((g) => (
+          <optgroup key={g} label={g}>
+            {MOVEMENTS.filter((x) => groupModality(x) === g).map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
     </section>

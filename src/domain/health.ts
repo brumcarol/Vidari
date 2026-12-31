@@ -82,14 +82,24 @@ export function nextAppointments(items: HealthItem[], today: string): HealthItem
 
 export const MODALITY_SUGGESTIONS = ['Musculação', 'Yoga', 'Alongamento', 'Mobilidade', 'Postura', 'Pilates', 'Caminhada', 'Corrida', 'Dança', 'Respiração']
 const MODALITY_COLORS: Record<string, string> = { musculacao: '#c0642c', yoga: '#8a5fb0', alongamento: '#3f8f8f', mobilidade: '#3f8f5a', postura: '#b0703a', pilates: '#c2577f', caminhada: '#4f82c6', corrida: '#3f6fb0', danca: '#c24d6a', respiracao: '#6f8aa8' }
-/** A cor da modalidade (as sugeridas têm cor fixa; as outras ficam na cor da Saúde). */
-export const modalityColor = (m: string | null | undefined) => MODALITY_COLORS[fold(m ?? '').replace(/[^a-z]/g, '')] ?? '#b08415'
+/** As cores que ela escolheu em “Editar modalidade”, pelo nome (e pelo nome de fábrica, para os exercícios prontos). */
+const OWN_COLORS = new Map<string, string>()
+const OWN_NAMES = new Map<string, string>()
+export function learnModalityColors(list: { id: string; name: string; color: string }[]) {
+  OWN_COLORS.clear()
+  OWN_NAMES.clear()
+  for (const m of list) OWN_NAMES.set(m.id, m.name)
+  for (const m of list) OWN_COLORS.set(fold(m.id), m.color)
+  for (const m of list) OWN_COLORS.set(fold(m.name.trim()), m.color)
+}
+/** A cor da modalidade: a que ela escolheu; senão, a de fábrica (as que não são sugeridas ficam na cor da Saúde). */
+export const modalityColor = (m: string | null | undefined) => OWN_COLORS.get(fold((m ?? '').trim())) ?? MODALITY_COLORS[fold(m ?? '').replace(/[^a-z]/g, '')] ?? '#b08415'
 
 /** As modalidades que aparecem sempre na semana (uma linha cada); as outras aparecem quando ela usa. */
 export const MAIN_MODALITIES = ['Musculação', 'Yoga', 'Alongamento', 'Postura']
 /** As linhas da semana: as principais + as que os treinos dela usam (sem repetir, sem ligar para acento). */
 export function weekModalities(sessions: FitSession[]): string[] {
-  const out = [...MAIN_MODALITIES]
+  const out = MAIN_MODALITIES.map((m) => OWN_NAMES.get(m) ?? m)
   for (const s of sessions) if (!s.archived && !s.deletedAt && s.modality?.trim() && !out.some((m) => fold(m) === fold(s.modality!.trim()))) out.push(s.modality.trim())
   return out
 }
@@ -138,7 +148,7 @@ export function prescription(item: FitSessionItem, ex: FitExercise | undefined):
 }
 /** “4 × 10 · 20 kg · descanso 90 s” */
 export function prescriptionLabel(p: Prescription): string {
-  const main = p.sets && (p.reps || p.duration) ? `${p.sets} × ${p.reps || p.duration}` : p.sets ? `${p.sets} séries` : p.reps || p.duration || ''
+  const main = p.sets && p.sets > 1 && (p.reps || p.duration) ? `${p.sets} × ${p.reps || p.duration}` : p.reps || p.duration || (p.sets ? `${p.sets} séries` : '')
   return [main, p.load, p.restSec ? `descanso ${restLabel(p.restSec)}` : null].filter(Boolean).join(' · ')
 }
 export const restLabel = (s: number) => (s >= 60 ? `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`)

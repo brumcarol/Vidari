@@ -80,6 +80,9 @@ export async function loadRows<C extends CollectionName>(c: C, qc: QueryClient, 
   return (part ? rows.filter((r) => fits(r, where)) : rows) as unknown as RecordOf<C>[]
 }
 
+/** Esta coleção já foi lida do servidor desde que o app abriu? (Sem internet a tela mostra a cópia do aparelho, que pode estar velha.) */
+export const readFromServer = (c: CollectionName) => !getAdapter().changes || marks.has(c)
+
 /** O aviso “ao vivo” é de uma gravação que este aparelho acabou de fazer? Então já está na tela e não precisa buscar nada. */
 export function alreadyHere(qc: QueryClient, c: CollectionName, seen: { id: string; updatedAt: string } | undefined) {
   if (!seen || !marks.has(c)) return false

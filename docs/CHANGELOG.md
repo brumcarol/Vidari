@@ -1657,3 +1657,9 @@ O app abre e atualiza mais rápido, funciona sem internet e não perde escrita f
 - Receita com **+ Ingrediente** e **+ Tempero** em listas separadas; revisão de nomes, medidas e desenhos da Biblioteca e das Receitas (D374).
 - **Tudo que escrevi** virou página de Palavras (D375).
 - Página inicial espera os blocos dela chegarem e nunca grava o padrão por cima (D376). Sem SQL.
+
+## Treinos por modalidade (31/12) ✔
+- Catálogos de treinos e de exercícios com as modalidades em cartões, lápis em cada uma e **+ Modalidade** (nome, cor, tipos e partes do corpo) (D377).
+- Yoga com tipos (Hatha, Vinyasa, Yin, Restaurativa, Respiração); músculos em cápsulas brancas em todas as modalidades (D377).
+- Mais 299 exercícios com animação: Yoga 97, Pilates 80, Postura 82, Alongamento 74, Musculação 78 (D378).
+- Os treinos de yoga cadastrados só com o nome ganham as posturas, na ordem (D379). Sem SQL.

@@ -1,22 +1,24 @@
 import { useState, type CSSProperties } from 'react'
-import { Check, Heart, Pencil, Plus } from 'lucide-react'
+import { Heart, Pencil, Plus } from 'lucide-react'
 import { Button, Dialog, EmptyState } from '@/design-system/components'
 import { toast } from '@/design-system/components/Toaster'
 import { useUpdate } from '@/data/hooks'
 import type { FitExercise } from '@/domain/entities'
-import { catalogRows, KINDS, MAIN_MUSCLES, MUSCLE_NAMES, mainMuscle, worksMuscle, type CatalogRow } from '@/domain/exercises'
-import { modalityColor, prescription, prescriptionLabel } from '@/domain/health'
+import { catalogRows, inModality, mainMuscle, typesOfRow, worksMuscle, type CatalogRow } from '@/domain/exercises'
+import { withLoose } from '@/domain/modalities'
+import { prescription, prescriptionLabel } from '@/domain/health'
 import { isComposed, movementSteps, type MoveAim, type Movement } from '@/domain/movement/library'
 import { fold } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
-import { CountChips, PillSelect, ToolbarRow, ToolbarTop } from '../common/Toolbar'
+import { PillSelect, ToolbarRow, ToolbarTop } from '../common/Toolbar'
 import { useThingViews } from '../common/useThingViews'
 import { GroupList } from '../catalog/GroupList'
 import { useOpenItem } from '../item/useOpenItem'
-import { usePreference } from '../prefs/usePreference'
 import { useKeepReady } from './keepReady'
+import { ModalityFilters, NO_FILTER } from './ModalityFilters'
+import { useModalities } from './useModalities'
 import { MoveStage } from './MoveStage'
 import { MediaView, NoDemo, type HealthData } from './parts'
 import { AddToSeriesDialog } from './series'
@@ -29,25 +31,24 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
   const openItem = useOpenItem()
   const update = useUpdate('fit_exercises')
   const keep = useKeepReady()
-  const chosen = usePreference<{ lista: string[] }>('treinos-musculos', { lista: MAIN_MUSCLES })
+  const { list: saved, chosen } = useModalities()
   const [q, setQ] = useState('')
-  const [kind, setKind] = useState('')
-  const [muscles, setMuscles] = useState<string[]>([])
+  const [f, setF] = useState(NO_FILTER)
   const [aim, setAim] = useState<'' | MoveAim>('')
   const [onlyFav, setOnlyFav] = useState(false)
-  const [picking, setPicking] = useState(false)
   const [limit, setLimit] = useState(STEP)
   const [put, setPut] = useState<FitExercise | null>(null)
   const v = useThingViews('treinos-exercicios', 'Catálogo de exercícios', 'cada exercício num cartão, com a demonstração')
 
-  const rows = catalogRows(data.exercises)
-  const kinds = [...new Set<string>([...KINDS, ...rows.map((r) => r.kind)])]
-  const shown = chosen.value.lista.filter((m) => MUSCLE_NAMES.includes(m))
-  const on = kind === 'Musculação' ? muscles.filter((m) => shown.includes(m)) : []
+  const rows = catalogRows(data.exercises, saved)
+  const mods = withLoose(saved, rows.map((r) => r.mod))
+  const mod = mods.find((m) => m.id === f.mod)
+  const on = f.parts
   const fq = fold(q.trim())
   const list = rows.filter(
     (r) =>
-      (!kind || r.kind === kind) &&
+      (!mod || inModality(r, mod.id)) &&
+      (!f.type || typesOfRow(r, chosen).includes(f.type)) &&
       (!on.length || on.some((m) => worksMuscle(r, m))) &&
       (!aim || r.m?.aims?.includes(aim)) &&
       (!onlyFav || r.ex?.favorite) &&
@@ -61,7 +62,9 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
     toast({ message: `${m.name} está no seu catálogo.` })
     return ex
   }
-  const color = (r: CatalogRow) => modalityColor(r.ex?.modality || r.kind)
+  const color = (r: CatalogRow) => r.mod?.color ?? '#6f8aa8'
+  /** os tipos escritos no cartão, só quando a modalidade escolhida tem tipos */
+  const typeNames = (r: CatalogRow) => (mod?.types ?? []).filter((t) => typesOfRow(r, chosen).includes(t.id)).map((t) => t.name)
   const usedIn = (id: string) => data.sessions.filter((s) => s.items.some((it) => it.exerciseId === id)).length
   const open = (r: CatalogRow) => (r.ex ? openItem('exercicio', r.ex.id) : setPeek(r))
   const [peek, setPeek] = useState<CatalogRow | null>(null)
@@ -70,27 +73,15 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
       <ToolbarTop tabs={v.tabs}>
         <SearchBox className="tb-search" label="Buscar exercício" value={q} onChange={again(setQ)} />
         {v.menu}
-        <Button size="sm" onClick={() => (setAim(''), setQ(''), setOnlyFav(false), setMuscles([]), onNew(kind || null))}>
+        <Button size="sm" onClick={() => (setAim(''), setQ(''), setOnlyFav(false), setF({ ...f, type: '', parts: [] }), onNew(mod?.name ?? null))}>
           <Plus /> Exercício
         </Button>
       </ToolbarTop>
+      <ModalityFilters data={data} mods={mods} value={f} onChange={again(setF)} all={`${rows.length} exercícios`} count={(m) => ((n) => `${n} ${n === 1 ? 'exercício' : 'exercícios'}`)(rows.filter((r) => inModality(r, m.id)).length)} />
       <ToolbarRow label="Filtros dos exercícios">
-        <CountChips label="Tipo" value={kind} options={[{ value: '', label: 'Todos', n: rows.length }, ...kinds.map((k) => ({ value: k, label: k, n: rows.filter((r) => r.kind === k).length }))]} onChange={again(setKind)} />
         <PillSelect label="Para" value={aim} neutral="" options={[{ value: '', label: 'tudo' }, ...AIMS.map((a) => ({ value: a, label: a }))]} onChange={again((a: string) => setAim(a as '' | MoveAim))} />
         <FavFilter on={onlyFav} onChange={again(setOnlyFav)} />
       </ToolbarRow>
-      {kind === 'Musculação' && (
-        <div className="ex-mus" role="group" aria-label="Músculos">
-          {shown.map((m) => (
-            <button key={m} type="button" aria-pressed={on.includes(m)} onClick={() => (setMuscles(on.includes(m) ? on.filter((x) => x !== m) : [...on, m]), setLimit(STEP))}>
-              {m}
-            </button>
-          ))}
-          <button type="button" className="is-edit" onClick={() => setPicking(true)}>
-            <Pencil aria-hidden /> Escolher músculos
-          </button>
-        </div>
-      )}
       {!list.length ? (
         <EmptyState title="Nenhum exercício com esses filtros">Tire um filtro, ou crie o seu em “Exercício”: ele entra aqui, com a animação feita pelo nome.</EmptyState>
       ) : v.view !== 'cards' ? (
@@ -122,7 +113,7 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
                         <span className="mv-works">
                           <i aria-hidden /> {r.works || r.region || r.kind}
                         </span>
-                        <small className="text-muted">{[r.kind, rxOf(r), r.ex && usedIn(r.ex.id) ? `em ${usedIn(r.ex.id)} ${usedIn(r.ex.id) === 1 ? 'treino' : 'treinos'}` : null].filter(Boolean).join(' · ')}</small>
+                        <small className="text-muted">{[r.kind, ...typeNames(r), rxOf(r), r.ex && usedIn(r.ex.id) ? `em ${usedIn(r.ex.id)} ${usedIn(r.ex.id) === 1 ? 'treino' : 'treinos'}` : null].filter(Boolean).join(' · ')}</small>
                       </span>
                     </button>
                     <button type="button" className="tr-put" onClick={() => setPut(r.ex ?? save(r.m!))}>
@@ -183,19 +174,6 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
             </div>
           </div>
         )}
-      </Dialog>
-      <Dialog open={picking} onOpenChange={setPicking} title="Escolher músculos" eyebrow="Musculação">
-        <p className="m-0 text-sm text-muted">Toque para mostrar ou esconder nos filtros da musculação.</p>
-        <div className="ex-mus mt-3" role="group" aria-label="Músculos dos filtros">
-          {MUSCLE_NAMES.map((m) => (
-            <button key={m} type="button" aria-pressed={shown.includes(m)} onClick={() => chosen.save({ lista: MUSCLE_NAMES.filter((x) => (x === m ? !shown.includes(m) : shown.includes(x))) })}>
-              {shown.includes(m) && <Check aria-hidden />} {m}
-            </button>
-          ))}
-        </div>
-        <div className="mt-4 flex justify-end">
-          <Button onClick={() => setPicking(false)}>Pronto</Button>
-        </div>
       </Dialog>
     </section>
   )

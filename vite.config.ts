@@ -49,7 +49,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         // o arquivo principal passou de 2 MB (14/12, Beleza): o limite do pré-cache sobe para 3 MB (ver DECISOES D156)
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // Dados nunca são cacheados pelo service worker: o VIDARI é online-first.
         runtimeCaching: [
           {

@@ -153,8 +153,8 @@ test('Exercícios em movimento: os prontos, guardar, e o nome que não é reconh
   const errors = await noErrors(page)
   await page.goto('/corpo/treinos/catalogo-de-exercicios')
   const cat = page.getByRole('region', { name: 'Catálogo de exercícios' })
-  const kinds = cat.getByRole('group', { name: 'Tipo' })
-  // os músculos só aparecem na musculação, e ela escolhe quais ficam
+  const kinds = cat.getByRole('group', { name: 'Modalidade' })
+  // os músculos aparecem ao escolher a modalidade, e ela escolhe quais ficam
   await expect(cat.getByRole('group', { name: 'Músculos' })).toHaveCount(0)
   await kinds.getByRole('button', { name: /^Musculação/ }).click()
   await cat.getByRole('group', { name: 'Músculos' }).getByRole('button', { name: 'Panturrilhas' }).click()

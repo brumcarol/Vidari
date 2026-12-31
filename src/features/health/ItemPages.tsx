@@ -276,7 +276,7 @@ export function SessionPage({ id }: { id: string }) {
                 <ol className="ph-list">
                   {rows.map(({ it, ex, rx }) => (
                     <li key={it.id}>
-                      <b>{ex?.name ?? 'Exercício excluído'}</b> <small className="text-muted">{prescriptionLabel(rx)}</small>
+                      <b>{ex?.name ?? 'Exercício excluído'}</b> <small className="text-muted">{[prescriptionLabel(rx), it.notes].filter(Boolean).join(' · ')}</small>
                     </li>
                   ))}
                 </ol>

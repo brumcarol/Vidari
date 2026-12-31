@@ -1,14 +1,15 @@
 import { catalogRows, readyRecord } from '@/domain/exercises'
-import { MOVEMENTS, movementOf } from '@/domain/movement/library'
+import { movementOf } from '@/domain/movement/library'
 import { MoveStill } from './MoveStage'
 import { useKeepReady } from './keepReady'
+import { useModalities } from './useModalities'
 import { useFitDays } from './fitDays'
 import { useState, type CSSProperties } from 'react'
 import { Check, Plus, Search } from 'lucide-react'
 import { Button, Dialog, TextField } from '@/design-system/components'
 import { useInsert, useUpdate } from '@/data/hooks'
 import type { FitExercise, FitSession, FitSessionItem } from '@/domain/entities'
-import { MAIN_MODALITIES, modalityColor, prescription, prescriptionLabel, sameModality, WEEKDAY_ABBR, WEEKDAY_LONG } from '@/domain/health'
+import { modalityColor, prescription, prescriptionLabel, sameModality, WEEKDAY_ABBR, WEEKDAY_LONG } from '@/domain/health'
 import { newId } from '@/lib/id'
 import { fold } from '@/lib/search'
 import { cn } from '@/lib/cn'
@@ -70,15 +71,16 @@ export function ExercisesPickerDialog({ data, open, title, modality, already = [
 function PickerBody({ data, modality, already, onAdd, onClose }: { data: HealthData; modality: string; already: string[]; onAdd: (ids: string[]) => void; onClose: () => void }) {
   const insert = useInsert('fit_exercises')
   const [q, setQ] = useState('')
-  const hasMod = (m: string) => [...data.exercises, ...MOVEMENTS].some((e) => sameModality(e.modality, m))
-  const [mod, setMod] = useState(modality && hasMod(modality) ? modality : '')
+  const [wanted, setMod] = useState(modality)
   const [region, setRegion] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const [created, setCreated] = useState<FitExercise[]>([])
   const keep = useKeepReady()
-  const ready = catalogRows(data.exercises).filter((r) => !r.ex)
-  const all = [...data.exercises, ...created.filter((c) => !data.exercises.some((e) => e.id === c.id)), ...ready.map((r) => ({ ...readyRecord(r.m!), id: r.id, createdAt: '', updatedAt: '' }) as FitExercise)]
-  const mods = [...new Set([...MAIN_MODALITIES.filter(hasMod), ...all.map((e) => e.modality?.trim()).filter((x): x is string => !!x)])]
+  const { list: saved } = useModalities()
+  const ready = catalogRows(data.exercises, saved).filter((r) => !r.ex)
+  const all = [...data.exercises, ...created.filter((c) => !data.exercises.some((e) => e.id === c.id)), ...ready.map((r) => ({ ...readyRecord(r.m!, saved), id: r.id, createdAt: '', updatedAt: '' }) as FitExercise)]
+  const mods = [...new Set([...saved.map((m) => m.name).filter((n) => all.some((e) => sameModality(e.modality, n))), ...all.map((e) => e.modality?.trim()).filter((x): x is string => !!x)])]
+  const mod = mods.find((m) => sameModality(m, wanted)) ?? ''
   const regions = [...new Set(all.filter((e) => !mod || sameModality(e.modality, mod)).map((e) => e.region?.trim()).filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   const fq = fold(q.trim())
   const list = all.filter((e) => (!mod || sameModality(e.modality, mod)) && (!region || fold(e.region ?? '') === fold(region)) && (!fq || fold(`${e.name} ${e.region ?? ''} ${e.modality ?? ''}`).includes(fq)))
