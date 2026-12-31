@@ -7,12 +7,12 @@ import type { FitExercise } from '@/domain/entities'
 import { catalogRows, inModality, mainMuscle, typesOfRow, worksMuscle, type CatalogRow } from '@/domain/exercises'
 import { withLoose } from '@/domain/modalities'
 import { prescription, prescriptionLabel } from '@/domain/health'
-import { isComposed, movementSteps, type MoveAim, type Movement } from '@/domain/movement/library'
+import { isComposed, movementSteps, type Movement } from '@/domain/movement/library'
 import { fold } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { FavFilter } from '../common/FavFilter'
 import { SearchBox } from '../common/SearchBox'
-import { PillSelect, ToolbarRow, ToolbarTop } from '../common/Toolbar'
+import { ToolbarTop } from '../common/Toolbar'
 import { useThingViews } from '../common/useThingViews'
 import { GroupList } from '../catalog/GroupList'
 import { useOpenItem } from '../item/useOpenItem'
@@ -23,7 +23,6 @@ import { MoveStage } from './MoveStage'
 import { MediaView, NoDemo, type HealthData } from './parts'
 import { AddToSeriesDialog } from './series'
 
-const AIMS: MoveAim[] = ['ansiedade', 'dormir', 'flexibilidade', 'energia', 'cólica', 'costas']
 const STEP = 12
 
 /** Catálogo de exercícios (28/12, item 115): os prontos e os dela juntos, por tipo e, na musculação, por músculo. */
@@ -34,7 +33,6 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
   const { list: saved, chosen } = useModalities()
   const [q, setQ] = useState('')
   const [f, setF] = useState(NO_FILTER)
-  const [aim, setAim] = useState<'' | MoveAim>('')
   const [onlyFav, setOnlyFav] = useState(false)
   const [limit, setLimit] = useState(STEP)
   const [put, setPut] = useState<FitExercise | null>(null)
@@ -50,7 +48,6 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
       (!mod || inModality(r, mod.id)) &&
       (!f.type || typesOfRow(r, chosen).includes(f.type)) &&
       (!on.length || on.some((m) => worksMuscle(r, m))) &&
-      (!aim || r.m?.aims?.includes(aim)) &&
       (!onlyFav || r.ex?.favorite) &&
       (!fq || fold(`${r.name} ${r.region} ${r.works} ${r.kind} ${r.ex?.modality ?? ''}`).includes(fq)),
   )
@@ -72,16 +69,13 @@ export function ExercisesTab({ data, onNew }: { data: HealthData; onNew: (modali
     <section className="flex flex-col gap-3" aria-label="Catálogo de exercícios">
       <ToolbarTop tabs={v.tabs}>
         <SearchBox className="tb-search" label="Buscar exercício" value={q} onChange={again(setQ)} />
+        <FavFilter on={onlyFav} onChange={again(setOnlyFav)} />
         {v.menu}
-        <Button size="sm" onClick={() => (setAim(''), setQ(''), setOnlyFav(false), setF({ ...f, type: '', parts: [] }), onNew(mod?.name ?? null))}>
+        <Button size="sm" onClick={() => (setQ(''), setOnlyFav(false), setF({ ...f, type: '', parts: [] }), onNew(mod?.name ?? null))}>
           <Plus /> Exercício
         </Button>
       </ToolbarTop>
       <ModalityFilters data={data} mods={mods} value={f} onChange={again(setF)} all={`${rows.length} exercícios`} count={(m) => ((n) => `${n} ${n === 1 ? 'exercício' : 'exercícios'}`)(rows.filter((r) => inModality(r, m.id)).length)} />
-      <ToolbarRow label="Filtros dos exercícios">
-        <PillSelect label="Para" value={aim} neutral="" options={[{ value: '', label: 'tudo' }, ...AIMS.map((a) => ({ value: a, label: a }))]} onChange={again((a: string) => setAim(a as '' | MoveAim))} />
-        <FavFilter on={onlyFav} onChange={again(setOnlyFav)} />
-      </ToolbarRow>
       {!list.length ? (
         <EmptyState title="Nenhum exercício com esses filtros">Tire um filtro, ou crie o seu em “Exercício”: ele entra aqui, com a animação feita pelo nome.</EmptyState>
       ) : v.view !== 'cards' ? (

@@ -1589,3 +1589,4 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 ## D379. Posturas dos treinos de yoga dela (31/12)
 - `domain/movement/flows.ts` e `useFillFlows`: preenche pelo nome, só treino vazio, uma vez (`treinos-yoga-posturas`), depois de ler do servidor. Ids fixos, para dois aparelhos não duplicarem. Se ela esvaziar, fica vazio.
 - Uma série só não escreve mais “1 ×” na frente.
+- Catálogo de exercícios sem o filtro “Para”, a pedido dela (31/12); o coração de favoritos foi para o topo.

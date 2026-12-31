@@ -168,7 +168,7 @@ test('Exercícios em movimento: os prontos, guardar, e o nome que não é reconh
   await expect(cat.getByRole('article', { name: 'Tesoura' })).toBeVisible()
 
   await kinds.getByRole('button', { name: /^Yoga/ }).click()
-  await cat.getByRole('combobox', { name: 'Para' }).selectOption('dormir')
+  await cat.getByRole('searchbox', { name: 'Buscar exercício' }).fill('postura da criança')
   const child = cat.getByRole('article', { name: 'Postura da criança' })
   await expect(child.getByRole('img', { name: 'Animação: Postura da criança' })).toBeVisible()
   await child.getByRole('button', { name: 'Pausar Postura da criança' }).click()
