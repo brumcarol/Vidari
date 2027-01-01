@@ -2463,7 +2463,7 @@ export type FavItem = z.infer<typeof favItemSchema>
 
 /* ---------- A central (28/12): Pessoas, Viagens, Documentos e Linha da vida ---------- */
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional()
-export const personGiftSchema = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(300), given: isoDate.nullable().optional() })
+export const personGiftSchema = z.object({ id: z.string().min(1).max(40), t: z.string().min(1).max(300), given: isoDate.nullable().optional(), /** o desejo criado a partir desta ideia */ wish: z.string().max(40).nullable().optional() })
 export type PersonGift = z.infer<typeof personGiftSchema>
 export const personSchema = baseSchema.extend({
   name: z.string().min(1).max(120),

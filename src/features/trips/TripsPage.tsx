@@ -6,6 +6,8 @@ import { toast } from '@/design-system/components/Toaster'
 import { useCollection, useInsert, useRemove, useUpdate } from '@/data/hooks'
 import type { BagItem, FinExpense, Trip, TripCost, TripStop } from '@/domain/entities'
 import { CENTRAL_COLOR, CENTRAL_PATH, DEFAULT_COSTS, expensesOfTrip, guessTripCat, sortTrips, tripCosts, tripDays, tripWhen } from '@/domain/central'
+import { movePrep } from '@/domain/trip-prep'
+import { useToggleTaskOn } from '@/domain/calendar-hooks'
 import { DEFAULT_METHODS, moneyInput, parseMoney } from '@/domain/finance'
 import { parseQuickExpense } from '@/domain/quick-expense'
 import { dateWithWeekday, dateShort, formatCurrency, todayISO } from '@/lib/format'
@@ -17,6 +19,7 @@ import { useFinSettings } from '../finance/useFinance'
 import { LinksBlock } from '../links/LinksPanel'
 import { useOpenRef } from '../links/useLinkables'
 import { BagPicker, PlacePicker, SOURCE_LABEL } from './pickers'
+import { PrepBlock, usePrep } from './Prep'
 import { PhotoStrip } from './PhotoStrip'
 import { useTripMoney } from './tripMoney'
 
@@ -104,6 +107,7 @@ function Route({ t, set, today }: { t: Trip; set: Set; today: string }) {
   const put = (d: Trip['days'][number]) => set({ days: t.days.some((x) => x.id === d.id) ? t.days.map((x) => (x.id === d.id ? d : x)) : [...t.days, d] })
   return (
     <>
+      <PrepBlock t={t} today={today} />
       {t.notes && <p className="mb-5 whitespace-pre-line">{t.notes}</p>}
       <div className="ce-two">
         {days.map((d) => {
@@ -135,7 +139,14 @@ function Route({ t, set, today }: { t: Trip; set: Set; today: string }) {
 function Bag({ t, set }: { t: Trip; set: Set }) {
   const [picking, setPicking] = useState(false)
   const done = t.bag.filter((x) => x.done).length
-  const one = (id: string, p: Partial<BagItem>) => set({ bag: t.bag.map((x) => (x.id === id ? { ...x, ...p } : x)) })
+  const prep = usePrep(t.id)
+  const toggle = useToggleTaskOn()
+  const one = (id: string, p: Partial<BagItem>) => {
+    const bag = t.bag.map((x) => (x.id === id ? { ...x, ...p } : x))
+    set({ bag })
+    // a última coisa entrou na mala: a pendência “Arrumar a mala” fica feita
+    if (p.done && bag.every((x) => x.done)) for (const { task, bag: isBag } of prep) if (isBag && task.status !== 'concluido') toggle(task, task.dueDate ?? todayISO(), true)
+  }
   return (
     <>
       <div className="ce-bar mb-2">
@@ -362,6 +373,8 @@ function TripForm({ t, onDone }: { t?: Trip; onDone: (id?: string) => void }) {
   const insert = useInsert('trips')
   const update = useUpdate('trips')
   const remove = useRemove('trips')
+  const updateTask = useUpdate('tasks')
+  const prep = usePrep(t?.id ?? '')
   const [name, setName] = useState(t?.name ?? '')
   const [place, setPlace] = useState(t?.place ?? '')
   const [from, setFrom] = useState(t?.startsOn ?? '')
@@ -375,7 +388,10 @@ function TripForm({ t, onDone }: { t?: Trip; onDone: (id?: string) => void }) {
         e.preventDefault()
         if (!name.trim() || bad) return
         const data = { name: name.trim(), place: place.trim() || null, startsOn: from || null, endsOn: from ? to || from : null, notes: notes.trim() || null }
-        if (t) update.mutate({ id: t.id, patch: data })
+        if (t) {
+          update.mutate({ id: t.id, patch: data })
+          for (const x of movePrep(prep, t, data, todayISO())) updateTask.mutate({ id: x.id, patch: { dueDate: x.dueDate } })
+        }
         onDone(t ? t.id : insert.mutate({ ...data, days: [], bag: [], costs: DEFAULT_COSTS, stops: [], photosBefore: [], photosAfter: [], favorite: false, position: Date.now() }))
       }}
     >

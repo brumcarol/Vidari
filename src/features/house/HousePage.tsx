@@ -1,3 +1,4 @@
+import { useWishStock } from '../wishlist/useWishStock'
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ExternalLink, House, Plus } from 'lucide-react'
@@ -460,7 +461,11 @@ export function HousePage() {
 
 function WishTable({ wishes, house, onOpen }: { wishes: WishlistItem[]; house: ReturnType<typeof useHouse>; onOpen: (w: WishlistItem) => void }) {
   const update = useUpdate('wishlist_items')
-  const patch = (w: WishlistItem, p: Partial<WishlistItem>) => update.mutate({ id: w.id, patch: p })
+  const toStock = useWishStock()
+  const patch = (w: WishlistItem, p: Partial<WishlistItem>) => {
+    update.mutate({ id: w.id, patch: p })
+    if (p.status === 'comprado' && w.status !== 'comprado') toStock({ ...w, ...p })
+  }
   const roomOf = (w: WishlistItem) => house.rooms.find((r) => r.id === w.roomId)
   const order = (w: WishlistItem) => {
     const i = house.rooms.findIndex((r) => r.id === w.roomId)

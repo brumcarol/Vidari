@@ -10,6 +10,10 @@ import { dateShort, todayISO } from '@/lib/format'
 import { CountChips } from '../common/Toolbar'
 import { AddRow, CentralPage, CheckBox, EditText, FavBtn, Lines, PencilBtn, XBtn } from '../central/kit'
 import { Photo, PhotoField } from '../explore/PhotoField'
+import { toast } from '@/design-system/components/Toaster'
+import { wishAreaOfCat } from '@/domain/wishlist'
+import { useOpenItem } from '../item/useOpenItem'
+import { useWishCats } from '../wishlist/useWishCats'
 import { LinksPanel } from '../links/LinksPanel'
 
 const EMPTY: never[] = []
@@ -85,6 +89,20 @@ function Sheet({ p, today, onEdit }: { p: Person; today: string; onEdit: () => v
   const update = useUpdate('people')
   const set = (patch: Partial<Person>) => update.mutate({ id: p.id, patch })
   const b = nextBirthday(p, today)
+  const wishes = useCollection('wishlist_items').data ?? EMPTY
+  const insertWish = useInsert('wishlist_items')
+  const insertLink = useInsert('entity_links')
+  const { cats } = useWishCats()
+  const openItem = useOpenItem()
+  const wishOf = (g: Person['gifts'][number]) => (g.wish ? wishes.find((w) => w.id === g.wish && !w.deletedAt) : undefined)
+  /** A ideia vira um desejo da Wishlist (na categoria de presentes dela, se houver), ligado à pessoa. */
+  const toWish = (g: Person['gifts'][number]) => {
+    const cat = cats.find((c) => /presente/i.test(c.name))
+    const id = insertWish.mutate({ title: g.t.slice(0, 200), area: cat ? wishAreaOfCat(cat.id) : null, status: 'quero', notes: `Presente para ${p.name}`, position: Date.now() })
+    insertLink.mutate({ fromType: 'desejo', fromId: id, toType: 'pessoa', toId: p.id, relation: 'presente para', note: null })
+    set({ gifts: p.gifts.map((x) => (x.id === g.id ? { ...x, wish: id } : x)) })
+    toast({ message: `${g.t} está na Wishlist.`, action: { label: 'Abrir', onClick: () => openItem('desejo', id) } })
+  }
   return (
     <section className="ce-leaf" aria-label={p.name}>
       <div className="ce-hd">
@@ -113,6 +131,17 @@ function Sheet({ p, today, onEdit }: { p: Person; today: string; onEdit: () => v
                 <li key={g.id}>
                   {g.given ? <PackageCheck aria-hidden /> : <Gift aria-hidden />}
                   <EditText value={g.t} max={300} sub={g.given ? `dado, ${dateShort(g.given, today)}` : 'ideia'} onSave={(t) => set({ gifts: p.gifts.map((x) => (x.id === g.id ? { ...x, t } : x)) })} />
+                  {wishOf(g) ? (
+                    <button type="button" className="ce-b" aria-label={`Abrir na Wishlist: ${g.t}`} onClick={() => openItem('desejo', g.wish!)}>
+                      {wishOf(g)!.status === 'comprado' ? 'Comprado' : 'Na Wishlist'}
+                    </button>
+                  ) : (
+                    !g.given && (
+                      <button type="button" className="ce-b" aria-label={`Pôr na Wishlist: ${g.t}`} onClick={() => toWish(g)}>
+                        + Wishlist
+                      </button>
+                    )
+                  )}
                   <button type="button" className="ce-b" onClick={() => set({ gifts: p.gifts.map((x) => (x.id === g.id ? { ...x, given: g.given ? null : today } : x)) })}>
                     {g.given ? 'Voltar a ideia' : 'Já dei'}
                   </button>

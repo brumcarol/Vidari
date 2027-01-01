@@ -12,6 +12,7 @@ import { todayISO } from '@/lib/format'
 import { useFinSettings } from '../finance/useFinance'
 import { usePreference } from '../prefs/usePreference'
 import { useEditItem, useOpenItem } from '../item/useOpenItem'
+import { useWishStock } from './useWishStock'
 import { useWishCats } from './useWishCats'
 
 const EMPTY: never[] = []
@@ -57,8 +58,10 @@ export interface WishBuy {
   arrives: string | null
   /** a categoria da despesa; vazio não anota em Finanças */
   expenseCat: string | null
+  /** só nos da casa: entra no Estoque quando estiver com ela */
+  stock: boolean
 }
-type Coming = { items: Record<string, { on: string; by: string | null; price: number | null; store: string | null }> } & Record<string, unknown>
+type Coming = { items: Record<string, { on: string; by: string | null; price: number | null; store: string | null; noStock?: boolean }> } & Record<string, unknown>
 
 /** Tudo o que ela quer, de todas as páginas, com o “Comprei” e o “Chegou” de cada um. */
 export function useWishes() {
@@ -78,6 +81,7 @@ export function useWishes() {
   const updatePiece = useUpdate('wardrobe_items')
   const insertExpense = useInsert('fin_expenses')
   const insertLink = useInsert('entity_links')
+  const toStock = useWishStock()
   const openItem = useOpenItem()
   const editItem = useEditItem()
   const navigate = useNavigate()
@@ -123,7 +127,8 @@ export function useWishes() {
     saveWay({ items })
   }
   /** Está com ela: cada registro muda na página dele. */
-  const settle = (w: Wish, b: { price: number | null; store: string | null; day: string }) => {
+  const settle = (w: Wish, b: { price: number | null; store: string | null; day: string; stock: boolean }) => {
+    const stocked = !!w.wish && b.stock && toStock({ ...w.wish, price: b.price ?? w.price, store: b.store ?? w.store }, b.day, true)
     if (w.src === 'desejo') updateWish.mutate({ id: w.id, patch: { status: 'comprado', arrivesOn: null, price: b.price ?? w.price, store: b.store ?? w.store } })
     if (w.src === 'produto') {
       updateProduct.mutate({ id: w.id, patch: { status: 'em_uso' } })
@@ -131,22 +136,24 @@ export function useWishes() {
     }
     if (w.src === 'peca') updatePiece.mutate({ id: w.id, patch: { status: defaultStatus(opts), acquiredOn: b.day } })
     if (way.items[w.key]) setWay(w.key, null)
+    return stocked
   }
   const buy = (w: Wish, b: WishBuy) => {
     if (b.expenseCat && b.price) {
       const id = insertExpense.mutate({ description: w.title.slice(0, 200), amount: b.price, date: b.day, category: b.expenseCat, notes: [b.store, 'Wishlist'].filter(Boolean).join(' · ') })
       insertLink.mutate({ fromType: w.src as LinkType, fromId: w.id, toType: 'gasto', toId: id, relation: 'comprei', note: null })
     }
+    let stocked = false
     if (b.coming) {
       if (w.src === 'desejo') updateWish.mutate({ id: w.id, patch: { status: 'caminho', arrivesOn: b.arrives, price: b.price ?? w.price, store: b.store ?? w.store } })
-      setWay(w.key, { on: b.day, by: b.arrives, price: b.price, store: b.store })
-    } else settle(w, b)
-    toast({ message: `${w.title}: ${b.coming ? 'a caminho' : 'comprado'}${b.expenseCat && b.price ? ', anotado em Despesas variáveis' : ''}.` })
+      setWay(w.key, { on: b.day, by: b.arrives, price: b.price, store: b.store, ...(b.stock ? {} : { noStock: true }) })
+    } else stocked = settle(w, b)
+    toast({ message: `${w.title}: ${b.coming ? 'a caminho' : 'comprado'}${b.expenseCat && b.price ? ', anotado em Despesas variáveis' : ''}${stocked ? ' e já está no Estoque' : ''}.` })
   }
   const arrived = (w: Wish) => {
     const c = way.items[w.key]
-    settle(w, { price: c?.price ?? w.price, store: c?.store ?? w.store, day: c?.on ?? todayISO() })
-    toast({ message: `${w.title} chegou.` })
+    const stocked = settle(w, { price: c?.price ?? w.price, store: c?.store ?? w.store, day: c?.on ?? todayISO(), stock: !c?.noStock })
+    toast({ message: `${w.title} chegou${stocked ? ' e já está no Estoque' : ''}.` })
   }
   const undo = (w: Wish) => {
     if (w.src === 'desejo') updateWish.mutate({ id: w.id, patch: { status: 'quero', arrivesOn: null } })

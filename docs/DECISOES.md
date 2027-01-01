@@ -1590,3 +1590,8 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 - `domain/movement/flows.ts` e `useFillFlows`: preenche pelo nome, só treino vazio, uma vez (`treinos-yoga-posturas`), depois de ler do servidor. Ids fixos, para dois aparelhos não duplicarem. Se ela esvaziar, fica vazio.
 - Uma série só não escreve mais “1 ×” na frente.
 - Catálogo de exercícios sem o filtro “Para”, a pedido dela (31/12); o coração de favoritos foi para o topo.
+
+## D380. Presente → Wishlist, viagem → Pendências, desejo da casa → Estoque (01/01)
+- Presente: a ideia guarda o id do desejo (`gifts[].wish`) e o desejo fica ligado à pessoa. Vai para a categoria de presentes dela, se houver; senão, Outros.
+- Viagem: “Antes de viajar” são tarefas ligadas por `entity_links` (“antes da viagem”, “mala da viagem”), com prazo na véspera; mudou a data, o prazo que estava na véspera acompanha. Mala completa marca a pendência da mala.
+- Estoque: cada desejo entra uma vez (`stock_moves.ref = desejo:<id>`), no produto de mesmo nome ou num novo. No “Comprei” dá para desmarcar. Se está a caminho, entra quando chega.

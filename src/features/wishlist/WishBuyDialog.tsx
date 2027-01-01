@@ -19,13 +19,15 @@ function Form({ w, wishes, onClose }: { w: Wish; wishes: Wishes; onClose: () => 
   const [day, setDay] = useState(todayISO())
   const [where, setWhere] = useState<'comigo' | 'caminho'>('comigo')
   const [arrives, setArrives] = useState('')
+  const house = w.wish?.area === 'casa'
+  const [stock, setStock] = useState(true)
   const [launch, setLaunch] = useState(true)
   const [cat, setCat] = useState(wishes.expenseCatOf(w) ?? '')
   const p = parsePrice(price)
   const save = (e: React.FormEvent) => {
     e.preventDefault()
     if (p === 'erro') return
-    wishes.buy(w, { price: p, store: store.trim() || null, day: day || todayISO(), coming: where === 'caminho', arrives: where === 'caminho' && arrives ? arrives : null, expenseCat: launch && p ? cat || null : null })
+    wishes.buy(w, { price: p, store: store.trim() || null, day: day || todayISO(), coming: where === 'caminho', arrives: where === 'caminho' && arrives ? arrives : null, expenseCat: launch && p ? cat || null : null, stock: house && stock })
     onClose()
   }
   return (
@@ -37,6 +39,11 @@ function Form({ w, wishes, onClose }: { w: Wish; wishes: Wishes; onClose: () => 
       </div>
       <Segmented label="Onde está" value={where} onChange={setWhere} options={[{ value: 'comigo', label: 'Já está comigo' }, { value: 'caminho', label: 'Está a caminho' }]} />
       {where === 'caminho' && <TextField label="Chega até" type="date" value={arrives} onChange={(e) => setArrives(e.target.value)} hint="Opcional" />}
+      {house && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={stock} onChange={(e) => setStock(e.target.checked)} /> Pôr no Estoque da casa{where === 'caminho' ? ' quando chegar' : ''}
+        </label>
+      )}
       <div className="flex flex-col gap-2">
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={launch} onChange={(e) => setLaunch(e.target.checked)} /> Anotar em Despesas variáveis

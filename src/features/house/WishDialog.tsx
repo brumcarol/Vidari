@@ -1,3 +1,4 @@
+import { useWishStock } from '../wishlist/useWishStock'
 import { useRef, useState } from 'react'
 import { Gift } from 'lucide-react'
 import { Button, Dialog, SelectField, TextArea, TextField } from '@/design-system/components'
@@ -40,6 +41,7 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
   const rooms = useCollection('house_rooms').data ?? []
   const hobbies = useCollection('hobbies').data ?? []
   const { cats } = useWishCats()
+  const toStock = useWishStock()
   const [area, setArea] = useState(item ? (item.area ?? '') : (newArea ?? ''))
   const insert = useInsert('wishlist_items')
   const update = useUpdate('wishlist_items')
@@ -75,7 +77,10 @@ function Form({ item, area: newArea, roomId: newRoom, onDone }: { item: Wishlist
     const img = image.trim()
     if (img && !/^(https?:\/\/|midia:|data:image\/)/i.test(img)) return setError('O link da foto precisa começar com http:// ou https://')
     const data = { title: t, area: area || null, roomId: area === 'casa' ? roomId || null : null, priority: (priority || null) as TaskPriority | null, status, arrivesOn: status === 'caminho' ? arrives || null : null, price: p, url: link || null, store: store.trim() || null, notes: notes.trim() || null, image: img || null, favorite, plannedFor: /^\d{4}-\d{2}$/.test(month) ? `${month}-01` : null }
-    if (item) update.mutate({ id: item.id, patch: data })
+    if (item) {
+      update.mutate({ id: item.id, patch: data })
+      if (status === 'comprado' && item.status !== 'comprado') toStock({ ...item, ...data })
+    }
     else return flow.after(insert.mutate({ ...data, position: Date.now() }), () => close(true), 'Desejo criado')
     close(true)
   }

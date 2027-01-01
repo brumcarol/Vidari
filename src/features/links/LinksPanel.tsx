@@ -5,6 +5,7 @@ import { Button, Dialog, TextField, PillGroup } from '@/design-system/components
 import { z } from 'zod'
 import { type EntityLink, bookSchema, hobbySchema, inspirationSchema, musicTrackSchema, placeSchema, titleSchema, wishlistItemSchema } from '@/domain/entities'
 import { newId, nowISO } from '@/lib/id'
+import { PREP, PREP_BAG } from '@/domain/trip-prep'
 import { LINK_REASONS, LINK_TYPES, linksOf, type LinkType, type Ref } from '@/domain/links'
 import { formatCurrency } from '@/lib/format'
 import { useAutoLinks } from './autoLinks'
@@ -40,6 +41,8 @@ export function useShownLinks(me: Ref): ShownLink[] {
     const out: ShownLink[] = []
     const seen = new Set<string>()
     for (const l of linksOf(me, links, reviews)) {
+      // na página da viagem, essas já estão em “Antes de viajar”
+      if (me.type === 'viagem' && (l.relation === PREP || l.relation === PREP_BAG)) continue
       const o = find(l.other)
       if (!o) continue
       seen.add(`${l.other.type}:${l.other.id}`)

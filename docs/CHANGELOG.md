@@ -1663,3 +1663,6 @@ O app abre e atualiza mais rápido, funciona sem internet e não perde escrita f
 - Yoga com tipos (Hatha, Vinyasa, Yin, Restaurativa, Respiração); músculos em cápsulas brancas em todas as modalidades (D377).
 - Mais 299 exercícios com animação: Yoga 97, Pilates 80, Postura 82, Alongamento 74, Musculação 78 (D378).
 - Os treinos de yoga cadastrados só com o nome ganham as posturas, na ordem (D379). Sem SQL.
+
+## Presente, viagem e desejo da casa ligados (01/01) ✔
+- A ideia de presente (Pessoas) vai para a Wishlist; **Antes de viajar** na viagem são pendências de verdade; desejo da casa comprado entra no Estoque (D380). Sem SQL.

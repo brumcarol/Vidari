@@ -21,6 +21,7 @@ import { wishCatIdOf, wishGroupOf } from '@/domain/wishlist'
 import { FavStar } from '../common/FavStar'
 import { useWishCats } from '../wishlist/useWishCats'
 import { useWishes } from '../wishlist/useWishes'
+import { useWishStock } from '../wishlist/useWishStock'
 import { WishBuyDialog } from '../wishlist/WishBuyDialog'
 import { SaveUp } from '../wishlist/SaveUp'
 import { WorthIt } from '../wishlist/WorthIt'
@@ -75,6 +76,7 @@ export function WishPage({ id }: { id: string }) {
   const [buying, setBuying] = useState(false)
   const [writer, setWriter] = useState<WriterTarget | null>(null)
   const wishes = useWishes()
+  const toStock = useWishStock()
   const me = wishes.list.find((w) => w.src === 'desejo' && w.id === id) ?? null
   const review = findReview(useCollection('reviews').data ?? [], { targetType: 'desejo', targetId: id })
   if (!item) return <NotFound kind="Wishlist" loading={q.isLoading} back={back} />
@@ -164,7 +166,7 @@ export function WishPage({ id }: { id: string }) {
               <ol className="wish-steps" role="radiogroup" aria-label="Status">
                 {WISH_STATUSES.map((s, i) => (
                   <li key={s} className={cn(i < step && 'is-past', i === step && 'is-now')}>
-                    <button type="button" role="radio" aria-checked={item.status === s} onClick={() => update.mutate({ id: item.id, patch: { status: s } })}>
+                    <button type="button" role="radio" aria-checked={item.status === s} onClick={() => (update.mutate({ id: item.id, patch: { status: s } }), s === 'comprado' && item.status !== s && toStock(item))}>
                       <i aria-hidden>{i < step ? <Check /> : i + 1}</i>
                       {WISH_STATUS_LABELS[s]}
                     </button>
