@@ -9,6 +9,7 @@ import { learnModalityColors, sameModality } from '@/domain/health'
 import { BASE_MODALITIES, type Modality } from '@/domain/modalities'
 import { fillFlows, flowOf } from '@/domain/movement/flows'
 import { movementOf } from '@/domain/movement/library'
+import { missingSets } from '@/domain/movement/ready-sets'
 import { usePreference } from '../prefs/usePreference'
 import type { HealthData } from './parts'
 
@@ -56,14 +57,23 @@ export function sessionTypes(s: FitSession, exercises: FitExercise[], chosen: Re
 export function useFillFlows() {
   const sessions = useCollection('fit_sessions'), exercises = useCollection('fit_exercises')
   const { list } = useModalities()
-  const insert = useInsert('fit_exercises')
+  const insert = useInsert('fit_exercises'), addSession = useInsert('fit_sessions')
+  const sets = usePreference<{ feitos: Record<string, boolean> }>('treinos-postura-prontos', { feitos: {} })
   const done = usePreference<{ feitos: Record<string, boolean> }>('treinos-yoga-posturas', { feitos: {} })
   const ready = done.ready && (['fit_sessions', 'fit_exercises', 'preferences'] as const).every(readFromServer) && !sessions.isFetching && !exercises.isFetching && sessions.isSuccess && exercises.isSuccess
   useEffect(() => {
     if (!ready) return
     const live = (sessions.data ?? []).filter((s) => !s.deletedAt && !s.archived)
     const { keep, items } = fillFlows(live, (exercises.data ?? []).filter((e) => !e.deletedAt), done.value.feitos)
-    if (!items.length) return
+    if (!items.length) {
+      // com o yoga em dia, entram os dois treinos de postura que ela pediu (01/01), uma vez só
+      const r = missingSets(live, (exercises.data ?? []).filter((e) => !e.deletedAt), sets.value.feitos)
+      if (!r.sets.length) return
+      r.keep.forEach(({ id, m }, i) => insert.mutate({ ...readyRecord(m, list), id, position: Date.now() + i }))
+      const modality = list.find((m) => m.id === 'Postura')?.name ?? 'Postura'
+      r.sets.forEach((x, i) => addSession.mutate({ ...x.session, modality, position: Date.now() + i }))
+      return sets.save({ feitos: { ...sets.value.feitos, ...Object.fromEntries(r.sets.map((x) => [x.key, true])) } })
+    }
     keep.forEach(({ id, m }, i) => insert.mutate({ ...readyRecord(m, list), id, position: Date.now() + i }))
     for (const x of items) enqueue('fit_sessions', 'update', x.session.id, { items: x.items, updatedAt: nowISO() })
     done.save({ feitos: { ...done.value.feitos, ...Object.fromEntries(items.map((x) => [x.session.id, true])) } })

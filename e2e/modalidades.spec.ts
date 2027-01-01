@@ -75,7 +75,7 @@ test('os treinos de yoga dela ganham as posturas uma vez, entram nos tipos e nã
   await expect(cat.getByRole('article')).toHaveCount(1)
   await expect(cat.getByRole('article')).toContainText('Hip Opening Flow')
   const read = () => page.evaluate(() => ({ s: JSON.parse(localStorage.getItem('vidari:dev:fit_sessions')!) as { items: { exerciseId: string }[] }[], e: JSON.parse(localStorage.getItem('vidari:dev:fit_exercises')!) as { id: string; name: string }[] }))
-  await expect.poll(async () => (await read()).s.map((x) => x.items.length)).toEqual([12, 14, 13])
+  await expect.poll(async () => (await read()).s.map((x) => x.items.length)).toEqual([12, 14, 13, 9, 9]) // os dois últimos: coluna e lombar (01/01)
   const { s, e } = await read()
   expect(new Set(e.map((x) => x.name)).size).toBe(e.length)
   for (const x of s) for (const it of x.items) expect(e.some((y) => y.id === it.exerciseId)).toBe(true)

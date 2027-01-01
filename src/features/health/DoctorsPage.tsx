@@ -245,8 +245,10 @@ const CHECK_TEXT: Record<CheckupStatus, string> = { em_dia: 'em dia', agendado: 
 function SpecGallery({ data, list, onOpen, on }: { data: HealthData; list: Specialty[]; onOpen: (k: string) => void; /** a especialidade aberta (tocar de novo fecha) */ on?: string }) {
   const today = todayISO()
   const ups = checkups(data.items, list, today)
+  // a largura é dividida pela quantidade (01/01): linhas parecidas, blocos do mesmo tamanho e a última linha no meio
+  const cols = (max: number) => Math.max(1, Math.ceil(list.length / Math.max(1, Math.ceil(list.length / max))))
   return (
-    <div className="ds-grid is-specs" role="group" aria-label="Especialidades">
+    <div className="ds-grid is-specs" role="group" aria-label="Especialidades" style={{ '--n': cols(5), '--nt': cols(4) } as CSSProperties}>
       {list.map((s) => {
         const r = specSummary(data, s.key, today)
         const st = ups.find((x) => x.specialty.key === s.key)?.status ?? 'sem_registro'

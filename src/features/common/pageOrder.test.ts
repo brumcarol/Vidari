@@ -8,6 +8,11 @@ describe('ordem das páginas', () => {
   it('segue a lista salva e põe as novas no fim, na ordem de sempre', () => {
     expect(sortPages([p('a'), p('b'), p('c'), p('d')], ['c', 'a']).map((x) => x.key)).toEqual(['c', 'a', 'b', 'd'])
   })
+  it('página com `first` entra no começo até ela escolher outro lugar', () => {
+    const f = { ...p('n'), first: true }
+    expect(sortPages([p('a'), f, p('b')], ['b', 'a']).map((x) => x.key)).toEqual(['n', 'b', 'a'])
+    expect(sortPages([p('a'), f, p('b')], ['b', 'n', 'a']).map((x) => x.key)).toEqual(['b', 'n', 'a'])
+  })
   it('sem lista salva, fica como sempre', () => {
     expect(sortPages([p('a'), p('b')], undefined).map((x) => x.key)).toEqual(['a', 'b'])
   })

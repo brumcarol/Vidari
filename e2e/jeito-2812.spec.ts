@@ -42,7 +42,8 @@ test('um livro em leitura aparece em Continuar, e as páginas marcam o hábito l
   await page.getByRole('main').getByRole('button', { name: /Novo hábito/ }).first().click()
   const h = page.getByRole('dialog')
   await h.getByLabel('Nome', { exact: true }).fill('Ler (exemplo)')
-  await h.getByLabel('Marcar sozinho quando eu…').selectOption('leitura')
+  // o nome já sugere a ligação
+  await h.getByRole('button', { name: 'Ligar a “Registrar uma leitura”' }).click()
   await h.getByRole('button', { name: 'Criar hábito' }).click()
   await page.goto('/biblioteca/livros')
   await page.getByRole('button', { name: 'Novo livro' }).click()

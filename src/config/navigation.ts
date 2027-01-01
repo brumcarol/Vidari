@@ -30,6 +30,8 @@ export interface PageDef {
   hidden?: boolean
   /** fora do menu lateral, mas com cartão na página-mãe (28/12: o menu fica como ela gosta) */
   inHub?: boolean
+  /** página nova que entra no começo do grupo do menu, mesmo para quem já arrumou a ordem (depois vale a ordem dela) */
+  first?: boolean
   /** a cor da página quando ela ainda não escolheu outra */
   color?: string
 }
@@ -126,6 +128,7 @@ export const PAGES: PageDef[] = [
   { key: 'generos', path: '/generos', label: 'Gêneros', icon: 'tags', group: 'interesses', stage: 'ready', summary: 'Os gêneros e subgêneros dos seus filmes, séries e livros, e os de música, cada um com a sua página.' },
   { key: 'generos-midia', path: '/generos/filmes-series-e-livros', label: 'Filmes, Séries e Livros', icon: 'film', group: 'interesses', parent: 'generos', stage: 'ready', summary: 'Os gêneros das histórias, com os subgêneros: valem para o que você assiste e lê.' },
   { key: 'generos-musica', path: '/generos/musicas', label: 'Músicas', icon: 'music', group: 'interesses', parent: 'generos', stage: 'ready', summary: 'Os gêneros do que você ouve: músicas, álbuns e playlists.' },
+  { key: 'tudo-que-escrevi', path: '/palavras/tudo-que-escrevi', label: 'Tudo que escrevi', icon: 'layers', group: 'palavras', first: true, stage: 'ready', summary: 'O que você escreveu em qualquer parte do app: os textos, a leitura, as avaliações, os sonhos e os poemas, dia por dia.' },
   { key: 'avaliacoes', path: '/avaliacoes', label: 'Avaliações', icon: 'notebook-pen', group: 'palavras', stage: 'ready', summary: 'Todas as suas escritas guiadas num lugar só: filmes, séries, livros, sagas, álbuns e lugares, o que falta escrever e o que já escreveu.' },
   { key: 'favoritos-do-mes', path: '/palavras/favoritos-do-mes', label: 'Favoritos do Mês', icon: 'heart', group: 'palavras', stage: 'ready', summary: 'O que você mais gostou em cada mês, com as capas e as fotos que já estão no app.' },
   { key: 'poemas', path: '/palavras/poemas', label: 'Poemas', icon: 'pen-tool', group: 'palavras', stage: 'ready', summary: 'O seu ateliê de poesia: escrever, guardar, revisar e ver a sua escrita crescer.' },
@@ -149,7 +152,6 @@ export const PAGES: PageDef[] = [
   { key: 'diario-evolucao', path: '/palavras/diario/evolucao', label: 'Minha evolução', icon: 'spiral', group: 'palavras', parent: 'diario', stage: 'ready', summary: 'A linha do tempo do Diário e as suas respostas de antes e de agora, lado a lado.' },
   { key: 'diario-revisoes', path: '/palavras/diario/revisoes', label: 'Revisões', icon: 'calendar-check', group: 'palavras', parent: 'diario', stage: 'ready', summary: 'Revisões opcionais do dia, da semana, do mês e de cada jornada.' },
   { key: 'diario-arquivo', path: '/palavras/diario/arquivo', label: 'Arquivo pessoal', icon: 'archive', group: 'palavras', parent: 'diario', stage: 'ready', summary: 'Tudo o que você escreveu no Diário, com busca, filtros e PDF. Também exportar tudo e apagar tudo.' },
-  { key: 'diario-pessoal-tudo', path: '/palavras/tudo-que-escrevi', label: 'Tudo que escrevi', icon: 'notebook', group: 'palavras', stage: 'ready', summary: 'Os seus diários, a leitura, as avaliações, os sonhos e os poemas, dia por dia.' },
 
   { key: 'financas', path: '/pilares/financas', label: 'Finanças', icon: 'wallet', group: 'financas', pillar: 'financas', stage: 'ready', summary: 'Visão geral: o que entrou, o que saiu, o que está guardado e o fechamento de cada mês.' },
   { key: 'financas-entradas', path: '/pilares/financas/entradas', label: 'Entradas', icon: 'trending-up', group: 'financas', pillar: 'financas', parent: 'financas', stage: 'ready', summary: 'O que você recebe: previsto, recebido e atrasado, com a evolução da renda.' },

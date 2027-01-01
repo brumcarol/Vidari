@@ -4,7 +4,7 @@ import { useInsert, useRemove, useUpdate } from '@/data/hooks'
 import { HABIT_FREQUENCY_LABELS, HABIT_FREQUENCIES, type Habit, type HabitFrequency } from '@/domain/entities'
 import { frequencyOf } from '@/domain/habits'
 import { PILLAR_KEYS, PILLARS, type PillarKey } from '@/domain/pillars'
-import { AUTO_KINDS, type AutoKind } from '@/domain/habit-auto'
+import { HabitLinks } from './HabitLinks'
 import { useHabitAuto } from './useHabitAuto'
 import { WeekdayPicker } from '../common/WeekdayPicker'
 import { CountsFor } from '../goals/CountsFor'
@@ -38,7 +38,9 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const rec = useSpecDraft('habit', habit?.id)
   const autos = useHabitAuto()
-  const [auto, setAuto] = useState<string>(habit ? (autos.map[habit.id] ?? '') : '')
+  // só muda quando ela mexe: abrir antes de os dados chegarem não apaga a ligação
+  const [picked, setPicked] = useState<string[] | null>(null)
+  const links = picked ?? (habit ? (autos.links[habit.id] ?? []) : [])
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -59,7 +61,7 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
     if (habit) update.mutate({ id: habit.id, patch: data })
     const id = habit?.id ?? insert.mutate({ ...data, archived: false, position: Date.now() })
     rec.commit(id)
-    if ((autos.map[id] ?? '') !== auto) autos.set(id, (auto || null) as AutoKind | null)
+    if (picked) autos.set(id, picked)
     if (!habit) return flow.after(id, onDone, 'Hábito criado')
     onDone()
   }
@@ -95,7 +97,7 @@ function Form({ habit, onDone }: { habit: Habit | null; onDone: () => void }) {
         </>
       )}
       {frequency === 'mensal' && <TextField label="Vezes no mês" type="number" min={1} max={31} value={target} onChange={(e) => setTarget(e.target.value)} hint="Em qualquer dia do mês." />}
-      <SelectField label="Marcar sozinho quando eu…" value={auto} onChange={(e) => setAuto(e.target.value)} options={[{ value: '', label: 'Não, eu marco' }, ...Object.entries(AUTO_KINDS).map(([value, label]) => ({ value, label }))]} />
+      <HabitLinks name={name} value={links} onChange={setPicked} />
       <RecordSpecEditor value={rec.spec} onChange={rec.setSpec} title={name} />
       <CountsFor kind="habito" refId={habit?.id} />
       {error && (

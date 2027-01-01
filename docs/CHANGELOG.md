@@ -1666,3 +1666,10 @@ O app abre e atualiza mais rápido, funciona sem internet e não perde escrita f
 
 ## Presente, viagem e desejo da casa ligados (01/01) ✔
 - A ideia de presente (Pessoas) vai para a Wishlist; **Antes de viajar** na viagem são pendências de verdade; desejo da casa comprado entra no Estoque (D380). Sem SQL.
+
+## Yoga em fluxo, hábitos ligados e ajustes (01/01)
+- **Yoga em fluxo:** iniciar um treino de yoga abre uma tela calma, sem séries nem carga. A boneca passa de uma postura para a outra, com a respiração guiada, sino, ritmo e “Eu passo”. Termina no resumo de sempre e vai para o histórico.
+- **Hábito ligado ao que ela faz:** “Marcar sozinho quando eu fizer” aceita uma ou mais coisas: uma modalidade, um treino, um idioma, uma atividade da rotina, um hobby, leitura, diários, poemas, práticas, refeições, remédios, beleza e casa. O nome do hábito já sugere a ligação.
+- **Tudo que escrevi:** primeira página de Palavras no menu, com ícone próprio (ficava logo abaixo do Diário terapêutico e parecia parte dele).
+- **Dois treinos de postura:** alinhar a coluna e alinhar a lombar, com 9 exercícios do Catálogo cada.
+- **Treinos de hoje:** blocos mais baixos. **Especialidades:** blocos do mesmo tamanho, ocupando a largura da tela.

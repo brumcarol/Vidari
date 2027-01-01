@@ -1,5 +1,8 @@
 import { howToDo, movementOf } from '@/domain/movement/library'
+import { modalityOf } from '@/domain/modalities'
+import { FlowRunner } from './FlowRunner'
 import { MoveStage } from './MoveStage'
+import { useModalities } from './useModalities'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as RD from '@radix-ui/react-dialog'
 import { Check, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, SkipForward, Timer, X } from 'lucide-react'
@@ -96,6 +99,7 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
     }
   }, [now, run?.restUntil])
 
+  const mods = useModalities()
   const exById = useMemo(() => new Map(data.exercises.map((e) => [e.id, e])), [data.exercises])
 
   if (!session || !run) {
@@ -111,6 +115,13 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
         <p className="p-6 text-center text-muted">Este treino ainda não tem exercícios. Edite o treino e adicione os exercícios em ordem.</p>
       </Shell>
     )
+  }
+
+  // yoga é um fluxo só (01/01): sem séries nem carga, a boneca passa de uma postura para a outra
+  const yoga = session.modality?.trim() ? modalityOf(mods.list, session.modality)?.id === 'Yoga' : run.entries.every((e) => { const x = exById.get(e.exerciseId); return !!x && movementOf(x)?.group === 'Yoga' })
+  if (yoga && !finishing) {
+    if (data.exLoading) return <Shell onClose={onClose} title={session.name}><p className="p-6 text-center text-muted">Carregando o treino…</p></Shell>
+    return <FlowRunner title={session.name} run={run} setRun={setRun} exercises={exById} onEnd={() => setFinishing(true)} onClose={onClose} />
   }
 
   const paused = !!run.pausedAt
@@ -163,21 +174,21 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
   const how = ex ? howToDo(ex) : null
   const sum = finishing ? runSummary(run.entries, data.logs) : null
   return (
-    <Shell onClose={onClose} title={session.name} sub={`${fmtClock(elapsed)}${paused ? ' · pausado' : ''}`} onPause={togglePause} paused={paused}>
+    <Shell onClose={onClose} title={session.name} sub={`${fmtClock(elapsed)}${paused && !yoga ? ' · pausado' : ''}`} onPause={yoga ? undefined : togglePause} paused={paused} yoga={yoga}>
       {sum ? (
         <div className="run-body">
           <section className="run-fim" aria-label="Fim do treino">
-            <h3>Treino feito!</h3>
+            <h3>{yoga ? 'Prática feita!' : 'Treino feito!'}</h3>
             <small>
-              {session.name} · {doneCount} de {run.entries.length} {run.entries.length === 1 ? 'exercício' : 'exercícios'}
+              {session.name} · {doneCount} de {run.entries.length} {yoga ? (run.entries.length === 1 ? 'postura' : 'posturas') : run.entries.length === 1 ? 'exercício' : 'exercícios'}
             </small>
             <div className="run-fim-n">
               <span>
                 <b>{elapsed < 60000 ? `${Math.max(0, Math.round(elapsed / 1000))} s` : `${Math.round(elapsed / 60000)} min`}</b>tempo
               </span>
               <span>
-                <b>{sum.sets}</b>
-                {sum.sets === 1 ? 'série' : 'séries'}
+                <b>{yoga ? doneCount : sum.sets}</b>
+                {yoga ? (doneCount === 1 ? 'postura' : 'posturas') : sum.sets === 1 ? 'série' : 'séries'}
               </span>
               {sum.kg > 0 && (
                 <span>
@@ -204,11 +215,11 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
             </button>
           </section>
           <details className="run-more">
-            <summary>Cada exercício</summary>
+            <summary>{yoga ? 'Cada postura' : 'Cada exercício'}</summary>
             <ul className="run-summary">
               {run.entries.map((e, i) => (
                 <li key={e.itemId + i} className={cn(e.done ? 'is-done' : e.skipped ? 'is-skipped' : e.sets.some((s) => s.done) ? 'is-part' : '')}>
-                  <b>{e.name}</b> <span>{e.sets.filter((s) => s.done).length ? `${e.sets.filter((s) => s.done).length} de ${e.sets.length} séries` : e.skipped ? 'pulado' : 'não feito'}</span>
+                  <b>{e.name}</b> <span>{yoga && e.done ? 'feita' : e.sets.filter((s) => s.done).length ? `${e.sets.filter((s) => s.done).length} de ${e.sets.length} séries` : e.skipped ? (yoga ? 'pulada' : 'pulado') : yoga ? 'não feita' : 'não feito'}</span>
                 </li>
               ))}
             </ul>
@@ -352,12 +363,12 @@ function WorkoutRunner({ sessionId, date, onClose }: { sessionId: string; date: 
 /** O que cabe na bolinha da série: “12 vezes”, “40 s”. */
 const short = (t: string) => (/^[\d-]+$/.test(t.trim()) ? `${t.trim()} vezes` : t.trim().split(' ').slice(0, 2).join(' '))
 
-function Shell({ title, sub, onClose, onPause, paused, children }: { title: string; sub?: string; onClose: () => void; onPause?: () => void; paused?: boolean; children: React.ReactNode }) {
+function Shell({ title, sub, onClose, onPause, paused, yoga, children }: { title: string; sub?: string; onClose: () => void; onPause?: () => void; paused?: boolean; yoga?: boolean; children: React.ReactNode }) {
   return (
     <RD.Root open onOpenChange={(o) => !o && onClose()}>
       <RD.Portal>
         <RD.Overlay className="dialog-overlay" />
-        <RD.Content className="run-sheet" aria-describedby={undefined}>
+        <RD.Content className={cn('run-sheet', yoga && 'is-yoga')} aria-describedby={undefined}>
           <header className="run-head">
             <div className="min-w-0 flex-1">
               <RD.Title className="run-title">{title}</RD.Title>

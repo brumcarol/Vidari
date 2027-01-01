@@ -677,4 +677,5 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - ✔ Revisão geral do app preenchendo as páginas (30/12, D367). Sugestão esperando a resposta dela: no celular, juntar os botões flutuantes num só.
 - ✔ (P) Treinos por modalidade, com uns 80 exercícios em cada e as posturas dos treinos de yoga dela (31/12, D377 a D379).
 - ✔ Presente → Wishlist, viagem → Pendências, desejo da casa → Estoque (01/01, D380). O botão único no celular já existia (D373).
-- (P) Iniciar treino de yoga em fluxo, sem séries: prévia feita em 01/01, esperando a aprovação dela.
+- ✔ (P) Iniciar treino de yoga em fluxo, sem séries (01/01, D381).
+- ✔ (P) Hábito que se marca com o que ela faz, Tudo que escrevi no começo de Palavras, dois treinos de postura, treinos de hoje menores e Especialidades proporcionais (01/01, D382 e D383).

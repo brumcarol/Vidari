@@ -1595,3 +1595,14 @@ Os pratos montados (kind `montagem`) aparecem em Receitas › Pratos montados, e
 - Presente: a ideia guarda o id do desejo (`gifts[].wish`) e o desejo fica ligado à pessoa. Vai para a categoria de presentes dela, se houver; senão, Outros.
 - Viagem: “Antes de viajar” são tarefas ligadas por `entity_links` (“antes da viagem”, “mala da viagem”), com prazo na véspera; mudou a data, o prazo que estava na véspera acompanha. Mala completa marca a pendência da mala.
 - Estoque: cada desejo entra uma vez (`stock_moves.ref = desejo:<id>`), no produto de mesmo nome ou num novo. No “Comprei” dá para desmarcar. Se está a caminho, entra quando chega.
+
+## D381. Yoga em fluxo (01/01, prévia aprovada)
+- Só para Yoga (`FlowRunner.tsx`); as outras modalidades seguem com séries. `flowSteps` (testado) tira da prescrição quanto ficar e os lados. Mesmo `RunState`: fechar guarda a postura e o relógio só conta com o fluxo tocando.
+- Conta como feita a postura em que ela ficou 3 segundos ou mais (ou no “Eu passo”). A tela não apaga, e a página de trás deixa de ser desenhada enquanto o fluxo está aberto.
+
+## D382. Hábito ligado a várias coisas (01/01)
+- Muda o D de 28/12: preferência `habitos-vinculos` (`de[hábito] = [chaves]`, como `treino:Yoga`, `serie:<id>`, `estudo:<grupo>`); a escolha única antiga continua valendo. `autoDone` diz o que foi feito no dia. Só desmarca o que o app marcou, e só com todas as listas carregadas.
+
+## D383. Treinos de postura prontos e página nova no menu (01/01)
+- `ready-sets.ts`: entram uma vez (preferência `treinos-postura-prontos`), só na conta com os treinos de yoga dela, sem dia marcado; apagados, não voltam. São mobilidade e fortalecimento, não tratamento.
+- `PageDef.first`: página que entra no começo do grupo mesmo com a ordem do menu já arrumada; depois vale a ordem dela.

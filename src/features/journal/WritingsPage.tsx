@@ -75,7 +75,7 @@ export function WritingsPage() {
   const used = new Set(list.map((w) => w.src))
   const options = (Object.keys(WRITING_SOURCES) as WritingSource[]).filter((s) => used.has(s) || s === src).map((s) => ({ value: s as string, label: WRITING_SOURCES[s].label, color: WRITING_SOURCES[s].color }))
   return (
-    <JournalFrame pageKey="diario-pessoal-tudo">
+    <JournalFrame pageKey="tudo-que-escrevi">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ViewTabs label="Jeito de ver" options={VIEWS as never} enabled={['caderno', 'mes'] as never} value={view as never} onChange={(v) => go({ v: (v as string) === 'mes' ? 'mes' : undefined })} />
         <span className="flex flex-wrap items-center gap-2">
@@ -121,7 +121,7 @@ function Notebook({ day, list, days, today, onDay }: { day: string; list: Writin
             <ChevronRight aria-hidden />
           </button>
         </div>
-        {!here.length && <p className="item-empty">{days.length ? 'Nada escrito neste dia. As setas levam aos dias que têm texto.' : 'O que você escrever em qualquer diário aparece aqui, um dia em cada página.'}</p>}
+        {!here.length && <p className="item-empty">{days.length ? 'Nada escrito neste dia. As setas levam aos dias que têm texto.' : 'O que você escrever em qualquer parte do app aparece aqui, um dia em cada página.'}</p>}
         <div key={day} className="wr-day">
           {groups.map(({ s, items }) => (
             <section key={s} id={`wr-${s}`} aria-label={WRITING_SOURCES[s].label} style={colorOf(s)}>
