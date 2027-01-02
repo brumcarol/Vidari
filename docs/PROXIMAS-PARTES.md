@@ -679,3 +679,9 @@ O que ela gostou é para fazer IGUAL à prévia (`https://claude.ai/artifact/F6U
 - ✔ Presente → Wishlist, viagem → Pendências, desejo da casa → Estoque (01/01, D380). O botão único no celular já existia (D373).
 - ✔ (P) Iniciar treino de yoga em fluxo, sem séries (01/01, D381).
 - ✔ (P) Hábito que se marca com o que ela faz, Tudo que escrevi no começo de Palavras, dois treinos de postura, treinos de hoje menores e Especialidades proporcionais (01/01, D382 e D383).
+
+## Pedidos de 02/01: prévia feita, esperando a aprovação dela
+- **Presentes** (dentro de Pessoas): planejar quem, o quê, quando e quanto. Ligado a Finanças (caixinha, compra, cartão). No Calendário: o dia de entregar, os dias de guardar dinheiro, de comprar e de fazer ou montar.
+- **Ciclo menstrual** (dentro de Saúde), inspirado no Clue: anel do ciclo, registro do dia, calendário, análise e trazer os dados do Clue.
+- **Livros:** audiobook por link ou arquivo, PDF por arquivo ou link, e leitor no estilo Kindle que guarda a página e os trechos.
+- **Roda da Vida** (dentro de Metas e projetos): áreas com nota e metas, passo a passo que cria hábitos, pendências, rotina e dinheiro a guardar, uma área em foco por mês e revisão do mês.
